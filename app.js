@@ -1,0 +1,833 @@
+/**
+ * NARCOBREATHE X1 — Core 3D CAD Engine, Interaction & Engineering Workstation Logic
+ * Configured precisely for the Forensic Engineering Poster Architecture
+ */
+
+document.addEventListener('DOMContentLoaded', () => {
+  // Global State
+  const state = {
+    explodedRatio: 0.0,
+    activeView: 1,
+    cutawayMode: false,
+    wireframeMode: false,
+    particleSimActive: true,
+    selectedPartId: 'part_16', // Default to NanoMIP-8
+    activeResultState: 'positive'
+  };
+
+  // DOM Elements
+  const container = document.getElementById('canvas-container');
+  const explodedSlider = document.getElementById('exploded-slider');
+  const explodedVal = document.getElementById('exploded-val');
+  const sectionNavButtons = document.querySelectorAll('.section-tab-btn');
+  const topHighlights = document.querySelectorAll('.highlight-item');
+  const workflowSteps = document.querySelectorAll('.wf-step');
+  const btnFlowParticles = document.getElementById('btn-flow-particles');
+  const btnCadWireframe = document.getElementById('btn-cad-wireframe');
+  const btnResetCam = document.getElementById('btn-reset-cam');
+
+  // --- Three.js Setup ---
+  let scene, camera, renderer, controls;
+  const partsMap = new Map();
+  const alignmentLines = [];
+  let particleSystem = null;
+  const materials = window.createCADMaterials();
+
+  function initThree() {
+    scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x050b14, 0.025);
+
+    const aspect = container.clientWidth / container.clientHeight;
+    camera = new THREE.PerspectiveCamera(40, aspect, 0.1, 1000);
+    camera.position.set(0, 10, 36);
+
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.35;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.maxDistance = 90;
+    controls.minDistance = 3.0;
+    controls.target.set(0, 0, 0);
+
+    // Studio Lighting
+    const ambientLight = new THREE.AmbientLight(0xd0e2f7, 0.95);
+    scene.add(ambientLight);
+
+    const mainKeyLight = new THREE.DirectionalLight(0xffffff, 1.6);
+    mainKeyLight.position.set(20, 30, 25);
+    mainKeyLight.castShadow = true;
+    mainKeyLight.shadow.mapSize.width = 2048;
+    mainKeyLight.shadow.mapSize.height = 2048;
+    mainKeyLight.shadow.camera.near = 0.5;
+    mainKeyLight.shadow.camera.far = 100;
+    mainKeyLight.shadow.bias = -0.0004;
+    scene.add(mainKeyLight);
+
+    const cyanRimLight = new THREE.DirectionalLight(0x00d2ff, 1.5);
+    cyanRimLight.position.set(-25, 15, -20);
+    scene.add(cyanRimLight);
+
+    const tealRimLight = new THREE.DirectionalLight(0x00e699, 1.2);
+    tealRimLight.position.set(25, -10, -25);
+    scene.add(tealRimLight);
+
+    // CAD Grid
+    const grid = new THREE.GridHelper(80, 80, 0x00d2ff, 0x112238);
+    grid.position.y = -12.0;
+    grid.material.opacity = 0.25;
+    grid.material.transparent = true;
+    scene.add(grid);
+
+    // Build 3D CAD Geometry matching poster parts
+    buildCADModel();
+    setupParticleSimulation();
+
+    // Window Resize
+    window.addEventListener('resize', onWindowResize);
+  }
+
+  // --- Construct 3D Parametric CAD Assemblies ---
+  function buildCADModel() {
+    const rootAssembly = new THREE.Group();
+    rootAssembly.name = 'NARCOBREATHE_X1_ROOT';
+
+    window.BOM_DATA.forEach(part => {
+      const partGroup = new THREE.Group();
+      partGroup.name = part.id;
+      partGroup.userData = { ...part, basePos: new THREE.Vector3(0, 0, 0) };
+
+      const mesh = createDetailedPartMesh(part.id);
+      partGroup.add(mesh);
+      rootAssembly.add(partGroup);
+      partsMap.set(part.id, partGroup);
+    });
+
+    scene.add(rootAssembly);
+    buildAlignmentGuideLines();
+  }
+
+  function createDetailedPartMesh(partId) {
+    const g = new THREE.Group();
+
+    switch (partId) {
+      // 1. Mouthpiece
+      case 'part_01': {
+        const oval = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.9, 3.4, 32, 1, false), materials.clearPolycarbonate);
+        oval.scale.set(1.4, 1.0, 0.75);
+        oval.rotation.z = Math.PI / 2;
+        oval.position.set(-3.8, 1.2, 0);
+        g.add(oval);
+
+        const lip = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.14, 16, 32), materials.clearPolycarbonate);
+        lip.scale.set(1.3, 0.8, 1.0);
+        lip.rotation.y = Math.PI / 2;
+        lip.position.set(-5.4, 1.2, 0);
+        g.add(lip);
+
+        const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.92, 0.6, 24), materials.clearPolycarbonate);
+        collar.rotation.z = Math.PI / 2;
+        collar.position.set(-2.2, 1.2, 0);
+        g.add(collar);
+        break;
+      }
+
+      // 2. One-Way Valve
+      case 'part_02': {
+        const duck = new THREE.Mesh(new THREE.ConeGeometry(0.72, 1.3, 4), materials.duckbillSilicone);
+        duck.scale.set(1.2, 1.0, 0.25);
+        duck.rotation.z = -Math.PI / 2;
+        duck.position.set(-3.2, 1.2, 0);
+        g.add(duck);
+
+        const slit = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.85, 0.02), materials.glowTeal);
+        slit.position.set(-2.55, 1.2, 0);
+        g.add(slit);
+        break;
+      }
+
+      // 3. Saliva Separator
+      case 'part_03': {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.6, 2.0), materials.clearPolycarbonate);
+        body.position.set(-2.6, 1.2, 0);
+        g.add(body);
+
+        for (let i = 0; i < 4; i++) {
+          const baffle = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.8, 0.8), materials.darkAnodized);
+          baffle.position.set(-3.2 + i * 0.4, 1.2, 0);
+          g.add(baffle);
+        }
+
+        const sump = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.25, 0.7, 16), materials.clearPolycarbonate);
+        sump.position.set(-2.6, -0.2, 0);
+        g.add(sump);
+        break;
+      }
+
+      // 4. Front Housing + Display
+      case 'part_27': {
+        const shell = new THREE.Mesh(new THREE.BoxGeometry(10.6, 22.2, 2.6), materials.outerPolymer);
+        shell.position.set(0, 0, 2.2);
+        g.add(shell);
+
+        const glass = new THREE.Mesh(new THREE.BoxGeometry(7.6, 12.8, 0.15), materials.glassDisplay);
+        glass.position.set(0, 2.2, 3.52);
+        g.add(glass);
+
+        const oled = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 12.4), materials.oledScreenOn);
+        oled.position.set(0, 2.2, 3.61);
+        g.add(oled);
+
+        const startBtn = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.1, 0.35), materials.glowCyan);
+        startBtn.position.set(-2.0, -5.6, 3.55);
+        g.add(startBtn);
+
+        const cancelBtn = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.1, 0.35), materials.glowRed);
+        cancelBtn.position.set(2.0, -5.6, 3.55);
+        g.add(cancelBtn);
+
+        const ledRing = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.08, 16, 24), materials.glowCyan);
+        ledRing.position.set(0, -5.6, 3.58);
+        g.add(ledRing);
+        break;
+      }
+
+      // 5. Pneumatic Manifold (with bright blue conduits)
+      case 'part_10': {
+        const block = new THREE.Mesh(new THREE.BoxGeometry(3.6, 4.2, 1.8), materials.aluminumCNC);
+        block.position.set(-1.6, 0.8, 0);
+        g.add(block);
+
+        // Glowing blue pneumatic tubing
+        const tube1 = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 4.4, 16), materials.pneumaticTubeBlue);
+        tube1.position.set(-1.6, 0.8, 0.4);
+        g.add(tube1);
+
+        const barb1 = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.6, 16), materials.brassInsert);
+        barb1.rotation.z = Math.PI / 2;
+        barb1.position.set(-3.2, 2.4, 0.4);
+        g.add(barb1);
+        break;
+      }
+
+      // 6. Flow Sensor (MEMS)
+      case 'part_05': {
+        const pcb = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.85, 0.2), materials.pcbGreen);
+        pcb.position.set(-1.2, 2.8, 0.2);
+        g.add(pcb);
+        const die = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.4, 0.1), materials.siliconIC);
+        die.position.set(-1.2, 2.8, 0.32);
+        g.add(die);
+        break;
+      }
+
+      // 7. CO2 Sensor (NDIR)
+      case 'part_07': {
+        const cavity = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.1, 0.9), materials.goldElectrode);
+        cavity.position.set(-0.8, 2.8, 0.2);
+        g.add(cavity);
+        const emitter = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.3, 16), materials.rfShield);
+        emitter.position.set(-1.4, 2.8, 0.7);
+        g.add(emitter);
+        const detector = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.3, 16), materials.stainlessFastener);
+        detector.position.set(-0.2, 2.8, 0.7);
+        g.add(detector);
+        break;
+      }
+
+      // 8. Pressure Sensor
+      case 'part_06': {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.8, 0.3), materials.pcbGreen);
+        body.position.set(-0.4, 2.8, 0.2);
+        g.add(body);
+        const port1 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.4), materials.brassInsert);
+        port1.position.set(-0.6, 2.8, 0.45);
+        g.add(port1);
+        const port2 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.4), materials.brassInsert);
+        port2.position.set(-0.2, 2.8, 0.45);
+        g.add(port2);
+        break;
+      }
+
+      // 9. RH/T Sensor
+      case 'part_08': {
+        const sht = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.15), materials.pcbGreen);
+        sht.position.set(0.0, 2.8, 0.2);
+        g.add(sht);
+        break;
+      }
+
+      // 10. Aerosol Optical Sensor
+      case 'part_09': {
+        const nephelometer = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.2, 0.8), materials.darkAnodized);
+        nephelometer.position.set(0.4, 2.8, 0.2);
+        g.add(nephelometer);
+        const laser = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.6, 16), materials.brassInsert);
+        laser.rotation.x = Math.PI / 2;
+        laser.position.set(0.4, 2.8, 0.6);
+        g.add(laser);
+        break;
+      }
+
+      // 11. AeroCapture Impactor
+      case 'part_11': {
+        const impactorBody = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.6, 1.8), materials.clearCartridge);
+        impactorBody.position.set(0.8, 0.4, 0);
+        g.add(impactorBody);
+
+        const microNozzle = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.1, 16), materials.aluminumCNC);
+        microNozzle.rotation.x = Math.PI;
+        microNozzle.position.set(0.8, 1.0, 0);
+        g.add(microNozzle);
+        break;
+      }
+
+      // 12. Aerosol Collector
+      case 'part_12': {
+        const collector = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.2, 0.16), materials.copperSpreader);
+        collector.position.set(1.1, 0.4, 0);
+        g.add(collector);
+        break;
+      }
+
+      // 13. Reagent Blister
+      case 'part_15': {
+        const blister = new THREE.Mesh(new THREE.SphereGeometry(0.65, 20, 16), materials.reagentBlisterPurple);
+        blister.scale.set(1.3, 0.85, 0.6);
+        blister.position.set(1.4, 0.4, 0);
+        g.add(blister);
+        break;
+      }
+
+      // 14. Micro-Elution Module
+      case 'part_13': {
+        const elutionChamber = new THREE.Mesh(new THREE.BoxGeometry(3.0, 2.2, 1.4), materials.clearCartridge);
+        elutionChamber.position.set(1.7, 0.4, 0);
+        g.add(elutionChamber);
+        break;
+      }
+
+      // 15. Microfluidic Channels
+      case 'part_14': {
+        const chip = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.0, 0.25), materials.clearPolycarbonate);
+        chip.position.set(2.0, 0.4, 0);
+        g.add(chip);
+
+        for (let i = 0; i < 4; i++) {
+          const ch = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.08, 0.08), materials.fluidReagent);
+          ch.position.set(2.0, 0.8 - i * 0.3, 0.15);
+          g.add(ch);
+        }
+        break;
+      }
+
+      // 16. NanoMIP-8 Sensor
+      case 'part_16': {
+        const sub = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.85, 0.14), materials.aluminumCNC);
+        sub.position.set(2.3, 0.4, 0);
+        g.add(sub);
+
+        // 8 micro-zones in 2x4 layout
+        const zoneColors = [0x00e699, 0xff4757, 0xffaa00, 0xff3838, 0xa855f7, 0x3b82f6, 0x06b6d4, 0xeab308];
+        for (let r = 0; r < 2; r++) {
+          for (let c = 0; c < 4; c++) {
+            const zx = 1.6 + c * 0.48;
+            const zy = 0.8 - r * 0.55;
+
+            const we = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.36, 0.03), materials.goldElectrode);
+            we.position.set(zx, zy, 0.1);
+            g.add(we);
+
+            const zMat = new THREE.MeshBasicMaterial({ color: zoneColors[r * 4 + c] });
+            const zDot = new THREE.Mesh(new THREE.CircleGeometry(0.12, 16), zMat);
+            zDot.position.set(zx, zy, 0.12);
+            g.add(zDot);
+          }
+        }
+        break;
+      }
+
+      // 17. Confirmation Archive Collector
+      case 'part_17': {
+        const vial = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 3.6, 24), materials.clearPolycarbonate);
+        vial.position.set(2.6, 0.4, 0);
+        g.add(vial);
+
+        const redCap = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.6, 24), materials.redTamperSeal);
+        redCap.position.set(2.6, 2.1, 0);
+        g.add(redCap);
+        break;
+      }
+
+      // 18. Electrochemical AFE PCB
+      case 'part_18': {
+        const pcb = new THREE.Mesh(new THREE.BoxGeometry(4.8, 4.0, 0.16), materials.pcbGreen);
+        pcb.position.set(3.0, -0.2, 0);
+        g.add(pcb);
+
+        for (let i = 0; i < 4; i++) {
+          const ic = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.75, 0.14), materials.siliconIC);
+          ic.position.set(2.0 + (i % 2) * 2.0, 0.8 - Math.floor(i / 2) * 1.8, 0.12);
+          g.add(ic);
+        }
+        break;
+      }
+
+      // 19. Main MCU PCB (STM32U5)
+      case 'part_19': {
+        const pcb = new THREE.Mesh(new THREE.BoxGeometry(6.4, 5.0, 0.18), materials.pcbBlack);
+        pcb.position.set(3.4, -0.2, 0);
+        g.add(pcb);
+
+        const mcu = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.8, 0.18), materials.siliconIC);
+        mcu.position.set(3.4, -0.2, 0.15);
+        g.add(mcu);
+        break;
+      }
+
+      // 20. Power Management
+      case 'part_24': {
+        const pmic = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.0, 0.16), materials.pcbGreen);
+        pmic.position.set(3.7, -0.8, 0);
+        g.add(pmic);
+        break;
+      }
+
+      // 21. Secure Element
+      case 'part_20': {
+        const sec = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.4, 0.16), materials.siliconIC);
+        sec.position.set(4.0, -0.2, 0);
+        g.add(sec);
+        break;
+      }
+
+      // 22. Thermal Management
+      case 'part_25': {
+        const cu = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.2, 0.14), materials.copperSpreader);
+        cu.position.set(4.3, -0.2, 0);
+        g.add(cu);
+        break;
+      }
+
+      // 23. Wireless Module
+      case 'part_21': {
+        const rf = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.4, 0.35), materials.rfShield);
+        rf.position.set(4.6, -0.2, 0);
+        g.add(rf);
+        break;
+      }
+
+      // 24. Battery (Blue Pack)
+      case 'part_23': {
+        const cell1 = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 6.5, 24), materials.batteryCellBlue);
+        cell1.rotation.z = Math.PI / 2;
+        cell1.position.set(5.0, -0.5, 0.8);
+        g.add(cell1);
+
+        const cell2 = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 6.5, 24), materials.batteryCellBlue);
+        cell2.rotation.z = Math.PI / 2;
+        cell2.position.set(5.0, -0.5, -0.8);
+        g.add(cell2);
+        break;
+      }
+
+      // 25. Internal Frame (Aluminum)
+      case 'part_26': {
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(8.6, 18.0, 3.4), materials.aluminumCNC);
+        frame.position.set(5.4, 0, 0);
+        g.add(frame);
+        break;
+      }
+
+      // 26. Rear Housing
+      case 'part_28': {
+        const rear = new THREE.Mesh(new THREE.BoxGeometry(10.6, 21.6, 3.2), materials.outerPolymer);
+        rear.position.set(5.9, 0, -1.2);
+        g.add(rear);
+        break;
+      }
+    }
+
+    return g;
+  }
+
+  // Draw Horizontal Longitudinal Assembly Laser Axis Line
+  function buildAlignmentGuideLines() {
+    const lineMat = new THREE.LineDashedMaterial({
+      color: 0x00d2ff,
+      dashSize: 0.6,
+      gapSize: 0.3,
+      opacity: 0.45,
+      transparent: true
+    });
+
+    const axisPoints = [
+      new THREE.Vector3(-14, 1.2, 0),
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(18, -0.5, 0)
+    ];
+    const geom = new THREE.BufferGeometry().setFromPoints(axisPoints);
+    const line = new THREE.Line(geom, lineMat);
+    line.computeLineDistances();
+    scene.add(line);
+    alignmentLines.push(line);
+  }
+
+  // --- Active Breath Particle Simulation ---
+  function setupParticleSimulation() {
+    const particleCount = 350;
+    const geom = new THREE.BufferGeometry();
+    const positions = new Float32Array(particleCount * 3);
+    const colors = new Float32Array(particleCount * 3);
+
+    for (let i = 0; i < particleCount; i++) {
+      positions[i * 3] = -5.0 + (i / particleCount) * 12.0;
+      positions[i * 3 + 1] = 1.2 + (Math.random() - 0.5) * 0.4;
+      positions[i * 3 + 2] = (Math.random() - 0.5) * 0.4;
+
+      colors[i * 3] = 0.0;
+      colors[i * 3 + 1] = 0.85 + Math.random() * 0.15;
+      colors[i * 3 + 2] = 1.0;
+    }
+
+    geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+    const pMat = new THREE.PointsMaterial({
+      size: 0.28,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.95,
+      blending: THREE.AdditiveBlending
+    });
+
+    particleSystem = new THREE.Points(geom, pMat);
+    scene.add(particleSystem);
+  }
+
+  function updateParticles() {
+    if (!particleSystem || !state.particleSimActive) {
+      if (particleSystem) particleSystem.visible = false;
+      return;
+    }
+    particleSystem.visible = true;
+
+    const positions = particleSystem.geometry.attributes.position.array;
+    for (let i = 0; i < positions.length / 3; i++) {
+      positions[i * 3] += 0.08; // Move from mouthpiece on the left into the cartridge on the right
+
+      if (positions[i * 3] > 6.0) {
+        positions[i * 3] = -5.5 + Math.random() * 0.4;
+        positions[i * 3 + 1] = 1.2 + (Math.random() - 0.5) * 0.3;
+        positions[i * 3 + 2] = (Math.random() - 0.5) * 0.3;
+      }
+    }
+    particleSystem.geometry.attributes.position.needsUpdate = true;
+  }
+
+  // --- Exploded Assembly Translation Logic ---
+  function updateExplodedPositions(ratio) {
+    state.explodedRatio = ratio;
+    const factor = ratio * 4.2;
+
+    partsMap.forEach((group, id) => {
+      const part = window.BOM_DATA.find(p => p.id === id);
+      if (part && part.explosionAxis) {
+        group.position.x = part.explosionAxis.x * factor;
+        group.position.y = part.explosionAxis.y * factor;
+        group.position.z = part.explosionAxis.z * factor;
+      }
+    });
+
+    alignmentLines.forEach(l => {
+      l.material.opacity = 0.2 + ratio * 0.55;
+    });
+  }
+
+  // --- Section Tab View Presets matching poster ---
+  function applyViewPreset(viewId) {
+    state.activeView = viewId;
+
+    sectionNavButtons.forEach(btn => {
+      btn.classList.toggle('active', parseInt(btn.dataset.view) === viewId);
+    });
+
+    materials.outerPolymer.transparent = false;
+    materials.outerPolymer.opacity = 1.0;
+    materials.aluminumCNC.transparent = false;
+    materials.aluminumCNC.opacity = 1.0;
+
+    switch (viewId) {
+      case 1: // 1. EXPLODED VIEW (COMPLETE DEVICE)
+        animateCamera({ x: 0, y: 10, z: 36 }, { x: 0, y: 0, z: 0 });
+        setExplodedSlider(75);
+        break;
+
+      case 3: // 2. INTERNAL CUTAWAY VIEW (ASSEMBLED)
+        animateCamera({ x: -2, y: 4, z: 26 }, { x: 0, y: 0, z: 0 });
+        setExplodedSlider(0);
+        materials.outerPolymer.transparent = true;
+        materials.outerPolymer.opacity = 0.16;
+        materials.aluminumCNC.transparent = true;
+        materials.aluminumCNC.opacity = 0.32;
+        break;
+
+      case 4: // 3. ANALYTICAL CARTRIDGE (EXPLODED)
+        animateCamera({ x: 3, y: 2, z: 16 }, { x: 1.8, y: 0.4, z: 0 });
+        setExplodedSlider(40);
+        selectComponent('part_11');
+        break;
+
+      case 6: // 4. AEROCAPTURE (CROSS-SECTION)
+        animateCamera({ x: 1.0, y: 2.0, z: 10 }, { x: 0.8, y: 0.4, z: 0 });
+        setExplodedSlider(20);
+        selectComponent('part_11');
+        break;
+
+      case 7: // 5. MICRO-ELUTION (CROSS-SECTION)
+        animateCamera({ x: 1.8, y: 1.5, z: 9 }, { x: 1.7, y: 0.4, z: 0 });
+        setExplodedSlider(20);
+        selectComponent('part_13');
+        break;
+
+      case 5: // 6 & 7. NanoMIP-8 SENSOR ARCHITECTURE
+        animateCamera({ x: 2.4, y: 1.2, z: 8 }, { x: 2.3, y: 0.4, z: 0 });
+        setExplodedSlider(15);
+        selectComponent('part_16');
+        break;
+    }
+  }
+
+  function setExplodedSlider(val) {
+    explodedSlider.value = val;
+    explodedVal.textContent = `${Math.round(val)}%`;
+    updateExplodedPositions(val / 100);
+  }
+
+  // Smooth Camera Animation
+  function animateCamera(targetPos, targetLookAt, duration = 750) {
+    const startPos = { ...camera.position };
+    const startTarget = { ...controls.target };
+    const startTime = performance.now();
+
+    function updateCam(now) {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const ease = easeOutCubic(progress);
+
+      camera.position.x = startPos.x + (targetPos.x - startPos.x) * ease;
+      camera.position.y = startPos.y + (targetPos.y - startPos.y) * ease;
+      camera.position.z = startPos.z + (targetPos.z - startPos.z) * ease;
+
+      controls.target.x = startTarget.x + (targetLookAt.x - startTarget.x) * ease;
+      controls.target.y = startTarget.y + (targetLookAt.y - startTarget.y) * ease;
+      controls.target.z = startTarget.z + (targetLookAt.z - startTarget.z) * ease;
+      controls.update();
+
+      if (progress < 1) {
+        requestAnimationFrame(updateCam);
+      }
+    }
+    requestAnimationFrame(updateCam);
+  }
+
+  function easeOutCubic(t) {
+    return --t * t * t + 1;
+  }
+
+  // --- Select & Inspect Component ---
+  function selectComponent(partId) {
+    state.selectedPartId = partId;
+    const part = window.BOM_DATA.find(p => p.id === partId);
+    if (!part) return;
+
+    document.getElementById('comp-subsystem-tag').textContent = `Subsystem: ${part.subsystem}`;
+    document.getElementById('comp-name').textContent = part.name;
+    document.getElementById('comp-ref').textContent = `PART ID: ${part.id.toUpperCase()} • REV C • ISO 13485`;
+    document.getElementById('comp-material').textContent = part.material;
+    document.getElementById('comp-dims').textContent = part.dims;
+    document.getElementById('comp-tolerance').textContent = part.tolerance;
+    document.getElementById('comp-principle').textContent = part.principle;
+    document.getElementById('comp-desc').textContent = part.desc;
+  }
+
+  // --- Handheld Device UI Simulator Logic ---
+  function setupDeviceUISimulator() {
+    const btnStart = document.getElementById('btn-scr-start');
+    const btnReset = document.getElementById('btn-scr-reset');
+    const hwStart = document.getElementById('hw-btn-start');
+    const hwCancel = document.getElementById('hw-btn-cancel');
+    const scrReady = document.getElementById('scr-ready');
+    const scrTesting = document.getElementById('scr-testing');
+    const scrResult = document.getElementById('scr-result');
+    const liveTimer = document.getElementById('live-timer-text');
+    const flowFill = document.getElementById('live-flow-fill');
+    const flowText = document.getElementById('live-flow-text');
+
+    function startTest() {
+      scrReady.classList.remove('active');
+      scrResult.classList.remove('active');
+      scrTesting.classList.add('active');
+
+      let elapsed = 0;
+      const interval = setInterval(() => {
+        elapsed += 0.2;
+        const rem = Math.min(elapsed, 6.0);
+        liveTimer.textContent = `00:0${rem.toFixed(1)} / 00:06.0`;
+
+        const flow = 18.2 + Math.sin(elapsed * 2) * 2.2;
+        flowText.textContent = `${flow.toFixed(1)} L/min`;
+        flowFill.style.width = `${(flow / 25) * 100}%`;
+
+        if (elapsed >= 6.0) {
+          clearInterval(interval);
+          scrTesting.classList.remove('active');
+          scrResult.classList.add('active');
+        }
+      }, 200);
+    }
+
+    function resetTest() {
+      scrTesting.classList.remove('active');
+      scrResult.classList.remove('active');
+      scrReady.classList.add('active');
+    }
+
+    if (btnStart) btnStart.addEventListener('click', startTest);
+    if (hwStart) hwStart.addEventListener('click', startTest);
+    if (btnReset) btnReset.addEventListener('click', resetTest);
+    if (hwCancel) hwCancel.addEventListener('click', resetTest);
+
+    // Quick result simulator
+    document.querySelectorAll('.p-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.p-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const res = btn.dataset.res;
+        const resTitle = document.getElementById('res-badge-title');
+        const hwLed = document.getElementById('hw-status-led');
+
+        if (res === 'positive') {
+          resTitle.textContent = 'PRESUMPTIVE POSITIVE';
+          resTitle.style.background = '#ef4444';
+          hwLed.style.background = '#ef4444';
+          hwLed.style.boxShadow = '0 0 10px #ef4444';
+        } else if (res === 'negative') {
+          resTitle.textContent = 'SCREEN NEGATIVE';
+          resTitle.style.background = '#10b981';
+          hwLed.style.background = '#10b981';
+          hwLed.style.boxShadow = '0 0 10px #10b981';
+        } else if (res === 'inconclusive') {
+          resTitle.textContent = 'INCONCLUSIVE';
+          resTitle.style.background = '#f59e0b';
+          hwLed.style.background = '#f59e0b';
+          hwLed.style.boxShadow = '0 0 10px #f59e0b';
+        } else {
+          resTitle.textContent = 'INVALID SAMPLE';
+          resTitle.style.background = '#64748b';
+          hwLed.style.background = '#64748b';
+          hwLed.style.boxShadow = '0 0 10px #64748b';
+        }
+      });
+    });
+  }
+
+  // --- Event Listeners Setup ---
+  function setupEventListeners() {
+    explodedSlider.addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value);
+      explodedVal.textContent = `${Math.round(val)}%`;
+      updateExplodedPositions(val / 100);
+    });
+
+    document.getElementById('btn-collapse').addEventListener('click', () => setExplodedSlider(0));
+    document.getElementById('btn-explode-50').addEventListener('click', () => setExplodedSlider(50));
+    document.getElementById('btn-explode-100').addEventListener('click', () => setExplodedSlider(100));
+
+    sectionNavButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        applyViewPreset(parseInt(btn.dataset.view));
+      });
+    });
+
+    topHighlights.forEach(hl => {
+      hl.addEventListener('click', () => {
+        const v = parseInt(hl.dataset.view);
+        if (v) applyViewPreset(v);
+      });
+    });
+
+    btnFlowParticles.addEventListener('click', () => {
+      state.particleSimActive = !state.particleSimActive;
+      btnFlowParticles.classList.toggle('active', state.particleSimActive);
+    });
+
+    btnCadWireframe.addEventListener('click', () => {
+      state.wireframeMode = !state.wireframeMode;
+      btnCadWireframe.classList.toggle('active', state.wireframeMode);
+      scene.traverse(child => {
+        if (child.isMesh && child.material) {
+          if (Array.isArray(child.material)) {
+            child.material.forEach(m => m.wireframe = state.wireframeMode);
+          } else {
+            child.material.wireframe = state.wireframeMode;
+          }
+        }
+      });
+    });
+
+    btnResetCam.addEventListener('click', () => {
+      applyViewPreset(1);
+    });
+
+    workflowSteps.forEach(step => {
+      step.addEventListener('click', () => {
+        workflowSteps.forEach(s => s.classList.remove('active'));
+        step.classList.add('active');
+        const num = parseInt(step.dataset.step);
+        if (num <= 3) selectComponent('part_01');
+        else if (num === 4) selectComponent('part_11');
+        else if (num === 5) selectComponent('part_13');
+        else if (num === 6) selectComponent('part_16');
+        else if (num === 10) selectComponent('part_17');
+      });
+    });
+
+    document.querySelectorAll('.z-item').forEach(item => {
+      item.addEventListener('click', () => {
+        document.querySelectorAll('.z-item').forEach(z => z.classList.remove('active'));
+        item.classList.add('active');
+        selectComponent('part_16');
+      });
+    });
+  }
+
+  function onWindowResize() {
+    camera.aspect = container.clientWidth / container.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(container.clientWidth, container.clientHeight);
+  }
+
+  // --- Render Loop ---
+  function animate() {
+    requestAnimationFrame(animate);
+    controls.update();
+    updateParticles();
+    renderer.render(scene, camera);
+  }
+
+  // --- Initialization Execution ---
+  initThree();
+  selectComponent('part_16');
+  setupDeviceUISimulator();
+  setupEventListeners();
+  applyViewPreset(1);
+  animate();
+});

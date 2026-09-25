@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NarcoBreathe X1 — A Next-Generation Breath-Aerosol Drug Screening Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <!-- Three.js and OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+  <div id="app-container">
+    <!-- Top Engineering Banner -->
+    <header class="poster-header">
+      <div class="header-main-brand">
+        <h1 class="main-title">
+          <span class="white-text">Narco</span><span class="cyan-text">Breathe</span> <span class="x1-badge">X1</span>
+        </h1>
+        <div class="main-subtitle">A Next-Generation Breath-Aerosol Drug Screening Platform</div>
+        <div class="tagline-pills">
+          <span class="pill">Portable</span>
+          <span class="bullet">&bull;</span>
+          <span class="pill">Non-Invasive</span>
+          <span class="bullet">&bull;</span>
+          <span class="pill">Multi-Drug Detection</span>
+          <span class="bullet">&bull;</span>
+          <span class="pill">Forensic-Ready</span>
+          <span class="bullet">&bull;</span>
+          <span class="pill">Zero-Trust Evidence</span>
+        </div>
+      </div>
+
+      <!-- 7 Scientific Highlights Top Badges -->
+      <div class="top-highlights-bar">
+        <div class="highlight-item" data-view="4">
+          <i data-lucide="wind"></i>
+          <span>Adaptive Sampling</span>
+        </div>
+        <div class="highlight-item" data-view="6">
+          <i data-lucide="filter"></i>
+          <span>Aerosol Enrichment</span>
+        </div>
+        <div class="highlight-item" data-view="5">
+          <i data-lucide="cpu"></i>
+          <span>NanoMIP-8 Sensor</span>
+        </div>
+        <div class="highlight-item" data-view="1">
+          <i data-lucide="activity"></i>
+          <span>Quality-Gated ML</span>
+        </div>
+        <div class="highlight-item" data-view="4">
+          <i data-lucide="disc"></i>
+          <span>Smart Cartridge</span>
+        </div>
+        <div class="highlight-item" data-view="1">
+          <i data-lucide="shield-check"></i>
+          <span>Secure Evidence</span>
+        </div>
+        <div class="highlight-item active">
+          <i data-lucide="shield"></i>
+          <span>Field-Ready (Indian Conditions)</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Top View Switcher Toolbar -->
+    <nav class="poster-nav-tabs">
+      <button class="section-tab-btn active" data-view="1">
+        <i data-lucide="box"></i>
+        <span>1. EXPLODED VIEW (COMPLETE DEVICE)</span>
+      </button>
+      <button class="section-tab-btn" data-view="3">
+        <i data-lucide="eye"></i>
+        <span>2. INTERNAL CUTAWAY VIEW (ASSEMBLED)</span>
+      </button>
+      <button class="section-tab-btn" data-view="4">
+        <i data-lucide="disc"></i>
+        <span>3. ANALYTICAL CARTRIDGE (EXPLODED)</span>
+      </button>
+      <button class="section-tab-btn" data-view="6">
+        <i data-lucide="wind"></i>
+        <span>4. AEROCAPTURE (CROSS-SECTION)</span>
+      </button>
+      <button class="section-tab-btn" data-view="7">
+        <i data-lucide="droplet"></i>
+        <span>5. MICRO-ELUTION (CROSS-SECTION)</span>
+      </button>
+      <button class="section-tab-btn" data-view="5">
+        <i data-lucide="grid"></i>
+        <span>6 & 7. NanoMIP-8 SENSOR ARCHITECTURE</span>
+      </button>
+    </nav>
+
+    <!-- Main Dynamic Workspace -->
+    <main class="main-stage-grid">
+      <!-- Left Handheld Device 3D & OLED Display Interactive Unit -->
+      <aside class="left-device-showcase">
+        <div class="section-tag-header">
+          <span class="sec-num">0.</span>
+          <span>ASSEMBLED HANDHELD INSTRUMENT</span>
+        </div>
+
+        <!-- 5.5" Touchscreen Bezel & Physical Controls -->
+        <div class="handheld-bezel">
+          <!-- Mouthpiece Top Attachment -->
+          <div class="mouthpiece-fixture-top" id="top-mouthpiece-trigger" title="Click to inspect Disposable Mouthpiece">
+            <div class="fixture-tube"></div>
+            <div class="fixture-collar"></div>
+          </div>
+
+          <div class="bezel-inner-frame">
+            <div class="screen-glass" id="device-screen-interactive">
+              <!-- OLED Top Header -->
+              <div class="screen-top-bar">
+                <span class="brand">NarcoBreathe <span class="cyan">X1</span></span>
+                <span class="batt"><i data-lucide="battery"></i> 96%</span>
+              </div>
+
+              <!-- State 1: Ready for Sample -->
+              <div class="screen-view active" id="scr-ready">
+                <div class="lungs-icon-wrap">
+                  <i data-lucide="heart-pulse"></i>
+                </div>
+                <div class="scr-title">Ready for Sample</div>
+                <div class="scr-checklist">
+                  <div class="chk-item"><span>✓ Flow</span> <strong>OK</strong></div>
+                  <div class="chk-item"><span>✓ CO2</span> <strong>OK</strong></div>
+                  <div class="chk-item"><span>✓ Aerosol</span> <strong>OK</strong></div>
+                  <div class="chk-item"><span>✓ Humidity</span> <strong>OK</strong></div>
+                  <div class="chk-item"><span>✓ Temperature</span> <strong>OK</strong></div>
+                </div>
+                <button class="btn-screen-start" id="btn-scr-start">Start Test</button>
+              </div>
+
+              <!-- State 2: Testing Waveform -->
+              <div class="screen-view" id="scr-testing">
+                <div class="sampling-pulse">SAMPLING BREATH...</div>
+                <div class="gauge-box">
+                  <div class="gauge-title">FLOW: <strong id="live-flow-text">18.6 L/min</strong></div>
+                  <div class="gauge-bar"><div class="gauge-fill" id="live-flow-fill" style="width: 76%;"></div></div>
+                  <div class="gauge-sub">ALVEOLAR FRACTION GATED</div>
+                </div>
+                <div class="timer-tag" id="live-timer-text">00:04.2 / 00:06.0</div>
+              </div>
+
+              <!-- State 3: Result Screen -->
+              <div class="screen-view" id="scr-result">
+                <div class="res-state-banner" id="res-badge-title">PRESUMPTIVE POSITIVE</div>
+                <div class="res-mini-table">
+                  <div><span>Z1 THC:</span> <strong class="pos">POS (3.4 ng/mL)</strong></div>
+                  <div><span>Z2 OPIOID:</span> <strong class="neg">NEG</strong></div>
+                  <div><span>Z3 STIMULANT:</span> <strong class="pos">POS (1.8 ng/mL)</strong></div>
+                  <div><span>Z4 COCAINE:</span> <strong class="neg">NEG</strong></div>
+                </div>
+                <div class="vial-tag"><i data-lucide="archive"></i> CONFIRMATION: #CX-8891</div>
+                <button class="btn-screen-reset" id="btn-scr-reset">New Sample</button>
+              </div>
+
+              <!-- Screen Footer Nav Icons -->
+              <div class="screen-nav-icons">
+                <span><i data-lucide="activity"></i> Results</span>
+                <span><i data-lucide="clock"></i> History</span>
+                <span><i data-lucide="settings"></i> Settings</span>
+              </div>
+            </div>
+
+            <!-- Physical Buttons & Status LED -->
+            <div class="hardware-controls-bar">
+              <button class="hw-btn hw-start" id="hw-btn-start">START</button>
+              <div class="hw-led" id="hw-status-led"></div>
+              <button class="hw-btn hw-cancel" id="hw-btn-cancel">CANCEL</button>
+            </div>
+          </div>
+
+          <div class="usbc-badge">
+            <i data-lucide="zap"></i> USB-C (Charging / Data)
+          </div>
+        </div>
+
+        <!-- Quick 4 Results Selector -->
+        <div class="quick-results-picker">
+          <div class="picker-label">SIMULATE RESULT DISPLAY:</div>
+          <div class="picker-grid">
+            <button class="p-btn active" data-res="positive">Positive</button>
+            <button class="p-btn" data-res="negative">Negative</button>
+            <button class="p-btn" data-res="inconclusive">Inconclusive</button>
+            <button class="p-btn" data-res="invalid">Invalid</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Center 3D Interactive Model Canvas Stage -->
+      <section class="center-3d-stage">
+        <div id="canvas-container"></div>
+
+        <!-- Horizontal Explosion Slider Controller -->
+        <div class="horizontal-exploded-dock">
+          <div class="dock-label">
+            <i data-lucide="sliders"></i>
+            <span>EXPLOSION SEPARATION:</span>
+            <strong id="exploded-val">0%</strong>
+          </div>
+          <div class="dock-slider-wrap">
+            <input type="range" id="exploded-slider" min="0" max="100" value="0" step="0.5">
+          </div>
+          <div class="dock-presets">
+            <button id="btn-collapse" class="btn-pill">0% Assembled</button>
+            <button id="btn-explode-50" class="btn-pill">50% Semi</button>
+            <button id="btn-explode-100" class="btn-pill">100% Full Explode</button>
+          </div>
+        </div>
+
+        <!-- Canvas Floating Controls Overlay -->
+        <div class="canvas-floating-toggles">
+          <button id="btn-flow-particles" class="tool-btn active" title="Toggle Physical Particle Airflow">
+            <i data-lucide="wind"></i> Airflow Simulation
+          </button>
+          <button id="btn-cad-wireframe" class="tool-btn" title="Toggle CAD Wireframe Mesh">
+            <i data-lucide="grid"></i> CAD Mesh
+          </button>
+          <button id="btn-reset-cam" class="tool-btn-icon" title="Reset Viewpoint">
+            <i data-lucide="maximize-2"></i>
+          </button>
+        </div>
+      </section>
+
+      <!-- Right Detailed Inspector & Subsystem Explorer -->
+      <aside class="right-subsystem-inspector">
+        <div class="section-tag-header">
+          <i data-lucide="cpu"></i>
+          <span id="inspector-heading">COMPONENT INSPECTOR</span>
+        </div>
+
+        <!-- Active Component Information Card -->
+        <div class="component-card">
+          <div class="comp-tag" id="comp-subsystem-tag">Subsystem: Analytical Cartridge</div>
+          <h2 class="comp-heading" id="comp-name">NanoMIP-8 Multi-Target Electrochemical Sensor</h2>
+          <div class="comp-id" id="comp-ref">PART ID: NARC-SEN-08 &bull; REV C &bull; ISO 13485</div>
+
+          <div class="specs-grid">
+            <div class="spec-cell">
+              <span class="k">Material</span>
+              <span class="v" id="comp-material">Alumina Ceramic / Micro-Gold</span>
+            </div>
+            <div class="spec-cell">
+              <span class="k">Dimensions</span>
+              <span class="v" id="comp-dims">24.5 × 18.0 × 1.2 mm</span>
+            </div>
+            <div class="spec-cell">
+              <span class="k">Tolerance</span>
+              <span class="v" id="comp-tolerance">± 0.05 mm</span>
+            </div>
+            <div class="spec-cell">
+              <span class="k">Operating Mode</span>
+              <span class="v" id="comp-principle">Chronoamperometry / EIS</span>
+            </div>
+          </div>
+
+          <div class="comp-text" id="comp-desc">
+            8-zone microfabricated planar electrode array. Utilizes nano-molecularly imprinted polymer (NanoMIP) receptor matrices for label-free, sub-nanogram electrochemical detection of aerosolized drug targets.
+          </div>
+        </div>
+
+        <!-- Section 6: NanoMIP-8 Top View 8-Zone Legend -->
+        <div class="nanomip-legend-panel">
+          <div class="panel-subtitle">6. NanoMIP-8 SENSOR (TOP VIEW - 2×4 TOPOLOGY)</div>
+          <div class="zones-legend-grid">
+            <div class="z-item z1 active" data-zone="1">
+              <span class="z-color" style="background:#00e699;"></span>
+              <span class="z-txt">Zone 1 — Cannabinoids (THC, CBD, etc.)</span>
+            </div>
+            <div class="z-item z2" data-zone="2">
+              <span class="z-color" style="background:#ff4757;"></span>
+              <span class="z-txt">Zone 2 — Opioids (Fentanyl, Morphine, etc.)</span>
+            </div>
+            <div class="z-item z3" data-zone="3">
+              <span class="z-color" style="background:#ffaa00;"></span>
+              <span class="z-txt">Zone 3 — Stimulants (Amphetamine, Meth)</span>
+            </div>
+            <div class="z-item z4" data-zone="4">
+              <span class="z-color" style="background:#ff3838;"></span>
+              <span class="z-txt">Zone 4 — Cocaine / Metabolites</span>
+            </div>
+            <div class="z-item z5" data-zone="5">
+              <span class="z-color" style="background:#a855f7;"></span>
+              <span class="z-txt">Zone 5 — Configurable (NPS / Custom Target)</span>
+            </div>
+            <div class="z-item z6" data-zone="6">
+              <span class="z-color" style="background:#3b82f6;"></span>
+              <span class="z-txt">Zone 6 — Non-Binding Control</span>
+            </div>
+            <div class="z-item z7" data-zone="7">
+              <span class="z-color" style="background:#06b6d4;"></span>
+              <span class="z-txt">Zone 7 — Reagent Blank</span>
+            </div>
+            <div class="z-item z8" data-zone="8">
+              <span class="z-color" style="background:#eab308;"></span>
+              <span class="z-txt">Zone 8 — Reference Electrode (Ag/AgCl)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 7: NanoMIP Sensor Cavity Cross-Section Breakdown -->
+        <div class="nanomip-cross-panel">
+          <div class="panel-subtitle">7. NanoMIP SENSOR DETAIL (CROSS-SECTION)</div>
+          <div class="cavity-layers-list">
+            <div class="layer-row">
+              <span class="layer-badge">A</span>
+              <div><strong>Sample Inlet:</strong> Metered 5–50 µL eluted droplet flow</div>
+            </div>
+            <div class="layer-row">
+              <span class="layer-badge">B</span>
+              <div><strong>Molecularly Imprinted Layer (MIP):</strong> Selective receptor cavities</div>
+            </div>
+            <div class="layer-row">
+              <span class="layer-badge">C</span>
+              <div><strong>Electrode Surface (Au/Carbon):</strong> Working & Counter electrodes</div>
+            </div>
+            <div class="layer-row">
+              <span class="layer-badge">D</span>
+              <div><strong>Reference Electrode & Channel:</strong> Ag/AgCl reference baseline</div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Bottom Posters Panels: Workflow, Result States, Dimensions -->
+    <footer class="poster-bottom-dashboard">
+      <!-- Section 8: Complete Workflow (10 Steps) -->
+      <div class="bottom-section-card workflow-card">
+        <div class="card-title-bar">
+          <span class="num">8.</span>
+          <span>COMPLETE WORKFLOW</span>
+        </div>
+        <div class="workflow-steps-carousel">
+          <div class="wf-step active" data-step="1">
+            <div class="step-circle">1</div>
+            <div class="step-text">Insert Cartridge<br><small>(NFC Auth)</small></div>
+          </div>
+          <div class="wf-arrow">&rarr;</div>
+          <div class="wf-step" data-step="2">
+            <div class="step-circle">2</div>
+            <div class="step-text">Ambient<br><small>Baseline</small></div>
+          </div>
+          <div class="wf-arrow">&rarr;</div>
+          <div class="wf-step" data-step="3">
+            <div class="step-circle">3</div>
+            <div class="step-text">Guided Breath<br><small>(Quality Check)</small></div>
+          </div>
+          <div class="wf-arrow">&rarr;</div>
+          <div class="wf-step" data-step="4">
+            <div class="step-circle">4</div>
+            <div class="step-text">Aerosol Capture<br><small>(AeroCapture)</small></div>
+          </div>
+          <div class="wf-arrow">&rarr;</div>
+          <div class="wf-step" data-step="5">
+            <div class="step-circle">5</div>
+            <div class="step-text">Micro-Elution<br><small>(5–50 µL)</small></div>
+          </div>
+          <div class="wf-arrow">&rarr;</div>
+          <div class="wf-step" data-step="6">
+            <div class="step-circle">6</div>
+            <div class="step-text">Electrochemical Analysis<br><small>(NanoMIP-8)</small></div>
+          </div>
+          <div class="wf-arrow">&rarr;</div>
+          <div class="wf-step" data-step="7">
+            <div class="step-circle">7</div>
+            <div class="step-text">Quality-Gated ML<br><small>(On-Device)</small></div>
+          </div>
+          <div class="wf-arrow">&rarr;</div>
+          <div class="wf-step" data-step="8">
+            <div class="step-circle">8</div>
+            <div class="step-text">Result<br><small>Display</small></div>
+          </div>
+          <div class="wf-arrow">&rarr;</div>
+          <div class="wf-step" data-step="9">
+            <div class="step-circle">9</div>
+            <div class="step-text">Secure Evidence<br><small>(Hash + Signature)</small></div>
+          </div>
+          <div class="wf-arrow">&rarr;</div>
+          <div class="wf-step" data-step="10">
+            <div class="step-circle">10</div>
+            <div class="step-text">Lab Confirmation<br><small>(LC-MS/MS)</small></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 9: Result States (Display) -->
+      <div class="bottom-section-card result-states-card">
+        <div class="card-title-bar">
+          <span class="num">9.</span>
+          <span>RESULT STATES (DISPLAY)</span>
+        </div>
+        <div class="results-cards-row">
+          <div class="res-box res-neg">
+            <div class="r-icon"><i data-lucide="shield-check"></i></div>
+            <div class="r-title">SCREEN NEGATIVE</div>
+          </div>
+          <div class="res-box res-inconc">
+            <div class="r-icon"><i data-lucide="clock"></i></div>
+            <div class="r-title">INCONCLUSIVE</div>
+          </div>
+          <div class="res-box res-pos active">
+            <div class="r-icon"><i data-lucide="activity"></i></div>
+            <div class="r-title">PRESUMPTIVE POSITIVE</div>
+          </div>
+          <div class="res-box res-inv">
+            <div class="r-icon"><i data-lucide="alert-triangle"></i></div>
+            <div class="r-title">INVALID SAMPLE</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 10: Dimensions (Approx.) -->
+      <div class="bottom-section-card dimensions-card">
+        <div class="card-title-bar">
+          <span class="num">10.</span>
+          <span>DIMENSIONS (APPROX.)</span>
+        </div>
+        <div class="dims-figures-row">
+          <div class="dim-stat">
+            <span class="dim-num">220 mm</span>
+            <span class="dim-lbl">HEIGHT</span>
+          </div>
+          <div class="dim-sep">&times;</div>
+          <div class="dim-stat">
+            <span class="dim-num">105 mm</span>
+            <span class="dim-lbl">WIDTH</span>
+          </div>
+          <div class="dim-sep">&times;</div>
+          <div class="dim-stat">
+            <span class="dim-num">65 mm</span>
+            <span class="dim-lbl">DEPTH</span>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Scripts -->
+  <script src="models.js"></script>
+  <script src="app.js"></script>
+  <script>
+    if (window.lucide) lucide.createIcons();
+  </script>
+</body>
+</html>
