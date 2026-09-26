@@ -291,6 +291,8 @@ window.BOM_DATA = [
   },
   {
     id: 'part_11',
+    stageNumber: 4,
+    stageTitle: '4. AeroCapture Engine (Multi-Nozzle Acceleration Array & Valves)',
     name: 'AeroCapture Engine (Multi-Nozzle Acceleration Array & Inlet/Outlet Valves)',
     subsystem: 'Analytical Cartridge & Aerodynamic Impaction',
     material: 'Optically Clear Polycarbonate Housing + Nickel Multi-Nozzle Array + Silicon Flap Valves',
@@ -318,6 +320,8 @@ window.BOM_DATA = [
   },
   {
     id: 'part_12',
+    stageNumber: 4,
+    stageTitle: '4. Porous Trapping Membrane Sponge',
     name: 'Porous Trapping Membrane (Micro-Fibrous Sponge Depth Matrix)',
     subsystem: 'Analytical Cartridge & Electret Absorption',
     material: 'Hydrophilic Porous Micro-Fiber Matrix (0.8–3.0 µm pore network)',
@@ -345,6 +349,8 @@ window.BOM_DATA = [
   },
   {
     id: 'part_15',
+    stageNumber: 5,
+    stageTitle: '5. Micro-Elution (Solvent & Air Micro-Pumps)',
     name: 'Solvent & Air Micro-Pumps Module',
     subsystem: 'Micro-Fluidics & Extraction Actuation',
     material: 'Dual Piezoelectric Micro-Diaphragm Pumps (PEEK / Brass)',
@@ -372,6 +378,8 @@ window.BOM_DATA = [
   },
   {
     id: 'part_13',
+    stageNumber: 5,
+    stageTitle: '5. Micro-Elution & Sensor Tube Delivery Channel',
     name: 'Micro-Elution & Sensor Tube Delivery Channel',
     subsystem: 'Analytical Cartridge',
     material: 'Cyclic Olefin Copolymer (COC Topas) & Fluoropolymer Sensor Tube',
@@ -395,6 +403,7 @@ window.BOM_DATA = [
       target: 'NanoMIP-8 Multi-Target Electrochemical Array'
     },
     explosionAxis: { x: 1.7, y: 0.4, z: 0.0 },
+    meshId: 'elution_chamber'
   },
   {
     id: 'part_14',
