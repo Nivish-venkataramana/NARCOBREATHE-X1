@@ -932,167 +932,190 @@ window.createCADMaterials = function() {
 
   return {
     outerPolymer: new THREE.MeshStandardMaterial({
-      color: 0x181c24,
-      roughness: 0.5,
-      metalness: 0.25,
+      color: 0x141820,
+      roughness: 0.38,
+      metalness: 0.3,
       name: 'Outer Polymer (Matte Dark)'
     }),
     outerGripTPE: new THREE.MeshStandardMaterial({
-      color: 0x090c10,
-      roughness: 0.9,
-      metalness: 0.05,
+      color: 0x080a0f,
+      roughness: 0.95,
+      metalness: 0.02,
       name: 'TPE Grip'
     }),
     aluminumCNC: new THREE.MeshStandardMaterial({
-      color: 0x94a3b8,
-      roughness: 0.2,
-      metalness: 0.9,
-      name: 'Machined Aluminum 6061-T6'
+      color: 0xa0b0c4,
+      roughness: 0.16,
+      metalness: 0.95,
+      name: 'Machined Aluminum 6061-T6 (Anodized)'
     }),
     darkAnodized: new THREE.MeshStandardMaterial({
-      color: 0x1e2632,
-      roughness: 0.3,
-      metalness: 0.85,
+      color: 0x1c2430,
+      roughness: 0.24,
+      metalness: 0.88,
       name: 'Anodized Dark Aluminum'
     }),
     clearPolycarbonate: new THREE.MeshPhysicalMaterial({
       color: 0xf0f9ff,
-      roughness: 0.04,
-      transmission: 0.95,
-      thickness: 1.4,
-      ior: 1.58,
+      roughness: 0.03,
+      transmission: 0.96,
+      thickness: 1.6,
+      ior: 1.586,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.04,
       transparent: true,
       opacity: 0.92,
-      name: 'Optical Polycarbonate'
+      name: 'Optical Polycarbonate (Scratch-Resistant)'
     }),
     clearCartridge: new THREE.MeshPhysicalMaterial({
-      color: 0xa5f3fc,
-      roughness: 0.06,
-      transmission: 0.92,
-      thickness: 1.2,
+      color: 0xb9f5fd,
+      roughness: 0.05,
+      transmission: 0.94,
+      thickness: 1.4,
       ior: 1.53,
+      clearcoat: 0.9,
       transparent: true,
-      opacity: 0.88,
-      name: 'Cartridge COC Polymer'
+      opacity: 0.89,
+      name: 'Cartridge Cyclic Olefin Copolymer (COC)'
     }),
     pneumaticTubeBlue: new THREE.MeshPhysicalMaterial({
       color: 0x00d2ff,
-      roughness: 0.1,
-      transmission: 0.85,
-      thickness: 0.8,
+      roughness: 0.08,
+      transmission: 0.88,
+      thickness: 0.9,
+      emissive: 0x002d44,
       transparent: true,
-      opacity: 0.9,
+      opacity: 0.92,
       name: 'Blue Glowing Pneumatic Tube'
     }),
+    ptfeMembrane: new THREE.MeshStandardMaterial({
+      color: 0xf8fafc,
+      roughness: 0.85,
+      metalness: 0.05,
+      transparent: true,
+      opacity: 0.95,
+      name: '1.0-5.0 um Hydrophobic PTFE/PVDF Membrane'
+    }),
+    porousSponge: new THREE.MeshStandardMaterial({
+      color: 0xe2e8f0,
+      roughness: 0.92,
+      metalness: 0.02,
+      name: 'Micro-Fibrous Aerosol Trapping Sponge'
+    }),
     pcbGreen: new THREE.MeshStandardMaterial({
-      color: 0x103d22,
-      roughness: 0.35,
-      metalness: 0.3,
+      color: 0x0d331c,
+      roughness: 0.32,
+      metalness: 0.35,
       map: pcbTexture,
-      name: 'FR-4 PCB Solder Mask'
+      name: 'FR-4 High-Density PCB Solder Mask'
     }),
     pcbBlack: new THREE.MeshStandardMaterial({
-      color: 0x0f131a,
-      roughness: 0.25,
-      metalness: 0.4,
-      name: 'Matte Black HDI PCB'
+      color: 0x0b0f14,
+      roughness: 0.22,
+      metalness: 0.45,
+      name: 'Matte Black HDI Multilayer PCB'
     }),
     goldElectrode: new THREE.MeshStandardMaterial({
-      color: 0xfacc15,
-      roughness: 0.1,
-      metalness: 0.98,
-      name: 'Electrochemical Micro-Gold'
+      color: 0xf5c010,
+      roughness: 0.06,
+      metalness: 0.99,
+      emissive: 0x221800,
+      name: 'Electrochemical Micro-Fabricated Pure Gold (200nm)'
     }),
     carbonElectrode: new THREE.MeshStandardMaterial({
-      color: 0x262626,
-      roughness: 0.85,
-      metalness: 0.1,
+      color: 0x1f242d,
+      roughness: 0.88,
+      metalness: 0.08,
       name: 'Carbon Counter Electrode'
     }),
     agClReference: new THREE.MeshStandardMaterial({
-      color: 0xcfd8dc,
-      roughness: 0.4,
-      metalness: 0.4,
+      color: 0xdde4e8,
+      roughness: 0.35,
+      metalness: 0.45,
       name: 'Ag/AgCl Reference Layer'
     }),
     siliconIC: new THREE.MeshStandardMaterial({
-      color: 0x111418,
-      roughness: 0.25,
-      metalness: 0.4,
-      name: 'IC Epoxy Mold'
+      color: 0x0e1115,
+      roughness: 0.2,
+      metalness: 0.5,
+      name: 'IC Epoxy Mold Package'
     }),
     icLegs: new THREE.MeshStandardMaterial({
-      color: 0xe2e8f0,
-      roughness: 0.15,
-      metalness: 0.95
+      color: 0xe8ecf2,
+      roughness: 0.12,
+      metalness: 0.98
     }),
     rfShield: new THREE.MeshStandardMaterial({
       color: 0xe2e8f0,
-      roughness: 0.15,
-      metalness: 0.95,
-      name: 'Nickel Silver Shield'
+      roughness: 0.14,
+      metalness: 0.97,
+      name: 'Nickel Silver Faraday Shield'
     }),
     batteryCellBlue: new THREE.MeshStandardMaterial({
-      color: 0x0066cc,
-      roughness: 0.3,
-      metalness: 0.6,
-      name: 'Li-Ion Blue Cell Pack'
+      color: 0x0284c7,
+      roughness: 0.25,
+      metalness: 0.7,
+      name: 'Li-Ion 15.5Wh Blue Cell Pack'
     }),
     kaptonTape: new THREE.MeshStandardMaterial({
       color: 0xb45309,
-      roughness: 0.2,
-      metalness: 0.3,
+      roughness: 0.18,
+      metalness: 0.35,
       transparent: true,
-      opacity: 0.9
+      opacity: 0.92
     }),
     siliconeGasket: new THREE.MeshStandardMaterial({
       color: 0x06b6d4,
-      roughness: 0.5,
+      roughness: 0.45,
       metalness: 0.05,
       transparent: true,
-      opacity: 0.85
+      opacity: 0.88
     }),
     duckbillSilicone: new THREE.MeshStandardMaterial({
       color: 0xe0f2fe,
-      roughness: 0.4,
+      roughness: 0.35,
       transparent: true,
-      opacity: 0.8
+      opacity: 0.85
     }),
     stainlessFastener: new THREE.MeshStandardMaterial({
-      color: 0xd1d5db,
-      roughness: 0.15,
-      metalness: 0.96
+      color: 0xd8dee6,
+      roughness: 0.12,
+      metalness: 0.98
     }),
     brassInsert: new THREE.MeshStandardMaterial({
       color: 0xd97706,
-      roughness: 0.2,
-      metalness: 0.92
+      roughness: 0.18,
+      metalness: 0.94
     }),
     reagentBlisterPurple: new THREE.MeshPhysicalMaterial({
       color: 0xd946ef,
-      roughness: 0.2,
-      transmission: 0.7,
+      roughness: 0.18,
+      transmission: 0.75,
+      thickness: 1.0,
       transparent: true,
-      opacity: 0.9
+      opacity: 0.92
     }),
     redTamperSeal: new THREE.MeshStandardMaterial({
       color: 0xef4444,
-      roughness: 0.3,
-      metalness: 0.2,
+      roughness: 0.28,
+      metalness: 0.25,
+      emissive: 0x330000,
       name: 'Red Tamper-Evident Seal Cap'
     }),
     fluidReagent: new THREE.MeshPhysicalMaterial({
       color: 0x10b981,
-      transmission: 0.88,
-      roughness: 0.05,
+      transmission: 0.9,
+      roughness: 0.04,
       transparent: true,
-      opacity: 0.92
+      opacity: 0.94
     }),
     glassDisplay: new THREE.MeshPhysicalMaterial({
-      color: 0x030712,
-      roughness: 0.02,
-      metalness: 0.1,
-      reflectivity: 0.98
+      color: 0x020617,
+      roughness: 0.015,
+      metalness: 0.15,
+      reflectivity: 0.99,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.01
     }),
     oledScreenOn: new THREE.MeshBasicMaterial({
       map: oledTexture,
@@ -1100,8 +1123,8 @@ window.createCADMaterials = function() {
     }),
     copperSpreader: new THREE.MeshStandardMaterial({
       color: 0xea580c,
-      roughness: 0.2,
-      metalness: 0.92
+      roughness: 0.18,
+      metalness: 0.95
     }),
     glowCyan: new THREE.MeshBasicMaterial({
       color: 0x00d2ff
