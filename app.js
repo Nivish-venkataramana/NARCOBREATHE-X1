@@ -40,7 +40,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function initThree() {
     scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x050b14, 0.025);
+    scene.fog = null; // Removed heavy fog to keep internal parts super crisp and bright
 
     const aspect = container.clientWidth / container.clientHeight;
     camera = new THREE.PerspectiveCamera(40, aspect, 0.1, 1000);
@@ -50,7 +50,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.35;
+    renderer.toneMappingExposure = 1.55;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(renderer.domElement);
@@ -62,12 +62,12 @@ document.addEventListener('DOMContentLoaded', () => {
     controls.minDistance = 3.0;
     controls.target.set(0, 0, 0);
 
-    // Studio Lighting
-    const ambientLight = new THREE.AmbientLight(0xd0e2f7, 0.95);
+    // High-Intensity Multi-Source Studio Lighting for Realistic CAD Rendering
+    const ambientLight = new THREE.AmbientLight(0xf0f6ff, 1.8);
     scene.add(ambientLight);
 
-    const mainKeyLight = new THREE.DirectionalLight(0xffffff, 1.6);
-    mainKeyLight.position.set(20, 30, 25);
+    const mainKeyLight = new THREE.DirectionalLight(0xffffff, 2.5);
+    mainKeyLight.position.set(22, 32, 28);
     mainKeyLight.castShadow = true;
     mainKeyLight.shadow.mapSize.width = 2048;
     mainKeyLight.shadow.mapSize.height = 2048;
@@ -76,13 +76,21 @@ document.addEventListener('DOMContentLoaded', () => {
     mainKeyLight.shadow.bias = -0.0004;
     scene.add(mainKeyLight);
 
-    const cyanRimLight = new THREE.DirectionalLight(0x00d2ff, 1.5);
-    cyanRimLight.position.set(-25, 15, -20);
+    const cyanRimLight = new THREE.DirectionalLight(0x00d2ff, 2.0);
+    cyanRimLight.position.set(-25, 18, -15);
     scene.add(cyanRimLight);
 
-    const tealRimLight = new THREE.DirectionalLight(0x00e699, 1.2);
-    tealRimLight.position.set(25, -10, -25);
+    const tealRimLight = new THREE.DirectionalLight(0x00e699, 1.6);
+    tealRimLight.position.set(25, -12, -20);
     scene.add(tealRimLight);
+
+    const bottomFillLight = new THREE.DirectionalLight(0xffffff, 1.3);
+    bottomFillLight.position.set(0, -25, 20);
+    scene.add(bottomFillLight);
+
+    const topBackLight = new THREE.DirectionalLight(0x70a5ff, 1.5);
+    topBackLight.position.set(0, 30, -30);
+    scene.add(topBackLight);
 
     // CAD Grid
     const grid = new THREE.GridHelper(80, 80, 0x00d2ff, 0x112238);
@@ -882,6 +890,42 @@ document.addEventListener('DOMContentLoaded', () => {
         selectComponent('part_16');
       });
     });
+
+    // Left & Right Slide-Out Drawers Controllers
+    const leftDrawer = document.getElementById('left-drawer');
+    const rightDrawer = document.getElementById('right-drawer');
+    const btnToggleLeft = document.getElementById('btn-toggle-left');
+    const btnToggleRight = document.getElementById('btn-toggle-right');
+    const btnCloseLeft = document.getElementById('btn-close-left');
+    const btnCloseRight = document.getElementById('btn-close-right');
+
+    if (btnToggleLeft && leftDrawer) {
+      btnToggleLeft.addEventListener('click', () => {
+        const isClosed = leftDrawer.classList.toggle('closed');
+        btnToggleLeft.classList.toggle('active', !isClosed);
+      });
+    }
+
+    if (btnCloseLeft && leftDrawer) {
+      btnCloseLeft.addEventListener('click', () => {
+        leftDrawer.classList.add('closed');
+        if (btnToggleLeft) btnToggleLeft.classList.remove('active');
+      });
+    }
+
+    if (btnToggleRight && rightDrawer) {
+      btnToggleRight.addEventListener('click', () => {
+        const isClosed = rightDrawer.classList.toggle('closed');
+        btnToggleRight.classList.toggle('active', !isClosed);
+      });
+    }
+
+    if (btnCloseRight && rightDrawer) {
+      btnCloseRight.addEventListener('click', () => {
+        rightDrawer.classList.add('closed');
+        if (btnToggleRight) btnToggleRight.classList.remove('active');
+      });
+    }
 
     // Process & Output Matrix Modal Handlers
     if (btnOpenMatrix) {
