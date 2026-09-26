@@ -16,53 +16,132 @@
 </head>
 <body>
   <div id="app-container">
-    <!-- Top Minimalist Engineering Header -->
+    <!-- Top Engineering Header with Left & Right Dropdown Menus -->
     <header class="poster-header">
-      <div class="header-main-brand">
-        <h1 class="main-title">
-          <span class="white-text">Narco</span><span class="cyan-text">Breathe</span> <span class="x1-badge">X1</span>
-        </h1>
-        <div class="main-subtitle">A Next-Generation Breath-Aerosol Drug Screening Platform</div>
+      <!-- Left Controls: Left Dropdown Menu & Brand -->
+      <div class="header-left-group">
+        <div class="dropdown-wrap" id="left-dropdown-wrap">
+          <button class="header-dropdown-btn" id="btn-left-menu" title="Open Left Device & Simulator Menu">
+            <i data-lucide="menu"></i>
+            <span>Device Menu</span>
+            <i data-lucide="chevron-down" class="chevron-icon"></i>
+          </button>
+          <div class="dropdown-popover dropdown-left" id="left-popover">
+            <div class="dropdown-section-title"><i data-lucide="smartphone"></i> HANDHELD SIMULATOR</div>
+            <button class="dropdown-item" id="menu-open-oled">
+              <i data-lucide="airplay"></i>
+              <span>Open 5.5" OLED Screen Drawer</span>
+            </button>
+            <div class="dropdown-divider"></div>
+            <div class="dropdown-section-title"><i data-lucide="activity"></i> RESULT SIMULATION</div>
+            <button class="dropdown-item" data-action="res-positive">
+              <span class="dot-indicator dot-red"></span>
+              <span>Presumptive Positive (THC/Stimulant)</span>
+            </button>
+            <button class="dropdown-item" data-action="res-negative">
+              <span class="dot-indicator dot-green"></span>
+              <span>Screen Negative (Clear)</span>
+            </button>
+            <button class="dropdown-item" data-action="res-inconclusive">
+              <span class="dot-indicator dot-amber"></span>
+              <span>Inconclusive (Re-test)</span>
+            </button>
+            <button class="dropdown-item" data-action="res-invalid">
+              <span class="dot-indicator dot-gray"></span>
+              <span>Invalid Sample (Inadequate Vol)</span>
+            </button>
+            <div class="dropdown-divider"></div>
+            <div class="dropdown-section-title"><i data-lucide="power"></i> HARDWARE CONTROLS</div>
+            <button class="dropdown-item" id="menu-hw-start">
+              <i data-lucide="play-circle"></i>
+              <span>Simulate Start Button</span>
+            </button>
+            <button class="dropdown-item" id="menu-hw-cancel">
+              <i data-lucide="stop-circle"></i>
+              <span>Simulate Cancel Button</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="header-main-brand">
+          <h1 class="main-title">
+            <span class="white-text">Narco</span><span class="cyan-text">Breathe</span> <span class="x1-badge">X1</span>
+          </h1>
+        </div>
       </div>
 
-      <!-- Quick Section Tabs (1 to 7) -->
-      <nav class="poster-nav-tabs">
-        <button class="section-tab-btn active" data-view="1">
-          <i data-lucide="box"></i>
-          <span>1. Exploded View</span>
-        </button>
-        <button class="section-tab-btn" data-view="3">
-          <i data-lucide="eye"></i>
-          <span>2. Internal Cutaway</span>
-        </button>
-        <button class="section-tab-btn" data-view="4">
-          <i data-lucide="disc"></i>
-          <span>3. Smart Cartridge</span>
-        </button>
-        <button class="section-tab-btn" data-view="6">
-          <i data-lucide="wind"></i>
-          <span>4. AeroCapture</span>
-        </button>
-        <button class="section-tab-btn" data-view="7">
-          <i data-lucide="droplet"></i>
-          <span>5. Micro-Elution</span>
-        </button>
-        <button class="section-tab-btn" data-view="5">
-          <i data-lucide="grid"></i>
-          <span>6. NanoMIP-8 Sensor</span>
-        </button>
-      </nav>
+      <!-- Center: 3D CAD Assembly View Dropdown Selector -->
+      <div class="header-center-group">
+        <div class="dropdown-wrap" id="view-dropdown-wrap">
+          <button class="header-dropdown-btn view-select-btn" id="btn-view-menu" title="Select 3D CAD Assembly Preset">
+            <i data-lucide="box"></i>
+            <span id="active-view-label">1. Exploded View (Assembled & Exploded)</span>
+            <i data-lucide="chevron-down" class="chevron-icon"></i>
+          </button>
+          <div class="dropdown-popover dropdown-center" id="view-popover">
+            <button class="dropdown-item view-option active" data-view="1">
+              <i data-lucide="box"></i>
+              <span>1. Complete Device (Exploded / Assembled)</span>
+            </button>
+            <button class="dropdown-item view-option" data-view="3">
+              <i data-lucide="eye"></i>
+              <span>2. Internal Cutaway View (Subsystems)</span>
+            </button>
+            <button class="dropdown-item view-option" data-view="4">
+              <i data-lucide="disc"></i>
+              <span>3. Smart Analytical Cartridge (Exploded)</span>
+            </button>
+            <button class="dropdown-item view-option" data-view="6">
+              <i data-lucide="wind"></i>
+              <span>4. AeroCapture Cyclonic Intake (Cross-Section)</span>
+            </button>
+            <button class="dropdown-item view-option" data-view="7">
+              <i data-lucide="droplet"></i>
+              <span>5. Micro-Elution & Fluidics (Cross-Section)</span>
+            </button>
+            <button class="dropdown-item view-option" data-view="5">
+              <i data-lucide="grid"></i>
+              <span>6 & 7. NanoMIP-8 Multi-Target Sensor</span>
+            </button>
+          </div>
+        </div>
+      </div>
 
-      <!-- Header Action Controls & Drawer Toggles -->
+      <!-- Right Controls: Diagnostics Dropdown & Process Matrix Button -->
       <div class="header-right-actions">
-        <button class="drawer-toggle-btn" id="btn-toggle-left" title="Toggle 5.5' OLED Handheld Simulator">
-          <i data-lucide="smartphone"></i>
-          <span>Device OLED</span>
-        </button>
-        <button class="drawer-toggle-btn" id="btn-toggle-right" title="Toggle Diagnostics & I/O Matrix">
-          <i data-lucide="activity"></i>
-          <span>Diagnostics & I/O</span>
-        </button>
+        <div class="dropdown-wrap" id="right-dropdown-wrap">
+          <button class="header-dropdown-btn" id="btn-right-menu" title="Open Right Diagnostics & Tools Menu">
+            <i data-lucide="sliders-horizontal"></i>
+            <span>Diagnostics & Tools</span>
+            <i data-lucide="chevron-down" class="chevron-icon"></i>
+          </button>
+          <div class="dropdown-popover dropdown-right" id="right-popover">
+            <div class="dropdown-section-title"><i data-lucide="cpu"></i> SUBSYSTEM TELEMETRY</div>
+            <button class="dropdown-item" id="menu-open-diag">
+              <i data-lucide="file-text"></i>
+              <span>Open Diagnostics & I/O Drawer</span>
+            </button>
+            <button class="dropdown-item" id="menu-open-matrix-item">
+              <i data-lucide="layers"></i>
+              <span>Open Process & Output Matrix</span>
+            </button>
+            <div class="dropdown-divider"></div>
+            <div class="dropdown-section-title"><i data-lucide="eye"></i> 3D CAD VISUALIZATIONS</div>
+            <button class="dropdown-item" id="menu-toggle-particles">
+              <i data-lucide="wind"></i>
+              <span>Toggle Physical Airflow Particles</span>
+            </button>
+            <button class="dropdown-item" id="menu-toggle-wireframe">
+              <i data-lucide="grid"></i>
+              <span>Toggle CAD Wireframe Mesh</span>
+            </button>
+            <button class="dropdown-item" id="menu-reset-camera">
+              <i data-lucide="maximize-2"></i>
+              <span>Reset 3D Camera View</span>
+            </button>
+          </div>
+        </div>
+
         <button class="drawer-toggle-btn highlight" id="btn-open-matrix" title="Open Full Physical Process Matrix">
           <i data-lucide="layers"></i>
           <span>Process Matrix</span>
@@ -135,6 +214,19 @@
           <button id="btn-explode-100" class="btn-pill">100% Exploded</button>
         </div>
       </div>
+
+      <!-- Prominent Edge Tab Handles (Left & Right Screen Edges) -->
+      <button class="edge-pull-tab edge-left-tab" id="btn-edge-left" title="Click to Open 5.5' OLED Handheld Simulator">
+        <i data-lucide="smartphone"></i>
+        <span>DEVICE OLED</span>
+        <i data-lucide="chevron-right"></i>
+      </button>
+
+      <button class="edge-pull-tab edge-right-tab" id="btn-edge-right" title="Click to Open Subsystem Diagnostics & I/O">
+        <i data-lucide="chevron-left"></i>
+        <span>DIAGNOSTICS & I/O</span>
+        <i data-lucide="cpu"></i>
+      </button>
 
       <!-- Slide-Out Left Drawer: Handheld Device Simulator -->
       <aside class="slide-drawer left-drawer closed" id="left-drawer">

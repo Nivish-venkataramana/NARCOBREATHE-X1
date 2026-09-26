@@ -894,36 +894,189 @@ document.addEventListener('DOMContentLoaded', () => {
     // Left & Right Slide-Out Drawers Controllers
     const leftDrawer = document.getElementById('left-drawer');
     const rightDrawer = document.getElementById('right-drawer');
-    const btnToggleLeft = document.getElementById('btn-toggle-left');
-    const btnToggleRight = document.getElementById('btn-toggle-right');
     const btnCloseLeft = document.getElementById('btn-close-left');
     const btnCloseRight = document.getElementById('btn-close-right');
+    const btnEdgeLeft = document.getElementById('btn-edge-left');
+    const btnEdgeRight = document.getElementById('btn-edge-right');
 
-    if (btnToggleLeft && leftDrawer) {
-      btnToggleLeft.addEventListener('click', () => {
-        const isClosed = leftDrawer.classList.toggle('closed');
-        btnToggleLeft.classList.toggle('active', !isClosed);
+    if (btnEdgeLeft && leftDrawer) {
+      btnEdgeLeft.addEventListener('click', () => {
+        leftDrawer.classList.toggle('closed');
+      });
+    }
+
+    if (btnEdgeRight && rightDrawer) {
+      btnEdgeRight.addEventListener('click', () => {
+        rightDrawer.classList.toggle('closed');
       });
     }
 
     if (btnCloseLeft && leftDrawer) {
       btnCloseLeft.addEventListener('click', () => {
         leftDrawer.classList.add('closed');
-        if (btnToggleLeft) btnToggleLeft.classList.remove('active');
-      });
-    }
-
-    if (btnToggleRight && rightDrawer) {
-      btnToggleRight.addEventListener('click', () => {
-        const isClosed = rightDrawer.classList.toggle('closed');
-        btnToggleRight.classList.toggle('active', !isClosed);
       });
     }
 
     if (btnCloseRight && rightDrawer) {
       btnCloseRight.addEventListener('click', () => {
         rightDrawer.classList.add('closed');
-        if (btnToggleRight) btnToggleRight.classList.remove('active');
+      });
+    }
+
+    // --- Dropdown Popovers Management ---
+    const btnLeftMenu = document.getElementById('btn-left-menu');
+    const leftPopover = document.getElementById('left-popover');
+    const btnViewMenu = document.getElementById('btn-view-menu');
+    const viewPopover = document.getElementById('view-popover');
+    const btnRightMenu = document.getElementById('btn-right-menu');
+    const rightPopover = document.getElementById('right-popover');
+    const activeViewLabel = document.getElementById('active-view-label');
+
+    function closeAllPopovers() {
+      if (leftPopover) leftPopover.classList.remove('active');
+      if (btnLeftMenu) btnLeftMenu.classList.remove('active');
+      if (viewPopover) viewPopover.classList.remove('active');
+      if (btnViewMenu) btnViewMenu.classList.remove('active');
+      if (rightPopover) rightPopover.classList.remove('active');
+      if (btnRightMenu) btnRightMenu.classList.remove('active');
+    }
+
+    if (btnLeftMenu && leftPopover) {
+      btnLeftMenu.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = leftPopover.classList.contains('active');
+        closeAllPopovers();
+        if (!isOpen) {
+          leftPopover.classList.add('active');
+          btnLeftMenu.classList.add('active');
+        }
+      });
+    }
+
+    if (btnViewMenu && viewPopover) {
+      btnViewMenu.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = viewPopover.classList.contains('active');
+        closeAllPopovers();
+        if (!isOpen) {
+          viewPopover.classList.add('active');
+          btnViewMenu.classList.add('active');
+        }
+      });
+    }
+
+    if (btnRightMenu && rightPopover) {
+      btnRightMenu.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = rightPopover.classList.contains('active');
+        closeAllPopovers();
+        if (!isOpen) {
+          rightPopover.classList.add('active');
+          btnRightMenu.classList.add('active');
+        }
+      });
+    }
+
+    // Close popovers on outside click
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.dropdown-wrap')) {
+        closeAllPopovers();
+      }
+    });
+
+    // Left Dropdown Items
+    const menuOpenOled = document.getElementById('menu-open-oled');
+    if (menuOpenOled && leftDrawer) {
+      menuOpenOled.addEventListener('click', () => {
+        leftDrawer.classList.remove('closed');
+        closeAllPopovers();
+      });
+    }
+
+    document.querySelectorAll('[data-action^="res-"]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const action = btn.dataset.action.replace('res-', '');
+        const pickerBtn = document.querySelector(`.p-btn[data-res="${action}"]`);
+        if (pickerBtn) pickerBtn.click();
+        if (leftDrawer) leftDrawer.classList.remove('closed');
+        closeAllPopovers();
+      });
+    });
+
+    const menuHwStart = document.getElementById('menu-hw-start');
+    if (menuHwStart) {
+      menuHwStart.addEventListener('click', () => {
+        const hwStart = document.getElementById('hw-btn-start');
+        if (hwStart) hwStart.click();
+        if (leftDrawer) leftDrawer.classList.remove('closed');
+        closeAllPopovers();
+      });
+    }
+
+    const menuHwCancel = document.getElementById('menu-hw-cancel');
+    if (menuHwCancel) {
+      menuHwCancel.addEventListener('click', () => {
+        const hwCancel = document.getElementById('hw-btn-cancel');
+        if (hwCancel) hwCancel.click();
+        if (leftDrawer) leftDrawer.classList.remove('closed');
+        closeAllPopovers();
+      });
+    }
+
+    // View Dropdown Items
+    document.querySelectorAll('.view-option').forEach(opt => {
+      opt.addEventListener('click', () => {
+        const viewNum = parseInt(opt.dataset.view);
+        document.querySelectorAll('.view-option').forEach(o => o.classList.remove('active'));
+        opt.classList.add('active');
+        if (activeViewLabel) {
+          activeViewLabel.textContent = opt.querySelector('span').textContent;
+        }
+        applyViewPreset(viewNum);
+        closeAllPopovers();
+      });
+    });
+
+    // Right Dropdown Items
+    const menuOpenDiag = document.getElementById('menu-open-diag');
+    if (menuOpenDiag && rightDrawer) {
+      menuOpenDiag.addEventListener('click', () => {
+        rightDrawer.classList.remove('closed');
+        closeAllPopovers();
+      });
+    }
+
+    const menuOpenMatrixItem = document.getElementById('menu-open-matrix-item');
+    if (menuOpenMatrixItem && matrixModal) {
+      menuOpenMatrixItem.addEventListener('click', () => {
+        matrixModal.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+        closeAllPopovers();
+      });
+    }
+
+    const menuToggleParticles = document.getElementById('menu-toggle-particles');
+    if (menuToggleParticles) {
+      menuToggleParticles.addEventListener('click', () => {
+        state.particleSimActive = !state.particleSimActive;
+        btnFlowParticles.classList.toggle('active', state.particleSimActive);
+        closeAllPopovers();
+      });
+    }
+
+    const menuToggleWireframe = document.getElementById('menu-toggle-wireframe');
+    if (menuToggleWireframe) {
+      menuToggleWireframe.addEventListener('click', () => {
+        btnCadWireframe.click();
+        closeAllPopovers();
+      });
+    }
+
+    const menuResetCamera = document.getElementById('menu-reset-camera');
+    if (menuResetCamera) {
+      menuResetCamera.addEventListener('click', () => {
+        applyViewPreset(1);
+        closeAllPopovers();
       });
     }
 
