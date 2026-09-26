@@ -190,7 +190,7 @@ document.addEventListener('DOMContentLoaded', () => {
         break;
       }
 
-      // 3. 90° Gravitational Saliva Separator & Superabsorbent Polymer (SAP) Trap
+      // 3. 90° Gravitational Separator with 1.0–5.0 µm PTFE/PVDF Membrane & SAP Trap
       case 'part_03': {
         // Horizontal Intake Conduit (carrying raw blown breath)
         const intakeTube = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 2.2, 24), materials.clearPolycarbonate);
@@ -204,14 +204,23 @@ document.addEventListener('DOMContentLoaded', () => {
         checkValveFlap.rotation.z = 0.25; // angled flapper
         g.add(checkValveFlap);
 
-        // 90° Upward Outlet Chimney (for Aerosol + Air climbing against gravity)
+        // 1.0–5.0 µm Hydrophobic PTFE (Teflon) / PVDF Membrane Barrier (positioned across 90° upward entrance)
+        const membraneRing = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.08, 24), materials.titanium);
+        membraneRing.position.set(-2.6, 1.45, 0);
+        g.add(membraneRing);
+
+        const hydroMembrane = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.04, 24), materials.glowTeal);
+        hydroMembrane.position.set(-2.6, 1.45, 0);
+        g.add(hydroMembrane);
+
+        // 90° Upward Outlet Chimney (for Aerosol + Air climbing through membrane against gravity)
         const upwardChimney = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 1.6, 24), materials.clearPolycarbonate);
         upwardChimney.position.set(-2.6, 2.0, 0);
         g.add(upwardChimney);
 
-        // Glowing 90° Upward Aerosol Stream Core (sub-micron drug aerosol flow)
+        // Glowing 90° Upward Aerosol Stream Core (filtered sub-micron drug aerosol flow)
         const aerosolStream = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 1.4, 16), materials.glowCyan);
-        aerosolStream.position.set(-2.6, 1.9, 0);
+        aerosolStream.position.set(-2.6, 2.0, 0);
         g.add(aerosolStream);
 
         // 90° Elbow Connection Torus (smooth airflow turn)
@@ -977,10 +986,10 @@ document.addEventListener('DOMContentLoaded', () => {
     {
       partId: 'part_03',
       num: '2',
-      title: '90° Gravitational Saliva Separator & SAP Trap',
+      title: '90° Gravitational Separator with PTFE/PVDF Membrane & SAP Trap',
       subsystem: 'Sample Conditioning & Saliva Extraction',
-      why: 'Separates oral liquid saliva from sub-micron drug aerosols using a 90° gravitational turn and locks saliva instantly in a superabsorbent polymer (SAP) lining.',
-      how: 'Blown exhalation passes a one-way check valve; drug aerosols make a 90° upward turn against gravity while dense saliva continues into a conical funnel with an anti-reflux restriction throat and solidifies instantly in the SAP lining.',
+      why: 'Blocks 100% of liquid saliva using a 1.0–5.0 µm hydrophobic PTFE/PVDF membrane & 90° turn while instantly solidifying trapped saliva in SAP.',
+      how: 'Blown breath passes a one-way valve; 1.0–5.0 µm hydrophobic PTFE (Teflon)/PVDF membrane permits sub-micron drug aerosols upward while repelling saliva into an anti-reflux nozzle and SAP solidifying matrix.',
       camPos: { x: -2.0, y: 3.2, z: 11 },
       targetLook: { x: -2.6, y: 1.2, z: 0 },
       dwell: 5400
@@ -1854,7 +1863,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const KEY_HOTSPOTS = [
     { id: 'part_01', num: '1', name: 'Mouthpiece & Valve' },
-    { id: 'part_03', num: '2', name: '90° Gravitational Saliva Separator & SAP Trap' },
+    { id: 'part_03', num: '2', name: '90° Gravitational & PTFE/PVDF Membrane Separator' },
     { id: 'part_10', num: '3', name: 'Pneumatic Manifold' },
     { id: 'part_05', num: '4', name: 'MEMS & NDIR Sensors' },
     { id: 'part_29', num: '5', name: 'Acoustic BAW Cell' },
