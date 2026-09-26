@@ -619,7 +619,7 @@ html, body {
   line-height: 1.35;
 }
 
-/* 3D Exploded Callout Hotspot Pins */
+/* 3D Exploded Callout Hotspot Pins — Clean, Minimalist & Expand on Click */
 #hotspots-overlay-container {
   position: absolute;
   top: 0;
@@ -640,47 +640,194 @@ html, body {
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
   user-select: none;
+  z-index: 20;
 }
 
 .hotspot-pin:hover {
-  transform: translate(-50%, -108%) scale(1.08);
-  z-index: 30;
+  transform: translate(-50%, -105%) scale(1.1);
+  z-index: 35;
 }
 
-.hotspot-pill {
-  background: rgba(6, 14, 28, 0.94);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(0, 210, 255, 0.5);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.8), 0 0 10px rgba(0, 210, 255, 0.3);
-  padding: 3px 8px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  white-space: nowrap;
+.hotspot-pin.active {
+  transform: translate(-50%, -100%) scale(1.0);
+  z-index: 50;
 }
 
-.hotspot-pill .pin-num {
-  font-family: var(--font-mono);
-  font-size: 7.5px;
-  font-weight: 900;
-  background: var(--accent-cyan);
-  color: #030712;
-  width: 13px;
-  height: 13px;
+/* Minimalist Unselected Circular Number Node */
+.hotspot-node {
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
+  background: rgba(6, 14, 28, 0.88);
+  backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(0, 210, 255, 0.7);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.75), 0 0 10px rgba(0, 210, 255, 0.35);
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.hotspot-pill .pin-name {
-  font-family: var(--font-display);
+.hotspot-pin:hover .hotspot-node {
+  background: rgba(0, 210, 255, 0.25);
+  border-color: #00d2ff;
+  box-shadow: 0 0 14px rgba(0, 210, 255, 0.6);
+}
+
+.hotspot-node .pin-num {
+  font-family: var(--font-mono);
   font-size: 9px;
-  font-weight: 700;
+  font-weight: 800;
+  color: #00d2ff;
+  line-height: 1;
+}
+
+/* Hover-Only Micro Name Tooltip */
+.hotspot-hover-tooltip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(6, 14, 28, 0.94);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(0, 210, 255, 0.5);
   color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 8.5px;
+  font-weight: 700;
+  padding: 3px 7px;
+  border-radius: 6px;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.8), 0 0 10px rgba(0, 210, 255, 0.25);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.hotspot-pin:hover:not(.active) .hotspot-hover-tooltip {
+  opacity: 1;
+  transform: translateX(-50%) translateY(-2px);
+}
+
+/* Clicked / Active Expanded Rich Callout Card */
+.hotspot-card-expanded {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(6, 16, 32, 0.96);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--accent-cyan);
+  border-radius: 10px;
+  padding: 8px 12px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.92), 0 0 20px rgba(0, 210, 255, 0.4);
+  width: 260px;
+  text-align: left;
+  animation: cardPopIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 60;
+}
+
+@keyframes cardPopIn {
+  from { opacity: 0; transform: translateX(-50%) scale(0.92); }
+  to { opacity: 1; transform: translateX(-50%) scale(1); }
+}
+
+.hotspot-pin.active .hotspot-card-expanded {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.hotspot-pin.active .hotspot-node {
+  background: var(--accent-cyan);
+  border-color: #ffffff;
+  box-shadow: 0 0 16px rgba(0, 210, 255, 0.8);
+}
+
+.hotspot-pin.active .hotspot-node .pin-num {
+  color: #030712;
+  font-weight: 900;
+}
+
+.card-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.card-head-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.card-title-txt {
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.25;
+}
+
+.card-subsystem-pill {
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  font-weight: 700;
+  color: var(--accent-cyan);
+  background: rgba(0, 210, 255, 0.12);
+  padding: 1px 5px;
+  border-radius: 3px;
+  width: fit-content;
+}
+
+.card-close-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0 2px;
+  line-height: 1;
+  transition: color 0.15s ease;
+}
+
+.card-close-btn:hover {
+  color: #ffffff;
+}
+
+.card-working-block {
+  background: rgba(12, 22, 38, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 6px;
+  padding: 5px 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.card-working-label {
+  font-family: var(--font-mono);
+  font-size: 7px;
+  font-weight: 800;
+  color: var(--accent-amber);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  letter-spacing: 0.4px;
+}
+
+.card-working-txt {
+  font-family: var(--font-body);
+  font-size: 8.5px;
+  font-weight: 600;
+  color: #e2e8f0;
+  line-height: 1.35;
 }
 
 .hotspot-stem {

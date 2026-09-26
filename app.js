@@ -1577,17 +1577,45 @@ document.addEventListener('DOMContentLoaded', () => {
     hotspotElements.length = 0;
 
     KEY_HOTSPOTS.forEach(item => {
+      const part = window.BOM_DATA.find(p => p.id === item.id);
       const pin = document.createElement('div');
-      pin.className = 'hotspot-pin';
+      pin.className = `hotspot-pin ${state.selectedPartId === item.id ? 'active' : ''}`;
       pin.dataset.partId = item.id;
+
+      const partName = part ? part.name : item.name;
+      const subsystemName = part ? part.subsystem : 'Subsystem';
+      const workingDesc = part && part.processData ? part.processData.details : (part ? part.principle : '');
+
       pin.innerHTML = `
-        <div class="hotspot-pill">
+        <div class="hotspot-node">
           <span class="pin-num">${item.num}</span>
-          <span class="pin-name">${item.name}</span>
+        </div>
+        <div class="hotspot-hover-tooltip">${partName}</div>
+        <div class="hotspot-card-expanded">
+          <div class="card-head-row">
+            <div class="card-head-left">
+              <span class="card-title-txt">${item.num}. ${partName}</span>
+              <span class="card-subsystem-pill">${subsystemName}</span>
+            </div>
+            <button class="card-close-btn" title="Close Details">&times;</button>
+          </div>
+          <div class="card-working-block">
+            <div class="card-working-label"><i data-lucide="cpu"></i> WORKING & PROCESS</div>
+            <div class="card-working-txt">${workingDesc}</div>
+          </div>
         </div>
         <div class="hotspot-stem"></div>
         <div class="hotspot-dot"></div>
       `;
+
+      // Close button inside expanded card
+      const closeBtn = pin.querySelector('.card-close-btn');
+      if (closeBtn) {
+        closeBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          pin.classList.remove('active');
+        });
+      }
 
       pin.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -1606,6 +1634,8 @@ document.addEventListener('DOMContentLoaded', () => {
       hotspotsContainer.appendChild(pin);
       hotspotElements.push({ el: pin, partId: item.id });
     });
+
+    if (window.lucide) lucide.createIcons();
   }
 
   function updateHotspotsPosition() {
