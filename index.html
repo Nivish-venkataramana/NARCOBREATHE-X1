@@ -207,6 +207,48 @@
         </button>
       </div>
 
+      <!-- Interactive Real-Time Breath Exhalation & Absorption Simulator Dock -->
+      <div class="live-blow-dock" id="live-blow-dock">
+        <div class="blow-dock-header">
+          <div class="blow-title">
+            <span class="pulse-mic-icon" id="mic-indicator-dot"><i data-lucide="mic"></i></span>
+            <span>REAL BREATH BLOW SIMULATOR</span>
+          </div>
+          <span class="blow-absorption-tag" id="live-absorption-rate">99.9% ABSORPTION</span>
+        </div>
+
+        <div class="blow-interactive-controls">
+          <button class="btn-blow-action" id="btn-blow-trigger" title="Click & Hold (or Hold Spacebar) to Blow Exhaled Breath into 3D Model">
+            <i data-lucide="wind"></i>
+            <span id="blow-btn-text">HOLD TO BLOW BREATH</span>
+          </button>
+          
+          <button class="btn-mic-toggle" id="btn-toggle-mic" title="Enable Live Microphone Breath Audio Detection">
+            <i data-lucide="mic-off" id="mic-status-icon"></i>
+            <span id="mic-btn-label">Enable Mic</span>
+          </button>
+        </div>
+
+        <!-- Live Capnography & Aerosol Trapping Meters -->
+        <div class="blow-meters-grid">
+          <div class="meter-col">
+            <div class="m-label"><span>FLOW RATE:</span> <strong id="m-flow-val">0.0 L/min</strong></div>
+            <div class="m-bar"><div class="m-fill m-flow-fill" id="m-flow-bar" style="width: 0%;"></div></div>
+            <div class="m-target">TARGET: 15–25 L/min</div>
+          </div>
+          <div class="meter-col">
+            <div class="m-label"><span>ALVEOLAR CO2:</span> <strong id="m-co2-val">0.0 %</strong></div>
+            <div class="m-bar"><div class="m-fill m-co2-fill" id="m-co2-bar" style="width: 0%;"></div></div>
+            <div class="m-target">PLATEAU GATE: &ge; 4.5%</div>
+          </div>
+          <div class="meter-col">
+            <div class="m-label"><span>AEROSORB YIELD:</span> <strong id="m-yield-val">0.0 ng</strong></div>
+            <div class="m-bar"><div class="m-fill m-yield-fill" id="m-yield-bar" style="width: 0%;"></div></div>
+            <div class="m-target">99.9% TRAPPED MATRIX</div>
+          </div>
+        </div>
+      </div>
+
       <!-- Floating Bottom Explosion Dock -->
       <div class="horizontal-exploded-dock">
         <div class="dock-label">

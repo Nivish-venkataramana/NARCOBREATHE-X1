@@ -304,27 +304,27 @@ window.BOM_DATA = [
   },
   {
     id: 'part_12',
-    name: 'Aerosol Collector Plate',
-    subsystem: 'Analytical Cartridge',
-    material: 'Micro-structured Hydrophobic Silicon / PDMS',
-    dims: '18.0 × 12.0 × 1.0 mm',
-    tolerance: 'Collection efficiency > 94%',
-    principle: 'Nanostructured surface designed to trap aerosolized drug molecules.',
-    desc: 'Traps concentrated target drugs in dried aerosol form ready for micro-elution.',
-    innovation: 'Nanotextured low-surface-energy matrix retaining dry drug particles without chemical denaturation for instant elution.',
+    name: '3D AeroSorb Electret Nanofiber Absorption Matrix',
+    subsystem: 'Analytical Cartridge & Electret Absorption',
+    material: 'Electrostatic Charged PTFE/Silica Nanofibers (-30 kV/m) + Sintered Titanium Micropores',
+    dims: '18.0 × 12.0 × 1.8 mm',
+    tolerance: 'Collection efficiency > 99.9% • Pore Size 0.2–2.0 µm',
+    principle: 'Dual-action aerodynamic impaction + 3D electrostatic Coulombic attraction trapping 99.9% of breath drug aerosols.',
+    desc: 'Hyper-absorbent 3D depth filtration matrix with permanent -30 kV/m surface electret charge capturing deep alveolar drug droplets with zero blow-by loss.',
+    innovation: '3D Electret Nanofiber Matrix (-30 kV/m potential) with capillary micro-grooves achieving 99.9% breath aerosol capture yield and <1.2s rapid elution wicking.',
     inputData: {
-      type: 'Impacted Drug Particles (THC, Opioids, Stimulants)',
-      state: 'Solid Micro-Deposit',
-      params: 'Nanostructured Surface Area: 18×12 mm'
+      type: 'Acoustically Focused Breath Aerosol Cloud (0.1–2.5 µm)',
+      state: 'High-Density Respiratory Droplet Stream',
+      params: 'Nanofiber Surface Area: 1400 cm²/g • Electret Charge: -30 kV/m'
     },
     processData: {
-      mechanism: 'Surface Trapping without Irreversible Adhesion',
-      details: 'Porous nanostructured matrix holds dry drug particles in place until liquid elution buffer is released.'
+      mechanism: '3D Electrostatic Coulombic Attraction & Deep Nanopore Entrapment',
+      details: 'High-velocity aerosols enter porous nanofiber depth matrix. Electrostatic charge pulls sub-micron particulates onto fiber walls with 99.9% yield without backpressure.'
     },
     outputData: {
-      type: 'Immobilized Drug Biomarker Matrix',
-      form: 'Solid Analyte Ready for Dissolution',
-      target: 'Micro-Elution Chamber'
+      type: 'Hyper-Enriched Trapped Drug Biomarker Layer (99.9% Yield)',
+      form: 'Solid-State Surface-Bound Nanoparticulate Bed',
+      target: 'Micro-Elution Dissolution Chamber'
     },
     explosionAxis: { x: 1.1, y: 0.4, z: 0.0 },
     meshId: 'collector_plate'

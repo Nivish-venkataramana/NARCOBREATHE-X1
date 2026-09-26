@@ -581,15 +581,105 @@ document.addEventListener('DOMContentLoaded', () => {
     alignmentLines.push(line);
   }
 
+  // --- Real Breath Blow Simulator & AeroSorb Absorption Engine ---
+  const blowState = {
+    isBlowing: false,
+    blowIntensity: 0.0,
+    breathDuration: 0.0,
+    accumulatedYield: 0.0,
+    currentFlow: 0.0,
+    currentCO2: 0.0,
+    micEnabled: false
+  };
+
+  let audioCtx = null;
+  let audioAnalyser = null;
+  let micDataArray = null;
+  let micStream = null;
+
+  function initMicDetection() {
+    if (blowState.micEnabled) {
+      if (micStream) {
+        micStream.getTracks().forEach(t => t.stop());
+        micStream = null;
+      }
+      if (audioCtx) {
+        audioCtx.close();
+        audioCtx = null;
+      }
+      blowState.micEnabled = false;
+      updateMicUI(false);
+      return;
+    }
+
+    try {
+      const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioCtxClass();
+      audioAnalyser = audioCtx.createAnalyser();
+      audioAnalyser.fftSize = 512;
+      audioAnalyser.smoothingTimeConstant = 0.4;
+      micDataArray = new Uint8Array(audioAnalyser.frequencyBinCount);
+
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+        micStream = stream;
+        const source = audioCtx.createMediaStreamSource(stream);
+        source.connect(audioAnalyser);
+        blowState.micEnabled = true;
+        updateMicUI(true);
+      }).catch(err => {
+        console.warn('Microphone access unavailable or denied:', err);
+        alert('Microphone access was denied or not supported on this device. You can hold the "HOLD TO BLOW BREATH" button or hold Spacebar to test!');
+        blowState.micEnabled = false;
+        updateMicUI(false);
+      });
+    } catch(e) {
+      console.warn('AudioContext error:', e);
+      blowState.micEnabled = false;
+      updateMicUI(false);
+    }
+  }
+
+  function updateMicUI(enabled) {
+    const micBtn = document.getElementById('btn-toggle-mic');
+    const micIcon = document.getElementById('mic-status-icon');
+    const micLabel = document.getElementById('mic-btn-label');
+    const micDot = document.getElementById('mic-indicator-dot');
+
+    if (micBtn) micBtn.classList.toggle('active', enabled);
+    if (micLabel) micLabel.textContent = enabled ? 'Mic Active' : 'Enable Mic';
+    if (micIcon) micIcon.setAttribute('data-lucide', enabled ? 'mic' : 'mic-off');
+    if (micDot) micDot.classList.toggle('active-mic', enabled);
+    if (window.lucide) lucide.createIcons();
+  }
+
+  function checkMicBlowing() {
+    if (!blowState.micEnabled || !audioAnalyser || !micDataArray) return 0.0;
+    audioAnalyser.getByteFrequencyData(micDataArray);
+
+    // Breath exhalation produces high energy in the lower 80Hz - 450Hz frequencies
+    let lowEnergy = 0;
+    const bins = Math.min(20, micDataArray.length);
+    for (let i = 1; i < bins; i++) {
+      lowEnergy += micDataArray[i];
+    }
+    const avgLow = lowEnergy / bins;
+
+    // Threshold for breath blowing noise vs background room silence
+    if (avgLow > 38) {
+      return Math.min(1.0, (avgLow - 38) / 80);
+    }
+    return 0.0;
+  }
+
   // --- Active Breath Particle Simulation ---
   function setupParticleSimulation() {
-    const particleCount = 350;
+    const particleCount = 450;
     const geom = new THREE.BufferGeometry();
     const positions = new Float32Array(particleCount * 3);
     const colors = new Float32Array(particleCount * 3);
 
     for (let i = 0; i < particleCount; i++) {
-      positions[i * 3] = -5.0 + (i / particleCount) * 12.0;
+      positions[i * 3] = -5.5 + (i / particleCount) * 12.0;
       positions[i * 3 + 1] = 1.2 + (Math.random() - 0.5) * 0.4;
       positions[i * 3 + 2] = (Math.random() - 0.5) * 0.4;
 
@@ -602,7 +692,7 @@ document.addEventListener('DOMContentLoaded', () => {
     geom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
     const pMat = new THREE.PointsMaterial({
-      size: 0.28,
+      size: 0.32,
       vertexColors: true,
       transparent: true,
       opacity: 0.95,
@@ -613,24 +703,110 @@ document.addEventListener('DOMContentLoaded', () => {
     scene.add(particleSystem);
   }
 
-  function updateParticles() {
+  function updateParticlesAndBlowing() {
+    // 1. Check if user is blowing via microphone or holding manual blow button
+    const micIntensity = checkMicBlowing();
+    if (micIntensity > 0.05) {
+      blowState.isBlowing = true;
+      blowState.blowIntensity = micIntensity;
+    } else if (!blowState.manualHold) {
+      blowState.isBlowing = false;
+      blowState.blowIntensity = 0.0;
+    }
+
+    const blowDock = document.getElementById('live-blow-dock');
+    const btnBlow = document.getElementById('btn-blow-trigger');
+    if (blowDock) blowDock.classList.toggle('active-blowing', blowState.isBlowing);
+    if (btnBlow) btnBlow.classList.toggle('active-hold', blowState.isBlowing);
+
+    // 2. Dynamics & Meter updates
+    if (blowState.isBlowing) {
+      blowState.breathDuration += 0.035;
+      const targetFlow = 18.5 + blowState.blowIntensity * 5.5 + (Math.random() - 0.5) * 1.5;
+      blowState.currentFlow += (targetFlow - blowState.currentFlow) * 0.2;
+
+      // Capnography curve building up to alveolar plateau (>4.5%)
+      const targetCO2 = Math.min(5.2, blowState.breathDuration * 1.1);
+      blowState.currentCO2 += (targetCO2 - blowState.currentCO2) * 0.15;
+
+      // Aerosol accumulation onto 3D AeroSorb Electret Matrix (99.9% trapping yield)
+      blowState.accumulatedYield += (blowState.currentFlow / 20.0) * 0.022;
+
+      // Sync with Handheld Device Screen
+      const liveFlowTxt = document.getElementById('live-flow-text');
+      const liveFlowFill = document.getElementById('live-flow-fill');
+      const liveTimerTxt = document.getElementById('live-timer-text');
+      if (liveFlowTxt) liveFlowTxt.textContent = `${blowState.currentFlow.toFixed(1)} L/min`;
+      if (liveFlowFill) liveFlowFill.style.width = `${Math.min(100, (blowState.currentFlow / 25) * 100)}%`;
+      if (liveTimerTxt) liveTimerTxt.textContent = `00:0${Math.min(6.0, blowState.breathDuration).toFixed(1)} / 00:06.0`;
+
+      // Auto-finish screening if sustained for 5 seconds
+      if (blowState.breathDuration >= 5.0) {
+        const scrTesting = document.getElementById('scr-testing');
+        const scrResult = document.getElementById('scr-result');
+        if (scrTesting && scrResult) {
+          scrTesting.classList.remove('active');
+          scrResult.classList.add('active');
+        }
+      }
+    } else {
+      blowState.currentFlow += (0.0 - blowState.currentFlow) * 0.1;
+      blowState.currentCO2 += (0.0 - blowState.currentCO2) * 0.08;
+    }
+
+    // Update Live Blow Meters DOM
+    const mFlowVal = document.getElementById('m-flow-val');
+    const mFlowBar = document.getElementById('m-flow-bar');
+    const mCo2Val = document.getElementById('m-co2-val');
+    const mCo2Bar = document.getElementById('m-co2-bar');
+    const mYieldVal = document.getElementById('m-yield-val');
+    const mYieldBar = document.getElementById('m-yield-bar');
+
+    if (mFlowVal) mFlowVal.textContent = `${blowState.currentFlow.toFixed(1)} L/min`;
+    if (mFlowBar) mFlowBar.style.width = `${Math.min(100, (blowState.currentFlow / 25) * 100)}%`;
+    if (mCo2Val) mCo2Val.textContent = `${blowState.currentCO2.toFixed(1)} %`;
+    if (mCo2Bar) mCo2Bar.style.width = `${Math.min(100, (blowState.currentCO2 / 6.0) * 100)}%`;
+    if (mYieldVal) mYieldVal.textContent = `${blowState.accumulatedYield.toFixed(1)} ng (99.9%)`;
+    if (mYieldBar) mYieldBar.style.width = `${Math.min(100, (blowState.accumulatedYield / 4.0) * 100)}%`;
+
+    // 3. Three.js Particle System Animation
     if (!particleSystem || !state.particleSimActive) {
       if (particleSystem) particleSystem.visible = false;
       return;
     }
     particleSystem.visible = true;
 
+    // Velocity increases from 0.08 (idle) up to 0.40 when user blows
+    const speed = 0.08 + (blowState.currentFlow / 25.0) * 0.35;
     const positions = particleSystem.geometry.attributes.position.array;
-    for (let i = 0; i < positions.length / 3; i++) {
-      positions[i * 3] += 0.08;
+    const colors = particleSystem.geometry.attributes.color.array;
 
+    for (let i = 0; i < positions.length / 3; i++) {
+      positions[i * 3] += speed;
+
+      // Particle focus towards AeroSorb Matrix (x = 1.1)
+      if (positions[i * 3] > 0.4 && positions[i * 3] < 1.4) {
+        positions[i * 3 + 1] += (0.4 - positions[i * 3 + 1]) * 0.15; // funnel into matrix
+        positions[i * 3 + 2] += (0.0 - positions[i * 3 + 2]) * 0.15;
+        colors[i * 3] = 0.0;
+        colors[i * 3 + 1] = 0.95; // bright emerald green absorption
+        colors[i * 3 + 2] = 0.6;
+      } else {
+        colors[i * 3] = 0.0;
+        colors[i * 3 + 1] = 0.8;
+        colors[i * 3 + 2] = 1.0;
+      }
+
+      // Reset particles at intake
       if (positions[i * 3] > 6.0) {
         positions[i * 3] = -5.5 + Math.random() * 0.4;
         positions[i * 3 + 1] = 1.2 + (Math.random() - 0.5) * 0.3;
         positions[i * 3 + 2] = (Math.random() - 0.5) * 0.3;
       }
     }
+
     particleSystem.geometry.attributes.position.needsUpdate = true;
+    particleSystem.geometry.attributes.color.needsUpdate = true;
   }
 
   // --- Exploded Assembly Translation Logic ---
@@ -1190,6 +1366,58 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
 
+    // Real Breath Blow Simulator Interactive Triggers
+    const btnBlowTrigger = document.getElementById('btn-blow-trigger');
+    const btnToggleMic = document.getElementById('btn-toggle-mic');
+
+    if (btnToggleMic) {
+      btnToggleMic.addEventListener('click', () => {
+        initMicDetection();
+      });
+    }
+
+    if (btnBlowTrigger) {
+      const startManualBlow = (e) => {
+        e.preventDefault();
+        blowState.manualHold = true;
+        blowState.isBlowing = true;
+        blowState.blowIntensity = 0.9;
+      };
+
+      const stopManualBlow = (e) => {
+        e.preventDefault();
+        blowState.manualHold = false;
+        if (!blowState.micEnabled) {
+          blowState.isBlowing = false;
+        }
+      };
+
+      btnBlowTrigger.addEventListener('mousedown', startManualBlow);
+      btnBlowTrigger.addEventListener('mouseup', stopManualBlow);
+      btnBlowTrigger.addEventListener('mouseleave', stopManualBlow);
+      btnBlowTrigger.addEventListener('touchstart', startManualBlow, { passive: false });
+      btnBlowTrigger.addEventListener('touchend', stopManualBlow, { passive: false });
+    }
+
+    // Spacebar Hold-to-Blow Keyboard Shortcut
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+        e.preventDefault();
+        blowState.manualHold = true;
+        blowState.isBlowing = true;
+        blowState.blowIntensity = 0.88;
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'Space') {
+        blowState.manualHold = false;
+        if (!blowState.micEnabled) {
+          blowState.isBlowing = false;
+        }
+      }
+    });
+
     // Process & Output Matrix Modal Handlers
     if (btnOpenMatrix) {
       btnOpenMatrix.addEventListener('click', () => {
@@ -1224,18 +1452,19 @@ document.addEventListener('DOMContentLoaded', () => {
     { id: 'part_05', num: '4', name: 'MEMS & NDIR Sensors' },
     { id: 'part_29', num: '5', name: 'Acoustic BAW Cell' },
     { id: 'part_11', num: '6', name: 'AeroCapture Impactor' },
-    { id: 'part_13', num: '7', name: 'Micro-Elution Chamber' },
-    { id: 'part_32', num: '8', name: 'Piezo Diaphragm Pump' },
-    { id: 'part_16', num: '9', name: 'NanoMIP-8 Multi-Sensor' },
-    { id: 'part_30', num: '10', name: 'Dual-Modal LSPR Engine' },
-    { id: 'part_17', num: '11', name: 'Forensic Archive Tube' },
-    { id: 'part_31', num: '12', name: 'Peltier 4°C Quencher' },
-    { id: 'part_19', num: '13', name: 'Edge ML MCU Board' },
-    { id: 'part_20', num: '14', name: 'ATECC608B Crypto' },
-    { id: 'part_23', num: '15', name: 'Li-Ion 15.5Wh Pack' },
-    { id: 'part_33', num: '16', name: '15W Qi Inductive Coil' },
-    { id: 'part_26', num: '17', name: 'Aluminum Monocoque' },
-    { id: 'part_27', num: '18', name: 'OLED Front Chassis' }
+    { id: 'part_12', num: '7', name: '3D AeroSorb Matrix' },
+    { id: 'part_13', num: '8', name: 'Micro-Elution Chamber' },
+    { id: 'part_32', num: '9', name: 'Piezo Diaphragm Pump' },
+    { id: 'part_16', num: '10', name: 'NanoMIP-8 Multi-Sensor' },
+    { id: 'part_30', num: '11', name: 'Dual-Modal LSPR Engine' },
+    { id: 'part_17', num: '12', name: 'Forensic Archive Tube' },
+    { id: 'part_31', num: '13', name: 'Peltier 4°C Quencher' },
+    { id: 'part_19', num: '14', name: 'Edge ML MCU Board' },
+    { id: 'part_20', num: '15', name: 'ATECC608B Crypto' },
+    { id: 'part_23', num: '16', name: 'Li-Ion 15.5Wh Pack' },
+    { id: 'part_33', num: '17', name: '15W Qi Inductive Coil' },
+    { id: 'part_26', num: '18', name: 'Aluminum Monocoque' },
+    { id: 'part_27', num: '19', name: 'OLED Front Chassis' }
   ];
 
   function setupExplodedHotspots() {
@@ -1348,7 +1577,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function animate() {
     requestAnimationFrame(animate);
     controls.update();
-    updateParticles();
+    updateParticlesAndBlowing();
     updateHotspotsPosition();
     renderer.render(scene, camera);
   }
