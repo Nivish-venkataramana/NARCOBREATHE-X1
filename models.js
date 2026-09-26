@@ -148,13 +148,15 @@ window.BOM_DATA = [
   },
   {
     id: 'part_05',
+    stageNumber: 3,
+    stageTitle: '3. Breath Authentication (Logic Gate: Flow & Volume)',
     name: 'Flow Sensor (MEMS)',
     subsystem: 'Sensor Manifold',
     material: 'Silicon Micro-machined / Ceramic Substrate',
     dims: '12.0 × 8.5 × 4.2 mm',
     tolerance: 'Range 0–60 L/min, Accuracy ± 1.5%',
-    principle: 'Thermal calorimetric MEMS flow anemometry validating 15-25 L/min target rate.',
-    desc: 'Validates vital exhalation criteria: minimum volume (1.5 L), steady flow, and duration.',
+    principle: 'Thermal calorimetric MEMS flow anemometry validating 15-25 L/min target rate and volume sufficiency.',
+    desc: 'Validates vital exhalation criteria: minimum volume (1.5 L), steady flow, and duration. Re-blow demanded if insufficient.',
     innovation: 'Thermal calorimetric MEMS anemometry measuring instantaneous flow across 0–60 L/min with ±1.5% accuracy.',
     inputData: {
       type: 'Passing Breath Stream',
@@ -162,8 +164,8 @@ window.BOM_DATA = [
       params: 'Target: 15–25 L/min • Total Vol: ≥ 1.5 L'
     },
     processData: {
-      mechanism: 'Calorimetric Differential Heat Dissipation',
-      details: 'Central micro-heater warms passing gas; upstream/downstream thermopiles measure temperature differential to compute instantaneous mass flow rate.'
+      mechanism: 'Calorimetric Differential Heat Dissipation & Volume Check',
+      details: 'Central micro-heater warms passing gas; upstream/downstream thermopiles measure temperature differential to compute instantaneous mass flow rate and volume integration.'
     },
     outputData: {
       type: 'Digital Flow Telemetry',
@@ -175,13 +177,15 @@ window.BOM_DATA = [
   },
   {
     id: 'part_07',
+    stageNumber: 3,
+    stageTitle: '3. Breath Authentication (Logic Gate: 4–5% CO2)',
     name: 'CO2 Sensor (Fast NDIR)',
     subsystem: 'Sensor Manifold',
     material: 'Gold-plated Optical Cavity / 4.26 µm NDIR',
     dims: '20.0 × 12.0 × 9.0 mm',
     tolerance: 'Response Time t90 < 80 ms, 0–10% Vol',
-    principle: 'Mid-infrared absorption spectrometry monitoring alveolar capnography plateau (>4.5% CO2).',
-    desc: 'Gating algorithm guarantees collected aerosol originates exclusively from deep alveolar lungs.',
+    principle: 'Mid-infrared absorption spectrometry monitoring alveolar capnography plateau (4.0–5.0% CO2).',
+    desc: 'Gating algorithm guarantees collected aerosol originates exclusively from human deep alveolar lungs (4–5% CO2).',
     innovation: 'Fast NDIR optical sensor with gold-plated cavity achieving <80ms response to strictly gate deep-alveolar breath (>4.5% CO2).',
     inputData: {
       type: 'Continuous Breath Gas',
@@ -194,7 +198,7 @@ window.BOM_DATA = [
     },
     outputData: {
       type: 'Real-Time Capnography Curve',
-      form: '% CO2 vs Time (Plateau > 4.5% CO2)',
+      form: '% CO2 vs Time (Plateau 4.0–5.0% CO2)',
       target: 'MCU Alveolar Sample Gate'
     },
     explosionAxis: { x: -0.8, y: 1.4, z: 0.2 },
@@ -202,12 +206,14 @@ window.BOM_DATA = [
   },
   {
     id: 'part_06',
+    stageNumber: 3,
+    stageTitle: '3. Breath Authentication (Logic Gate: Pressure)',
     name: 'Pressure Sensor',
     subsystem: 'Sensor Manifold',
     material: 'Piezoresistive Silicon Diaphragm',
     dims: '10.0 × 8.0 × 3.8 mm',
     tolerance: 'Span ± 5 kPa, Res 0.1 Pa',
-    principle: 'Measures constriction pressure drop to detect cheating or coughing.',
+    principle: 'Measures constriction pressure drop to verify continuous breath effort.',
     desc: 'Ensures subject effort meets clinical sample gating thresholds.',
     innovation: 'High-resolution 0.1 Pa piezoresistive differential bridge identifying cough artifacts or intentional breath bypass in real time.',
     inputData: {
@@ -229,13 +235,15 @@ window.BOM_DATA = [
   },
   {
     id: 'part_08',
-    name: 'RH/T Sensor',
+    stageNumber: 3,
+    stageTitle: '3. Breath Authentication (Logic Gate: Temp/RH & Anti-Condensation)',
+    name: 'RH/T Sensor & Thermal Heater Control',
     subsystem: 'Sensor Manifold',
     material: 'Sensirion SHT45 Pin-level Sensor PCB',
     dims: '6.0 × 6.0 × 2.0 mm',
     tolerance: '± 1.0% RH, ± 0.1 °C',
-    principle: 'Capacitive hygrometer & bandgap thermometer tracking condensation point.',
-    desc: 'Controls thermal anti-condensation loop and verifies physiological temperature.',
+    principle: 'Capacitive hygrometer & thermometer driving closed-loop device temperature maintenance (PTC heating to breath temp) to prevent condensation and filter clogging.',
+    desc: 'Continuously monitors breath temperature and controls device heating to prevent moisture condensation from clogging downstream filters.',
     innovation: 'Dual capacitive-bandgap sensor driving adaptive closed-loop anti-condensation heating to eliminate droplet deposition.',
     inputData: {
       type: 'Breath Moisture & Thermal Energy',
