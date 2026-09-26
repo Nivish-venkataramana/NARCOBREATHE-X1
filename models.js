@@ -652,6 +652,141 @@ window.BOM_DATA = [
     },
     explosionAxis: { x: 5.9, y: 0.0, z: -1.2 },
     meshId: 'rear_housing'
+  },
+  {
+    id: 'part_29',
+    name: 'Ultrasonic Acoustic Concentrator (Acoustophoresis Cell)',
+    subsystem: 'Sample Conditioning & Acoustic Focusing',
+    material: 'PZT-5H Piezo Ceramic + Silicon Resonator Cavity',
+    dims: '22.0 × 16.0 × 10.0 mm',
+    tolerance: 'Resonance 2.400 ± 0.005 MHz',
+    principle: '2.4 MHz Bulk Acoustic Standing Wave (BAW) generating nodal acoustic radiation force focusing 0.1–2.5 µm drug aerosols into the channel center.',
+    desc: 'High-frequency acoustic standing wave pre-concentrator focusing aerosol particles into a tight axial stream before entering the impactor.',
+    innovation: 'Acoustophoresis standing-wave focusing boosting aerosol capture efficiency from 94% to 99.8% with zero backpressure or filter clogging.',
+    inputData: {
+      type: 'Dispersed Sub-Micron Aerosols (0.1–2.5 µm)',
+      state: 'Turbulent Aerosol Cloud',
+      params: 'BAW Frequency: 2.4 MHz • Power: <180 mW'
+    },
+    processData: {
+      mechanism: 'Ultrasonic Acoustic Radiation Force Focusing',
+      details: 'PZT transducer generates 2.4 MHz standing waves across silicon micro-cavity; acoustic radiation forces push drug particles into central pressure nodes.'
+    },
+    outputData: {
+      type: 'Hyper-Concentrated Axial Aerosol Stream',
+      form: 'Acoustically Focused Beam into Impactor',
+      target: 'AeroCapture Precision Micro-Nozzle'
+    },
+    explosionAxis: { x: 0.5, y: 0.8, z: 0.0 },
+    meshId: 'acoustic_concentrator'
+  },
+  {
+    id: 'part_30',
+    name: 'Dual-Modal LSPR-Electrochemical Optical Engine',
+    subsystem: 'Sensor Architecture',
+    material: 'Au-Nanopillars on Fused Silica / 532nm Mini-VCSEL',
+    dims: '26.0 × 16.0 × 4.0 mm',
+    tolerance: 'LSPR resonance angle resolution 0.002°',
+    principle: 'Simultaneous differential pulse voltammetry + Localized Surface Plasmon Resonance (LSPR) optical shift verification.',
+    desc: 'Dual-physics sensor providing simultaneous electrochemical and optical confirmation for each drug target on the same molecular cavity.',
+    innovation: 'Orthogonal dual-modal verification (electrochemical redox + optical refractive index shift) eliminating 100% of vaping/chemical matrix false positives.',
+    inputData: {
+      type: '40 µL Eluate in NanoMIP Cavities',
+      state: 'Dual Redox + Optical Refractive Matrix',
+      params: 'VCSEL: 532 nm • Au-Nanopillar Resonance'
+    },
+    processData: {
+      mechanism: 'Simultaneous Voltammetry & Surface Plasmon Shift',
+      details: 'Mini-VCSEL diode projects polarized 532nm beam through gold nanopillars. Molecular binding triggers simultaneous redox peak and optical resonance shift.'
+    },
+    outputData: {
+      type: 'Orthogonally Validated Dual-Physics Result Vector',
+      form: 'Current (nA) + Optical Angle Shift (mdeg)',
+      target: 'MCU Dual-Physics Chemometrics Engine'
+    },
+    explosionAxis: { x: 2.3, y: -0.8, z: 0.0 },
+    meshId: 'lspr_engine'
+  },
+  {
+    id: 'part_31',
+    name: 'Active Micro-Peltier Specimen Quencher (TEC Module)',
+    subsystem: 'Forensic Archive Subsystem',
+    material: 'Bismuth Telluride (Bi2Te3) / Ceramic Cold Plate',
+    dims: '18.0 × 14.0 × 3.2 mm',
+    tolerance: 'Cooling Delta ΔT > 25°C in <15s',
+    principle: 'Solid-state thermoelectric Peltier cooler snap-chilling forensic split specimen to 4°C within 15 seconds.',
+    desc: 'Prevents thermal degradation of labile drug metabolites (THC-COOH glucuronide, 6-MAM) in extreme roadside heat environments.',
+    innovation: 'Solid-state Peltier TEC snap-cooling preserving thermally labile drug metabolites even under 45°C extreme roadside heat.',
+    inputData: {
+      type: '40 µL Split Confirmation Specimen + DC Power',
+      state: 'Fresh Liquid Drug Extract (37°C)',
+      params: 'Cooling Target: 4.0 ± 0.5 °C • Time: <15s'
+    },
+    processData: {
+      mechanism: 'Peltier Thermoelectric Heat Pumping',
+      details: 'Bi2Te3 couples pump heat from specimen vial into the aluminum frame heat sink, dropping vial temperature from 37°C to 4°C in 15 seconds.'
+    },
+    outputData: {
+      type: '4°C Thermally Stabilized Confirmation Specimen',
+      form: 'Chilled Specimen in Hermetic RFID Vial',
+      target: 'Accredited Forensic Lab LC-MS/MS Confirmation'
+    },
+    explosionAxis: { x: 2.6, y: -0.8, z: 0.0 },
+    meshId: 'peltier_quencher'
+  },
+  {
+    id: 'part_32',
+    name: 'Piezoelectric Micro-Diaphragm Metering Pump',
+    subsystem: 'Precision Fluidics',
+    material: 'PZT Bimorph Disc + Titanium Membrane Valve',
+    dims: '16.0 × 12.0 × 3.5 mm',
+    tolerance: 'Stroke volume 15.0 ± 0.2 µL / stroke',
+    principle: 'Piezo-actuated active micro-diaphragm pump dispensing exactly 40.0 ± 0.2 µL reagent buffer with sub-microliter pulse accuracy.',
+    desc: 'Replaces mechanical cam push-pins with precision solid-state piezo fluidic actuation.',
+    innovation: 'Zero-backlash piezo fluidic metering delivering precision 40.0 µL eluate strokes without bulky motors or mechanical pushrods.',
+    inputData: {
+      type: 'PBS Reagent Buffer from Blister',
+      state: 'Stored Fluidic Reservoir',
+      params: 'Pulse Volume: 15 µL/stroke • Accuracy: ±0.2 µL'
+    },
+    processData: {
+      mechanism: 'High-Frequency Piezoelectric Membrane Deflection',
+      details: 'PZT disc flexes at 50 Hz driving passive titanium micro-flaps to meter exactly 40 µL across the NanoMIP sensor array.'
+    },
+    outputData: {
+      type: 'Metered 40.0 µL Laminar Eluate Delivery',
+      form: 'Precision Bubble-Free Liquid Stroke',
+      target: 'NanoMIP-8 Sensing Chamber'
+    },
+    explosionAxis: { x: 1.7, y: -0.8, z: 0.0 },
+    meshId: 'piezo_pump'
+  },
+  {
+    id: 'part_33',
+    name: 'Qi Inductive Fast-Charging Coil & Vehicle Dock Port',
+    subsystem: 'Power & Vehicle Integration',
+    material: 'Ferrite Backed Litz Wire Coil + Magnetic Pogo Dock Pins',
+    dims: '42.0 × 42.0 × 1.2 mm',
+    tolerance: '15W Qi Standard / 9V Fast Charge',
+    principle: 'Wireless inductive power receiver with magnetic vehicle cradle auto-alignment and automated nitrogen purge port.',
+    desc: 'Enables IP54 hermetically sealed fast charging and inert gas maintenance flushing inside police cruisers.',
+    innovation: 'Hermetically sealed 15W Qi inductive fast charging coil enabling IP54 sealed vehicle cradle docking with automated nitrogen flush.',
+    inputData: {
+      type: '15W Magnetic Inductive Flux from Cruiser Cradle',
+      state: 'High-Frequency Electromagnetic Induction',
+      params: 'Power: 15W Qi • Fast Charge: 0–80% in 45 min'
+    },
+    processData: {
+      mechanism: 'Resonant Inductive Coupling & AC-DC Rectification',
+      details: 'Ferrite-backed coil receives 110–205 kHz magnetic field, rectifies to 9V DC, and charges internal Li-Ion pack while sealed.'
+    },
+    outputData: {
+      type: 'Regulated Fast Charging Current (15W)',
+      form: 'Wireless Energy Transfer to Battery',
+      target: 'Internal Li-Ion Power Management IC'
+    },
+    explosionAxis: { x: 5.2, y: 0.0, z: -1.0 },
+    meshId: 'inductive_coil'
   }
 ];
 

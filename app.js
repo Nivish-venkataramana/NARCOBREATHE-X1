@@ -464,6 +464,96 @@ document.addEventListener('DOMContentLoaded', () => {
         g.add(rear);
         break;
       }
+
+      // 27. Ultrasonic Acoustic Concentrator (Acoustophoresis Cell)
+      case 'part_29': {
+        const pztHousing = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.4, 1.0), materials.darkAnodized);
+        pztHousing.position.set(0.5, 0.8, 0);
+        g.add(pztHousing);
+
+        const piezoPlate = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.15, 0.8), materials.glowCyan);
+        piezoPlate.position.set(0.5, 1.45, 0);
+        g.add(piezoPlate);
+
+        const waveCavity = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 1.6, 16), materials.clearPolycarbonate);
+        waveCavity.rotation.z = Math.PI / 2;
+        waveCavity.position.set(0.5, 0.8, 0);
+        g.add(waveCavity);
+        break;
+      }
+
+      // 28. Dual-Modal LSPR-Electrochemical Optical Engine
+      case 'part_30': {
+        const optBlock = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.2, 0.8), materials.darkAnodized);
+        optBlock.position.set(2.3, -0.8, 0);
+        g.add(optBlock);
+
+        const vcsel = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.4, 16), materials.laserGold);
+        vcsel.rotation.z = Math.PI / 2;
+        vcsel.position.set(1.4, -0.8, 0);
+        g.add(vcsel);
+
+        const lsprBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.8, 8), materials.glowTeal);
+        lsprBeam.rotation.z = Math.PI / 2;
+        lsprBeam.position.set(2.3, -0.8, 0);
+        g.add(lsprBeam);
+        break;
+      }
+
+      // 29. Active Micro-Peltier Specimen Quencher (TEC Module)
+      case 'part_31': {
+        const tecBase = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.4, 0.45), materials.aluminaCeramic);
+        tecBase.position.set(2.6, -0.8, 0);
+        g.add(tecBase);
+
+        const tecCouples = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.1, 0.25), materials.copperSpreader);
+        tecCouples.position.set(2.6, -0.8, 0.3);
+        g.add(tecCouples);
+
+        const coldPlate = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.3, 0.15), materials.aluminumCNC);
+        coldPlate.position.set(2.6, -0.8, 0.5);
+        g.add(coldPlate);
+        break;
+      }
+
+      // 30. Piezoelectric Micro-Diaphragm Metering Pump
+      case 'part_32': {
+        const pumpBody = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.45, 24), materials.darkAnodized);
+        pumpBody.rotation.x = Math.PI / 2;
+        pumpBody.position.set(1.7, -0.8, 0);
+        g.add(pumpBody);
+
+        const piezoDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.08, 24), materials.brassInsert);
+        piezoDisc.rotation.x = Math.PI / 2;
+        piezoDisc.position.set(1.7, -0.8, 0.25);
+        g.add(piezoDisc);
+
+        const portIn = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.4, 12), materials.blueFluidicTubing);
+        portIn.position.set(1.3, -0.8, 0);
+        g.add(portIn);
+        break;
+      }
+
+      // 31. Qi Inductive Fast-Charging Coil & Dock Port
+      case 'part_33': {
+        const ferriteShield = new THREE.Mesh(new THREE.BoxGeometry(3.6, 3.6, 0.12), materials.siliconIC);
+        ferriteShield.position.set(5.2, 0, -1.0);
+        g.add(ferriteShield);
+
+        const litzCoil = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.2, 16, 32), materials.copperSpreader);
+        litzCoil.position.set(5.2, 0, -0.9);
+        g.add(litzCoil);
+
+        const innerCoil = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.18, 16, 32), materials.copperSpreader);
+        innerCoil.position.set(5.2, 0, -0.9);
+        g.add(innerCoil);
+
+        const pogoPins = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.4, 8), materials.goldElectrode);
+        pogoPins.rotation.x = Math.PI / 2;
+        pogoPins.position.set(5.2, -1.6, -0.9);
+        g.add(pogoPins);
+        break;
+      }
     }
 
     return g;
@@ -1132,15 +1222,20 @@ document.addEventListener('DOMContentLoaded', () => {
     { id: 'part_03', num: '2', name: 'Cyclonic Saliva Trap' },
     { id: 'part_10', num: '3', name: 'Pneumatic Manifold' },
     { id: 'part_05', num: '4', name: 'MEMS & NDIR Sensors' },
-    { id: 'part_11', num: '5', name: 'AeroCapture Impactor' },
-    { id: 'part_13', num: '6', name: 'Micro-Elution & Buffer' },
-    { id: 'part_16', num: '7', name: 'NanoMIP-8 Multi-Sensor' },
-    { id: 'part_17', num: '8', name: 'Forensic Archive Tube' },
-    { id: 'part_19', num: '9', name: 'Edge ML MCU Board' },
-    { id: 'part_20', num: '10', name: 'ATECC608B Crypto' },
-    { id: 'part_23', num: '11', name: 'Li-Ion 15.5Wh Pack' },
-    { id: 'part_26', num: '12', name: 'Aluminum Monocoque' },
-    { id: 'part_27', num: '13', name: 'OLED Front Chassis' }
+    { id: 'part_29', num: '5', name: 'Acoustic BAW Cell' },
+    { id: 'part_11', num: '6', name: 'AeroCapture Impactor' },
+    { id: 'part_13', num: '7', name: 'Micro-Elution Chamber' },
+    { id: 'part_32', num: '8', name: 'Piezo Diaphragm Pump' },
+    { id: 'part_16', num: '9', name: 'NanoMIP-8 Multi-Sensor' },
+    { id: 'part_30', num: '10', name: 'Dual-Modal LSPR Engine' },
+    { id: 'part_17', num: '11', name: 'Forensic Archive Tube' },
+    { id: 'part_31', num: '12', name: 'Peltier 4°C Quencher' },
+    { id: 'part_19', num: '13', name: 'Edge ML MCU Board' },
+    { id: 'part_20', num: '14', name: 'ATECC608B Crypto' },
+    { id: 'part_23', num: '15', name: 'Li-Ion 15.5Wh Pack' },
+    { id: 'part_33', num: '16', name: '15W Qi Inductive Coil' },
+    { id: 'part_26', num: '17', name: 'Aluminum Monocoque' },
+    { id: 'part_27', num: '18', name: 'OLED Front Chassis' }
   ];
 
   function setupExplodedHotspots() {
