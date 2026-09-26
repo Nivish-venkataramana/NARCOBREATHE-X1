@@ -38,34 +38,34 @@
 
       <!-- 7 Scientific Highlights Top Badges -->
       <div class="top-highlights-bar">
-        <div class="highlight-item" data-view="4">
+        <div class="highlight-item" data-view="4" title="Adaptive Respiratory Sampling">
           <i data-lucide="wind"></i>
           <span>Adaptive Sampling</span>
         </div>
-        <div class="highlight-item" data-view="6">
+        <div class="highlight-item" data-view="6" title="AeroCapture Inertial Enrichment">
           <i data-lucide="filter"></i>
           <span>Aerosol Enrichment</span>
         </div>
-        <div class="highlight-item" data-view="5">
+        <div class="highlight-item" data-view="5" title="NanoMIP-8 Multi-Target Array">
           <i data-lucide="cpu"></i>
           <span>NanoMIP-8 Sensor</span>
         </div>
-        <div class="highlight-item" data-view="1">
+        <div class="highlight-item" data-view="1" title="On-Device Chemometric ML">
           <i data-lucide="activity"></i>
           <span>Quality-Gated ML</span>
         </div>
-        <div class="highlight-item" data-view="4">
+        <div class="highlight-item" data-view="4" title="Consumable Smart Cartridge">
           <i data-lucide="disc"></i>
           <span>Smart Cartridge</span>
         </div>
-        <div class="highlight-item" data-view="1">
+        <div class="highlight-item" data-view="1" title="ECDSA P-256 Crypto Enclave">
           <i data-lucide="shield-check"></i>
           <span>Secure Evidence</span>
         </div>
-        <div class="highlight-item active">
-          <i data-lucide="shield"></i>
-          <span>Field-Ready (Indian Conditions)</span>
-        </div>
+        <button class="highlight-item btn-process-matrix-top" id="btn-open-matrix" title="Open Full Visual Process & Output Matrix">
+          <i data-lucide="layers"></i>
+          <span style="color:#00d2ff; font-weight:800;">Process & Output Matrix</span>
+        </button>
       </div>
     </header>
 
@@ -109,7 +109,8 @@
         <!-- 5.5" Touchscreen Bezel & Physical Controls -->
         <div class="handheld-bezel">
           <!-- Mouthpiece Top Attachment -->
-          <div class="mouthpiece-fixture-top" id="top-mouthpiece-trigger" title="Click to inspect Disposable Mouthpiece">
+          <div class="mouthpiece-fixture-top" id="top-mouthpiece-trigger"
+            title="Click to inspect Disposable Mouthpiece">
             <div class="fixture-tube"></div>
             <div class="fixture-collar"></div>
           </div>
@@ -143,7 +144,9 @@
                 <div class="sampling-pulse">SAMPLING BREATH...</div>
                 <div class="gauge-box">
                   <div class="gauge-title">FLOW: <strong id="live-flow-text">18.6 L/min</strong></div>
-                  <div class="gauge-bar"><div class="gauge-fill" id="live-flow-fill" style="width: 76%;"></div></div>
+                  <div class="gauge-bar">
+                    <div class="gauge-fill" id="live-flow-fill" style="width: 76%;"></div>
+                  </div>
                   <div class="gauge-sub">ALVEOLAR FRACTION GATED</div>
                 </div>
                 <div class="timer-tag" id="live-timer-text">00:04.2 / 00:06.0</div>
@@ -199,6 +202,53 @@
       <section class="center-3d-stage">
         <div id="canvas-container"></div>
 
+        <!-- Live Physical Process & Output Dynamic Floating HUD Overlay -->
+        <div class="live-process-hud" id="live-process-hud">
+          <div class="hud-top-bar">
+            <div class="hud-title-wrap">
+              <span class="hud-stage-dot"></span>
+              <span class="hud-stage-name" id="hud-comp-name">NanoMIP-8 Multi-Target Sensor</span>
+            </div>
+            <span class="hud-subsystem-pill" id="hud-subsystem-pill">Analytical Cartridge</span>
+          </div>
+
+          <div class="hud-flow-grid">
+            <!-- Input Node -->
+            <div class="flow-node flow-node-in">
+              <div class="node-head">
+                <i data-lucide="log-in"></i>
+                <span>INPUT STAGE</span>
+              </div>
+              <div class="node-main-txt" id="hud-in-type">40 µL Liquid Drug Sample</div>
+              <div class="node-sub-txt" id="hud-in-params">Electrolyte + Dissolved Bio-Analytes</div>
+            </div>
+
+            <div class="flow-arrow-indicator">&rarr;</div>
+
+            <!-- Process Mechanism Node -->
+            <div class="flow-node flow-node-proc">
+              <div class="node-head">
+                <i data-lucide="cpu"></i>
+                <span>PHYSICAL PROCESS</span>
+              </div>
+              <div class="node-main-txt" id="hud-proc-mech">Selective NanoMIP Cavity Binding</div>
+              <div class="node-sub-txt" id="hud-proc-details">Receptor binding modulates redox mediator electron transfer rate</div>
+            </div>
+
+            <div class="flow-arrow-indicator">&rarr;</div>
+
+            <!-- Output Node -->
+            <div class="flow-node flow-node-out">
+              <div class="node-head">
+                <i data-lucide="log-out"></i>
+                <span>EXACT OUTPUT</span>
+              </div>
+              <div class="node-main-txt" id="hud-out-type">8 Analog Redox Current Curves</div>
+              <div class="node-sub-txt" id="hud-out-target">10 pA to 10 µA nano-ampere signals delivered to AFE PCB</div>
+            </div>
+          </div>
+        </div>
+
         <!-- Horizontal Explosion Slider Controller -->
         <div class="horizontal-exploded-dock">
           <div class="dock-label">
@@ -233,15 +283,31 @@
       <!-- Right Detailed Inspector & Subsystem Explorer -->
       <aside class="right-subsystem-inspector">
         <div class="section-tag-header">
-          <i data-lucide="cpu"></i>
-          <span id="inspector-heading">COMPONENT INSPECTOR</span>
+          <i data-lucide="activity"></i>
+          <span id="inspector-heading">PHYSICAL PROCESS & OUTPUT DIAGNOSTICS</span>
         </div>
 
-        <!-- Active Component Information Card -->
+        <!-- Physical Process Breakdown Card -->
         <div class="component-card">
           <div class="comp-tag" id="comp-subsystem-tag">Subsystem: Analytical Cartridge</div>
           <h2 class="comp-heading" id="comp-name">NanoMIP-8 Multi-Target Electrochemical Sensor</h2>
           <div class="comp-id" id="comp-ref">PART ID: NARC-SEN-08 &bull; REV C &bull; ISO 13485</div>
+
+          <!-- Dynamic Input/Process/Output Summary Rows -->
+          <div class="process-io-box">
+            <div class="io-row io-input">
+              <span class="io-badge in-b">INPUT</span>
+              <span class="io-text" id="diag-in-text">40 µL metered eluate with dissolved drug biomarkers</span>
+            </div>
+            <div class="io-row io-process">
+              <span class="io-badge proc-b">PROCESS</span>
+              <span class="io-text" id="diag-proc-text">Selective chemical docking in nano-cavities altering DPV redox peaks</span>
+            </div>
+            <div class="io-row io-output">
+              <span class="io-badge out-b">OUTPUT</span>
+              <span class="io-text" id="diag-out-text">8-channel nano-ampere current curves delivered to AFE ADC</span>
+            </div>
+          </div>
 
           <div class="specs-grid">
             <div class="spec-cell">
@@ -260,10 +326,6 @@
               <span class="k">Operating Mode</span>
               <span class="v" id="comp-principle">Chronoamperometry / EIS</span>
             </div>
-          </div>
-
-          <div class="comp-text" id="comp-desc">
-            8-zone microfabricated planar electrode array. Utilizes nano-molecularly imprinted polymer (NanoMIP) receptor matrices for label-free, sub-nanogram electrochemical detection of aerosolized drug targets.
           </div>
         </div>
 
@@ -337,7 +399,7 @@
       <div class="bottom-section-card workflow-card">
         <div class="card-title-bar">
           <span class="num">8.</span>
-          <span>COMPLETE WORKFLOW</span>
+          <span>COMPLETE WORKFLOW (CLICK STEPS TO ISOLATE 3D SUBSYSTEM & LIVE PROCESS)</span>
         </div>
         <div class="workflow-steps-carousel">
           <div class="wf-step active" data-step="1">
@@ -442,6 +504,113 @@
         </div>
       </div>
     </footer>
+  </div>
+
+  <!-- Interactive Fullscreen Process & Output Matrix Modal -->
+  <div id="process-matrix-modal" class="matrix-modal-overlay hidden">
+    <div class="matrix-modal-window">
+      <div class="matrix-modal-header">
+        <div class="modal-title-group">
+          <i data-lucide="layers"></i>
+          <h2>NARCOBREATHE X1 — COMPLETE PHYSICAL PROCESS & OUTPUT MATRIX</h2>
+        </div>
+        <button id="btn-close-matrix" class="matrix-close-btn">&times;</button>
+      </div>
+
+      <div class="matrix-modal-body">
+        <div class="matrix-pipeline-grid">
+          <!-- Stage 1 -->
+          <div class="matrix-card">
+            <div class="m-stage-num">01</div>
+            <div class="m-card-title">Mouthpiece & Duckbill Valve</div>
+            <div class="m-box m-in"><strong>INPUT:</strong> Raw human exhalation containing saliva mist & deep-lung aerosols</div>
+            <div class="m-box m-proc"><strong>PROCESS:</strong> Circumferential deflector redirects saliva; elastomeric slit checks rebreathing</div>
+            <div class="m-box m-out"><strong>OUTPUT:</strong> Laminar unidirectional breath stream delivered to manifold</div>
+          </div>
+
+          <!-- Stage 2 -->
+          <div class="matrix-card">
+            <div class="m-stage-num">02</div>
+            <div class="m-card-title">Saliva Cyclonic Separator & ePTFE</div>
+            <div class="m-box m-in"><strong>INPUT:</strong> Saliva droplets (&gt;10 µm) + sub-micron drug aerosols</div>
+            <div class="m-box m-proc"><strong>PROCESS:</strong> High-speed cyclonic vortex impacts macro-saliva into sump; 0.22 µm ePTFE blocks liquid</div>
+            <div class="m-box m-out"><strong>OUTPUT:</strong> Dry aerosol particulates (0.5–2.5 µm) in alveolar carrier gas</div>
+          </div>
+
+          <!-- Stage 3 -->
+          <div class="matrix-card">
+            <div class="m-stage-num">03</div>
+            <div class="m-card-title">Quality Gating Sensor Manifold</div>
+            <div class="m-box m-in"><strong>INPUT:</strong> Continuous exhalation flow across 5 sensor modules</div>
+            <div class="m-box m-proc"><strong>PROCESS:</strong> MEMS caloric flow (15-25 L/m), NDIR 4.26 µm CO2 (&gt;4.5%), SHT45 RH/T monitoring</div>
+            <div class="m-box m-out"><strong>OUTPUT:</strong> Validated Alveolar Gating Signal Vector (arms micro-elution cam)</div>
+          </div>
+
+          <!-- Stage 4 -->
+          <div class="matrix-card">
+            <div class="m-stage-num">04</div>
+            <div class="m-card-title">AeroCapture Inertial Impactor</div>
+            <div class="m-box m-in"><strong>INPUT:</strong> High-velocity breath stream entering 280 µm micro-nozzle</div>
+            <div class="m-box m-proc"><strong>PROCESS:</strong> Inertial particle impaction at d50 = 0.8 µm cut-off; carrier gas turns and exhausts</div>
+            <div class="m-box m-out"><strong>OUTPUT:</strong> Concentrated dry drug aerosol deposit on nanostructured collector plate</div>
+          </div>
+
+          <!-- Stage 5 -->
+          <div class="matrix-card">
+            <div class="m-stage-num">05</div>
+            <div class="m-card-title">Reagent Blister & Puncture Cam</div>
+            <div class="m-box m-in"><strong>INPUT:</strong> Motorized cam plunger trigger upon 6.0s exhalation completion</div>
+            <div class="m-box m-proc"><strong>PROCESS:</strong> Pierces foil seal and compresses 120 µL PBS-ferrocyanide buffer into elution cell</div>
+            <div class="m-box m-out"><strong>OUTPUT:</strong> Pressurized liquid extraction reagent stream (120 µL)</div>
+          </div>
+
+          <!-- Stage 6 -->
+          <div class="matrix-card">
+            <div class="m-stage-num">06</div>
+            <div class="m-card-title">Micro-Elution & Bubble-Trap</div>
+            <div class="m-box m-in"><strong>INPUT:</strong> PBS buffer + impacted dry drug residue on collector plate</div>
+            <div class="m-box m-proc"><strong>PROCESS:</strong> Rapid micro-dissolution (&lt;3s), chaotic serpentine mixing, and PTFE gas degassing</div>
+            <div class="m-box m-out"><strong>OUTPUT:</strong> Degassed, bubble-free 40 µL liquid sample delivered to sensor array</div>
+          </div>
+
+          <!-- Stage 7 -->
+          <div class="matrix-card">
+            <div class="m-stage-num">07</div>
+            <div class="m-card-title">NanoMIP-8 Multi-Target Array</div>
+            <div class="m-box m-in"><strong>INPUT:</strong> 40 µL liquid eluate across 8 microfabricated sensing cells</div>
+            <div class="m-box m-proc"><strong>PROCESS:</strong> Selective molecular cavity binding alters DPV redox mediator electron kinetics</div>
+            <div class="m-box m-out"><strong>OUTPUT:</strong> 8 analog nano-ampere current curves (10 pA to 10 µA)</div>
+          </div>
+
+          <!-- Stage 8 -->
+          <div class="matrix-card">
+            <div class="m-stage-num">08</div>
+            <div class="m-card-title">Potentiostat AFE & Edge ML</div>
+            <div class="m-box m-in"><strong>INPUT:</strong> Multi-channel analog redox currents + QC telemetry</div>
+            <div class="m-box m-proc"><strong>PROCESS:</strong> 16-bit Sigma-Delta ADC sampling at 100 Hz; Cortex-M7 ML peak deconvolution</div>
+            <div class="m-box m-out"><strong>OUTPUT:</strong> Quantified drug classification vector with &gt;98% confidence</div>
+          </div>
+
+          <!-- Stage 9 -->
+          <div class="matrix-card">
+            <div class="m-stage-num">09</div>
+            <div class="m-card-title">Hardware Secure Element</div>
+            <div class="m-box m-in"><strong>INPUT:</strong> Cartridge NFC UID + Device Serial + Raw Voltammetry + ML Result</div>
+            <div class="m-box m-proc"><strong>PROCESS:</strong> Isolated Microchip ATECC608B hardware SHA-256 HMAC & ECDSA P-256 signing</div>
+            <div class="m-box m-out"><strong>OUTPUT:</strong> Court-admissible tamper-proof forensic audit record certificate</div>
+          </div>
+
+          <!-- Stage 10 -->
+          <div class="matrix-card">
+            <div class="m-stage-num">10</div>
+            <div class="m-card-title">Confirmation Specimen Tube</div>
+            <div class="m-box m-in"><strong>INPUT:</strong> 50% volumetric split stream of eluted analytical sample</div>
+            <div class="m-box m-proc"><strong>PROCESS:</strong> Captured into borosilicate glass vial and sealed with red tamper-evident cap</div>
+            <div class="m-box m-out"><strong>OUTPUT:</strong> Sealed physical specimen vial ready for laboratory LC-MS/MS verification</div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Scripts -->

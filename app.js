@@ -1,6 +1,6 @@
 /**
  * NARCOBREATHE X1 — Core 3D CAD Engine, Interaction & Engineering Workstation Logic
- * Configured precisely for the Forensic Engineering Poster Architecture
+ * Configured with Live Physical Process & Output Dynamic Visualizations
  */
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -25,6 +25,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnFlowParticles = document.getElementById('btn-flow-particles');
   const btnCadWireframe = document.getElementById('btn-cad-wireframe');
   const btnResetCam = document.getElementById('btn-reset-cam');
+
+  // Process & Output Matrix Modal Elements
+  const matrixModal = document.getElementById('process-matrix-modal');
+  const btnOpenMatrix = document.getElementById('btn-open-matrix');
+  const btnCloseMatrix = document.getElementById('btn-close-matrix');
 
   // --- Three.js Setup ---
   let scene, camera, renderer, controls;
@@ -205,7 +210,6 @@ document.addEventListener('DOMContentLoaded', () => {
         block.position.set(-1.6, 0.8, 0);
         g.add(block);
 
-        // Glowing blue pneumatic tubing
         const tube1 = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 4.4, 16), materials.pneumaticTubeBlue);
         tube1.position.set(-1.6, 0.8, 0.4);
         g.add(tube1);
@@ -289,7 +293,7 @@ document.addEventListener('DOMContentLoaded', () => {
         break;
       }
 
-      // 12. Aerosol Collector
+      // 12. Aerosol Collector Plate
       case 'part_12': {
         const collector = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.2, 0.16), materials.copperSpreader);
         collector.position.set(1.1, 0.4, 0);
@@ -334,7 +338,6 @@ document.addEventListener('DOMContentLoaded', () => {
         sub.position.set(2.3, 0.4, 0);
         g.add(sub);
 
-        // 8 micro-zones in 2x4 layout
         const zoneColors = [0x00e699, 0xff4757, 0xffaa00, 0xff3838, 0xa855f7, 0x3b82f6, 0x06b6d4, 0xeab308];
         for (let r = 0; r < 2; r++) {
           for (let c = 0; c < 4; c++) {
@@ -521,7 +524,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const positions = particleSystem.geometry.attributes.position.array;
     for (let i = 0; i < positions.length / 3; i++) {
-      positions[i * 3] += 0.08; // Move from mouthpiece on the left into the cartridge on the right
+      positions[i * 3] += 0.08;
 
       if (positions[i * 3] > 6.0) {
         positions[i * 3] = -5.5 + Math.random() * 0.4;
@@ -568,6 +571,7 @@ document.addEventListener('DOMContentLoaded', () => {
       case 1: // 1. EXPLODED VIEW (COMPLETE DEVICE)
         animateCamera({ x: 0, y: 10, z: 36 }, { x: 0, y: 0, z: 0 });
         setExplodedSlider(75);
+        selectComponent('part_16');
         break;
 
       case 3: // 2. INTERNAL CUTAWAY VIEW (ASSEMBLED)
@@ -577,6 +581,7 @@ document.addEventListener('DOMContentLoaded', () => {
         materials.outerPolymer.opacity = 0.16;
         materials.aluminumCNC.transparent = true;
         materials.aluminumCNC.opacity = 0.32;
+        selectComponent('part_10');
         break;
 
       case 4: // 3. ANALYTICAL CARTRIDGE (EXPLODED)
@@ -642,12 +647,13 @@ document.addEventListener('DOMContentLoaded', () => {
     return --t * t * t + 1;
   }
 
-  // --- Select & Inspect Component ---
+  // --- Select & Inspect Component with Live Process/Output Update ---
   function selectComponent(partId) {
     state.selectedPartId = partId;
     const part = window.BOM_DATA.find(p => p.id === partId);
     if (!part) return;
 
+    // Right Panel Specs
     document.getElementById('comp-subsystem-tag').textContent = `Subsystem: ${part.subsystem}`;
     document.getElementById('comp-name').textContent = part.name;
     document.getElementById('comp-ref').textContent = `PART ID: ${part.id.toUpperCase()} • REV C • ISO 13485`;
@@ -655,7 +661,38 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('comp-dims').textContent = part.dims;
     document.getElementById('comp-tolerance').textContent = part.tolerance;
     document.getElementById('comp-principle').textContent = part.principle;
-    document.getElementById('comp-desc').textContent = part.desc;
+
+    // Live Floating Process & Output HUD on 3D Viewport
+    const hudCompName = document.getElementById('hud-comp-name');
+    const hudSubsystem = document.getElementById('hud-subsystem-pill');
+    const hudInType = document.getElementById('hud-in-type');
+    const hudInParams = document.getElementById('hud-in-params');
+    const hudProcMech = document.getElementById('hud-proc-mech');
+    const hudProcDetails = document.getElementById('hud-proc-details');
+    const hudOutType = document.getElementById('hud-out-type');
+    const hudOutTarget = document.getElementById('hud-out-target');
+
+    if (hudCompName && part.inputData) {
+      hudCompName.textContent = part.name;
+      hudSubsystem.textContent = part.subsystem;
+      hudInType.textContent = part.inputData.type;
+      hudInParams.textContent = `${part.inputData.state} (${part.inputData.params})`;
+      hudProcMech.textContent = part.processData.mechanism;
+      hudProcDetails.textContent = part.processData.details;
+      hudOutType.textContent = part.outputData.type;
+      hudOutTarget.textContent = `${part.outputData.form} ➔ ${part.outputData.target}`;
+    }
+
+    // Right Diagnostics Process I/O Box
+    const diagIn = document.getElementById('diag-in-text');
+    const diagProc = document.getElementById('diag-proc-text');
+    const diagOut = document.getElementById('diag-out-text');
+
+    if (diagIn && part.inputData) {
+      diagIn.textContent = `${part.inputData.type}: ${part.inputData.params}`;
+      diagProc.textContent = part.processData.details;
+      diagOut.textContent = `${part.outputData.type} (${part.outputData.form})`;
+    }
   }
 
   // --- Handheld Device UI Simulator Logic ---
@@ -705,7 +742,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (btnReset) btnReset.addEventListener('click', resetTest);
     if (hwCancel) hwCancel.addEventListener('click', resetTest);
 
-    // Quick result simulator
     document.querySelectorAll('.p-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.p-btn').forEach(b => b.classList.remove('active'));
@@ -787,16 +823,55 @@ document.addEventListener('DOMContentLoaded', () => {
       applyViewPreset(1);
     });
 
+    // 10-Step Workflow Interactive Controller
     workflowSteps.forEach(step => {
       step.addEventListener('click', () => {
         workflowSteps.forEach(s => s.classList.remove('active'));
         step.classList.add('active');
         const num = parseInt(step.dataset.step);
-        if (num <= 3) selectComponent('part_01');
-        else if (num === 4) selectComponent('part_11');
-        else if (num === 5) selectComponent('part_13');
-        else if (num === 6) selectComponent('part_16');
-        else if (num === 10) selectComponent('part_17');
+
+        switch (num) {
+          case 1:
+            selectComponent('part_01');
+            animateCamera({ x: -4, y: 3, z: 12 }, { x: -3.8, y: 1.2, z: 0 });
+            break;
+          case 2:
+            selectComponent('part_07');
+            animateCamera({ x: -1, y: 4, z: 10 }, { x: -0.8, y: 2.8, z: 0.2 });
+            break;
+          case 3:
+            selectComponent('part_05');
+            animateCamera({ x: -1.5, y: 4, z: 10 }, { x: -1.2, y: 2.8, z: 0.2 });
+            break;
+          case 4:
+            selectComponent('part_11');
+            animateCamera({ x: 1.0, y: 2.0, z: 10 }, { x: 0.8, y: 0.4, z: 0 });
+            break;
+          case 5:
+            selectComponent('part_13');
+            animateCamera({ x: 1.8, y: 1.5, z: 9 }, { x: 1.7, y: 0.4, z: 0 });
+            break;
+          case 6:
+            selectComponent('part_16');
+            animateCamera({ x: 2.4, y: 1.2, z: 8 }, { x: 2.3, y: 0.4, z: 0 });
+            break;
+          case 7:
+            selectComponent('part_19');
+            animateCamera({ x: 3.5, y: 1.0, z: 10 }, { x: 3.4, y: -0.2, z: 0 });
+            break;
+          case 8:
+            selectComponent('part_27');
+            animateCamera({ x: 0, y: 2, z: 14 }, { x: 0, y: 0, z: 2.2 });
+            break;
+          case 9:
+            selectComponent('part_20');
+            animateCamera({ x: 4.0, y: 0.5, z: 8 }, { x: 4.0, y: -0.2, z: 0 });
+            break;
+          case 10:
+            selectComponent('part_17');
+            animateCamera({ x: 3.0, y: 1.5, z: 9 }, { x: 2.6, y: 0.4, z: 0 });
+            break;
+        }
       });
     });
 
@@ -807,6 +882,28 @@ document.addEventListener('DOMContentLoaded', () => {
         selectComponent('part_16');
       });
     });
+
+    // Process & Output Matrix Modal Handlers
+    if (btnOpenMatrix) {
+      btnOpenMatrix.addEventListener('click', () => {
+        matrixModal.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      });
+    }
+
+    if (btnCloseMatrix) {
+      btnCloseMatrix.addEventListener('click', () => {
+        matrixModal.classList.add('hidden');
+      });
+    }
+
+    if (matrixModal) {
+      matrixModal.addEventListener('click', (e) => {
+        if (e.target === matrixModal) {
+          matrixModal.classList.add('hidden');
+        }
+      });
+    }
   }
 
   function onWindowResize() {

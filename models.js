@@ -1,7 +1,7 @@
 /**
  * NARCOBREATHE X1 — 3D Parametric CAD Model Definition & BOM Hierarchy
  * Exact engineering scale: 220 mm × 105 mm × 65 mm (1 Unit = 10 mm)
- * Structured exactly matching the forensic engineering poster architecture.
+ * Structured with complete Input -> Process -> Output physical specifications for every part.
  */
 
 window.BOM_DATA = [
@@ -14,6 +14,20 @@ window.BOM_DATA = [
     tolerance: '± 0.05 mm (Injection Molded)',
     principle: 'Ergonomic oval mouth interface with integrated saliva deflection lip and mechanical bayonet lock.',
     desc: 'Detachable single-use transparent mouthpiece. Directs breath stream through a low-dead-volume path while isolating oral secretions.',
+    inputData: {
+      type: 'Raw Human Exhalation',
+      state: 'Gas + Aerosol + Saliva Droplets',
+      params: 'Flow: 15–25 L/min • Pressure: 0.5–2.5 kPa • Temp: 34–37°C'
+    },
+    processData: {
+      mechanism: 'Laminar Fluidic Channeling & Oral Secretion Deflection',
+      details: 'Contoured bite-wings guide subject exhalation. Circumferential perimeter lip deflects oral liquid saliva away from main bore (<1.2 mL dead space).'
+    },
+    outputData: {
+      type: 'Directed Breath Stream',
+      form: 'Unrestricted Exhalation Flow',
+      target: 'Delivered into Duckbill Valve & Labyrinth Intake'
+    },
     explosionAxis: { x: -3.8, y: 1.2, z: 0.0 },
     meshId: 'mouthpiece'
   },
@@ -26,18 +40,46 @@ window.BOM_DATA = [
     tolerance: 'Cracking pressure 0.15 kPa',
     principle: 'Elastomeric duckbill slit valve prevents sample backflow and subject rebreathing.',
     desc: 'Ensures unidirectional exhalation flow into analytical cartridge. Closes instantly upon exhalation cessation.',
+    inputData: {
+      type: 'Forward Breath Flow',
+      state: 'Pneumatic Differential Pressure',
+      params: 'Cracking Threshold: ≥ 0.15 kPa'
+    },
+    processData: {
+      mechanism: 'Elastomeric Slit Deflection & Passive Backpressure Check',
+      details: 'Forward pressure forces duckbill lips open. Ceasing breath or negative pressure snaps slit closed (<10 ms response), preventing rebreathing.'
+    },
+    outputData: {
+      type: 'Strictly Unidirectional Stream',
+      form: 'Zero-Backflow Air Stream',
+      target: 'Transmitted to Cyclonic Saliva Separator'
+    },
     explosionAxis: { x: -3.2, y: 1.2, z: 0.0 },
     meshId: 'valve'
   },
   {
     id: 'part_03',
-    name: 'Saliva Separator',
+    name: 'Saliva Separator & 0.22µm Membrane',
     subsystem: 'Sample Conditioning',
-    material: 'Optically Clear Polycarbonate (Makrolon 2458)',
+    material: 'Optically Clear Polycarbonate + Oleophobic ePTFE',
     dims: '32.0 × 28.0 × 20.0 mm',
-    tolerance: '± 0.03 mm',
+    tolerance: '± 0.03 mm • Liquid Breakthrough > 200 kPa',
     principle: 'Tangential centrifugal vortex with liquid sump collection and capillary drainage trap.',
     desc: 'Separates macro oral liquid droplets (>10 µm) via inertial wall impaction while transmitting sub-micron drug aerosols.',
+    inputData: {
+      type: 'Saliva-Laden Breath Aerosol',
+      state: 'Mixed Droplet Phase (0.5–100 µm)',
+      params: 'Liquid Saliva Load: ~50–200 µL oral mist'
+    },
+    processData: {
+      mechanism: 'Centrifugal Cyclonic Separation & Hydrophobic Repulsion',
+      details: 'Tangential vortex spins stream at high velocity. Heavy saliva droplets (>10 µm) impact walls and drain to sump. 0.22 µm ePTFE membrane blocks liquid transit.'
+    },
+    outputData: {
+      type: 'Conditioned Dry Aerosol Stream',
+      form: 'Sub-Micron Particulates (0.5–2.5 µm)',
+      target: 'Routed into Pneumatic Manifold & Sensor Array'
+    },
     explosionAxis: { x: -2.6, y: 1.2, z: 0.0 },
     meshId: 'saliva_trap'
   },
@@ -50,6 +92,20 @@ window.BOM_DATA = [
     tolerance: 'IP54 Ingress Protection Gasketed',
     principle: 'Rugged front enclosure with 5.5" OLED touchscreen, tactile Start/Cancel buttons, and RGB status LED ring.',
     desc: 'Ergonomic outer shell featuring drop-resistant bumper corners and IP54 perimeter elastomeric seal.',
+    inputData: {
+      type: 'Operator Touch Input / Test Classification',
+      state: 'Capacitive Touch + Diagnostic Vector',
+      params: 'Display: 1080×1920 OLED • IP54 Gasket'
+    },
+    processData: {
+      mechanism: 'HMI Rendering & Environmental Sealing',
+      details: 'Displays real-time capnography waveforms, QC checks, and forensic result states with tactile physical buttons.'
+    },
+    outputData: {
+      type: 'Visual & Auditory Operator Feedback',
+      form: '4 Diagnostic States on Screen',
+      target: 'Field Officer HMI Display'
+    },
     explosionAxis: { x: -2.0, y: -0.4, z: 1.8 },
     meshId: 'front_housing'
   },
@@ -62,6 +118,20 @@ window.BOM_DATA = [
     tolerance: 'Internal conduit ID 3.0 mm',
     principle: 'Internal distribution manifold directing conditioned breath between sensors and impactor with glowing blue pneumatic conduits.',
     desc: 'Seamless zero-leak manifold with integrated sampling ports and minimal dead space volume (<1.2 mL).',
+    inputData: {
+      type: 'Conditioned Breath Gas',
+      state: 'Laminar Airflow',
+      params: 'Conduit Diameter: 3.0 mm • Vol: < 1.2 mL'
+    },
+    processData: {
+      mechanism: 'Multi-Port Flow Distribution & Pressure Tapping',
+      details: 'Distributes breath across MEMS flow, NDIR CO2, pressure ports, and AeroCapture impactor with zero cross-leakage.'
+    },
+    outputData: {
+      type: 'Synchronized Sample Streams',
+      form: 'Sub-Streams to Optical, Pressure, & Chemical Sensors',
+      target: 'Sensor Manifold Block'
+    },
     explosionAxis: { x: -1.6, y: 0.8, z: 0.0 },
     meshId: 'pneumatic_manifold'
   },
@@ -74,6 +144,20 @@ window.BOM_DATA = [
     tolerance: 'Range 0–60 L/min, Accuracy ± 1.5%',
     principle: 'Thermal calorimetric MEMS flow anemometry validating 15-25 L/min target rate.',
     desc: 'Validates vital exhalation criteria: minimum volume (1.5 L), steady flow, and duration.',
+    inputData: {
+      type: 'Passing Breath Stream',
+      state: 'Caloric Fluid Motion',
+      params: 'Target: 15–25 L/min • Total Vol: ≥ 1.5 L'
+    },
+    processData: {
+      mechanism: 'Calorimetric Differential Heat Dissipation',
+      details: 'Central micro-heater warms passing gas; upstream/downstream thermopiles measure temperature differential to compute instantaneous mass flow rate.'
+    },
+    outputData: {
+      type: 'Digital Flow Telemetry',
+      form: 'Flow Rate (L/min) & Volume (L) Data',
+      target: 'MCU Quality Gating Algorithm'
+    },
     explosionAxis: { x: -1.2, y: 1.4, z: 0.2 },
     meshId: 'flow_sensor'
   },
@@ -86,6 +170,20 @@ window.BOM_DATA = [
     tolerance: 'Response Time t90 < 80 ms, 0–10% Vol',
     principle: 'Mid-infrared absorption spectrometry monitoring alveolar capnography plateau (>4.5% CO2).',
     desc: 'Gating algorithm guarantees collected aerosol originates exclusively from deep alveolar lungs.',
+    inputData: {
+      type: 'Continuous Breath Gas',
+      state: 'Infrared Absorbing Gas Mixture',
+      params: 'Spectral Absorption Band: 4.26 µm NDIR'
+    },
+    processData: {
+      mechanism: 'Mid-Infrared Optical Absorption Spectrometry',
+      details: 'Pulsed IR emitter projects 4.26 µm light across gold cavity; detector measures attenuation proportional to CO2 concentration every 10 ms.'
+    },
+    outputData: {
+      type: 'Real-Time Capnography Curve',
+      form: '% CO2 vs Time (Plateau > 4.5% CO2)',
+      target: 'MCU Alveolar Sample Gate'
+    },
     explosionAxis: { x: -0.8, y: 1.4, z: 0.2 },
     meshId: 'co2_sensor'
   },
@@ -98,6 +196,20 @@ window.BOM_DATA = [
     tolerance: 'Span ± 5 kPa, Res 0.1 Pa',
     principle: 'Measures constriction pressure drop to detect cheating or coughing.',
     desc: 'Ensures subject effort meets clinical sample gating thresholds.',
+    inputData: {
+      type: 'Upstream / Downstream Constriction Taps',
+      state: 'Differential Pneumatic Pressure',
+      params: 'Range: ± 5.0 kPa • Res: 0.1 Pa'
+    },
+    processData: {
+      mechanism: 'Piezoresistive Wheatstone Bridge Strain Measurement',
+      details: 'Diaphragm deflection produces proportional voltage change, detecting sudden cough spikes or shallow breathing.'
+    },
+    outputData: {
+      type: 'Differential Pressure Signal (ΔP)',
+      form: 'Lung Effort Continuity Metric',
+      target: 'MCU Maneuver Validator'
+    },
     explosionAxis: { x: -0.4, y: 1.4, z: 0.2 },
     meshId: 'diff_press_sensor'
   },
@@ -110,6 +222,20 @@ window.BOM_DATA = [
     tolerance: '± 1.0% RH, ± 0.1 °C',
     principle: 'Capacitive hygrometer & bandgap thermometer tracking condensation point.',
     desc: 'Controls thermal anti-condensation loop and verifies physiological temperature.',
+    inputData: {
+      type: 'Breath Moisture & Thermal Energy',
+      state: 'Temperature & Vapor Matrix',
+      params: 'Humidity: >95% RH • Temp: 34–37°C'
+    },
+    processData: {
+      mechanism: 'Capacitive Relative Humidity & Bandgap Diode Thermometry',
+      details: 'Measures water vapor content and temperature to verify human exhalation and drive the PTC anti-condensation heater.'
+    },
+    outputData: {
+      type: 'RH% & Temp (°C) Readings',
+      form: 'Environmental & Condensation Metadata',
+      target: 'Thermal Controller & QC System'
+    },
     explosionAxis: { x: 0.0, y: 1.4, z: 0.2 },
     meshId: 'temp_rh_sensor'
   },
@@ -122,6 +248,20 @@ window.BOM_DATA = [
     tolerance: 'Forward scatter 45° / 90°',
     principle: 'Laser light scattering measuring breath aerosol particulate number concentration.',
     desc: 'Quantifies particle generation intensity to normalize biomarker recovery.',
+    inputData: {
+      type: 'Suspended Aerosol Micro-Particulates',
+      state: 'Solid/Liquid Aerosol Droplets',
+      params: 'Wavelength: 650 nm Laser'
+    },
+    processData: {
+      mechanism: 'Mie Laser Light Scattering (45° & 90° Nephelometry)',
+      details: 'Photodiodes capture scattered photons when aerosol particles cross the focused laser beam.'
+    },
+    outputData: {
+      type: 'Particulate Density (µg/L)',
+      form: 'Aerosol Yield Normalization Factor',
+      target: 'ML Quantitative Yield Normalizer'
+    },
     explosionAxis: { x: 0.4, y: 1.4, z: 0.2 },
     meshId: 'optical_aerosol_sensor'
   },
@@ -134,30 +274,72 @@ window.BOM_DATA = [
     tolerance: 'Nozzle slot 280 µm, d50 = 0.8 µm',
     principle: 'Inertial aerodynamic impaction separating sub-micron respiratory drug aerosols.',
     desc: 'Accelerates breath aerosol through micro-nozzles; particles >0.8 µm impact onto collector.',
+    inputData: {
+      type: 'Alveolar Aerosol Stream (0.5–2.5 µm)',
+      state: 'High-Velocity Jet Entry',
+      params: 'Nozzle Slot: 280 µm • d50 Cut-Off: 0.8 µm'
+    },
+    processData: {
+      mechanism: 'Inertial Aerodynamic Impaction Enrichment',
+      details: 'Nozzle accelerates air jet towards collection plate. Airflow turns 90° to exhaust; particles >0.8 µm possess high inertia and impact onto the plate.'
+    },
+    outputData: {
+      type: 'Enriched Impacted Drug Residue',
+      form: 'Dry Surface-Bound Particulates (94% Efficiency)',
+      target: 'Collector Substrate Plate'
+    },
     explosionAxis: { x: 0.8, y: 0.4, z: 0.0 },
     meshId: 'aerocapture_impactor'
   },
   {
     id: 'part_12',
-    name: 'Aerosol Collector',
+    name: 'Aerosol Collector Plate',
     subsystem: 'Analytical Cartridge',
     material: 'Micro-structured Hydrophobic Silicon / PDMS',
     dims: '18.0 × 12.0 × 1.0 mm',
     tolerance: 'Collection efficiency > 94%',
     principle: 'Nanostructured surface designed to trap aerosolized drug molecules.',
     desc: 'Traps concentrated target drugs in dried aerosol form ready for micro-elution.',
+    inputData: {
+      type: 'Impacted Drug Particles (THC, Opioids, Stimulants)',
+      state: 'Solid Micro-Deposit',
+      params: 'Nanostructured Surface Area: 18×12 mm'
+    },
+    processData: {
+      mechanism: 'Surface Trapping without Irreversible Adhesion',
+      details: 'Porous nanostructured matrix holds dry drug particles in place until liquid elution buffer is released.'
+    },
+    outputData: {
+      type: 'Immobilized Drug Biomarker Matrix',
+      form: 'Solid Analyte Ready for Dissolution',
+      target: 'Micro-Elution Chamber'
+    },
     explosionAxis: { x: 1.1, y: 0.4, z: 0.0 },
     meshId: 'collector_plate'
   },
   {
     id: 'part_15',
-    name: 'Reagent Blister',
+    name: 'Reagent Micro-Blister',
     subsystem: 'Analytical Cartridge',
     material: 'Heat-sealed Aluminum/Polymer Foil Laminate',
     dims: '20.0 × 14.0 × 4.5 mm',
     tolerance: 'Reagent volume 120 µL ± 2 µL',
     principle: 'Puncture-on-demand sealed micro-capsule storing analytical PBS elution buffer.',
     desc: 'Crushed mechanically by device internal cam actuator upon exhalation completion.',
+    inputData: {
+      type: 'Mechanical Cam Plunger Actuation',
+      state: 'Stored Sealed PBS Buffer (120 µL)',
+      params: 'Buffer: PBS + Ferrocyanide Mediator (pH 7.4)'
+    },
+    processData: {
+      mechanism: 'Puncture & Fluidic Release',
+      details: 'Needle punctures foil seal; cam compresses dome to force 120 µL reagent buffer into elution chamber.'
+    },
+    outputData: {
+      type: 'Pressurized Liquid Extraction Buffer (120 µL)',
+      form: 'Aqueous Elution Reagent Stream',
+      target: 'Elution Chamber Washing Zone'
+    },
     explosionAxis: { x: 1.4, y: 0.4, z: 0.0 },
     meshId: 'micro_blister'
   },
@@ -170,30 +352,72 @@ window.BOM_DATA = [
     tolerance: 'Internal volume 5–50 µL',
     principle: 'Low-adsorption micro-chamber where buffer dissolves captured aerosol residues.',
     desc: 'Converts solid impacted aerosol into liquid analytical sample within 5 seconds.',
+    inputData: {
+      type: 'Reagent Buffer + Impacted Solid Drug Deposit',
+      state: 'Liquid-Solid Interface',
+      params: 'Chamber Volume: 5–50 µL • Time: < 3 s'
+    },
+    processData: {
+      mechanism: 'Rapid Micro-Dissolution & Biomarker Solubilization',
+      details: 'Buffer washes across the collector surface, rapidly dissolving solid aerosol drug particles into solution.'
+    },
+    outputData: {
+      type: 'Concentrated Liquid Analyte Solution',
+      form: 'Dissolved Drug Eluate',
+      target: 'Microfluidic Manifold & Bubble Trap'
+    },
     explosionAxis: { x: 1.7, y: 0.4, z: 0.0 },
     meshId: 'elution_chamber'
   },
   {
     id: 'part_14',
-    name: 'Microfluidic Channels',
+    name: 'Microfluidic Channels & Bubble Trap',
     subsystem: 'Analytical Cartridge',
     material: 'Laser-ablated PMMA / Degassing Membrane',
     dims: '30.0 × 20.0 × 2.0 mm',
     tolerance: 'Channel width 250 µm, depth 150 µm',
     principle: 'Capillary siphon delivery network with hydrophobic bubble barrier.',
     desc: 'Pumps precisely metered aliquot across 8-zone electrochemical sensor with zero bubbles.',
+    inputData: {
+      type: 'Raw Dissolved Liquid Eluate',
+      state: 'Capillary Micro-Flow',
+      params: 'Channel Width: 250 µm • Aliquot: 40 µL'
+    },
+    processData: {
+      mechanism: 'Chaotic Serpentine Mixing & Gas Degassing',
+      details: 'Staggered micro-grooves homogenize solution while a gas-permeable PTFE ceiling strips out air bubbles.'
+    },
+    outputData: {
+      type: 'Homogeneous Bubble-Free Liquid Sample',
+      form: '40 µL Degassed Liquid Stream',
+      target: 'NanoMIP-8 Sensor Chamber'
+    },
     explosionAxis: { x: 2.0, y: 0.4, z: 0.0 },
     meshId: 'microfluidics'
   },
   {
     id: 'part_16',
-    name: 'NanoMIP-8 Sensor',
+    name: 'NanoMIP-8 Multi-Target Sensor',
     subsystem: 'Analytical Cartridge',
     material: 'Alumina Ceramic / Micro-fabricated Gold & Ag/AgCl',
     dims: '24.5 × 18.0 × 1.2 mm',
     tolerance: 'Electrode gap 15 µm, Au layer 200 nm',
     principle: '8-channel differential pulse voltammetry & impedance spectroscopy.',
     desc: 'Dual 2x4 array coated with nano-molecularly imprinted polymer (NanoMIP) cavities.',
+    inputData: {
+      type: '40 µL Liquid Drug Sample',
+      state: 'Electrolyte + Dissolved Bio-Analytes',
+      params: '8 Micro-Sensing Zones (THC, Opioids, Stimulants, etc.)'
+    },
+    processData: {
+      mechanism: 'Selective NanoMIP Cavity Binding & Electron Transfer Modulation',
+      details: 'Target drug molecules fit into imprinted polymer cavities on gold working electrodes, altering redox mediator electron transfer rate.'
+    },
+    outputData: {
+      type: '8 Analog Chronoamperometric Current Signals',
+      form: 'Nano-Ampere Current Curves (10 pA to 10 µA)',
+      target: 'Electrochemical AFE PCB'
+    },
     explosionAxis: { x: 2.3, y: 0.4, z: 0.0 },
     meshId: 'nanomip_sensor'
   },
@@ -206,6 +430,20 @@ window.BOM_DATA = [
     tolerance: 'Storage stability 7 days at 4°C',
     principle: 'Separate hermetically sealed specimen tube collecting 50% split stream for laboratory LC-MS/MS.',
     desc: 'Tamper-evident archive tube with unique RFID pairing for court-admissible confirmation.',
+    inputData: {
+      type: '50% Volumetric Split of Eluted Specimen',
+      state: 'Hermetically Sealed Liquid Sample',
+      params: 'Vial Volume: ~40 µL • Red Tamper Seal'
+    },
+    processData: {
+      mechanism: 'Tamper-Evident Isolation & RFID Pairing',
+      details: 'Specimen is captured into a borosilicate vial and locked with an irreversible seal cryptographically linked to cartridge UID.'
+    },
+    outputData: {
+      type: 'Forensic Confirmation Specimen Vial',
+      form: 'Sealed Physical Evidence Tube',
+      target: 'Accredited Laboratory LC-MS/MS Analysis'
+    },
     explosionAxis: { x: 2.6, y: 0.4, z: 0.0 },
     meshId: 'confirmation_archive'
   },
@@ -218,6 +456,20 @@ window.BOM_DATA = [
     tolerance: '16-bit ADC, Current res 10 pA',
     principle: 'Multi-channel potentiostat IC array with ultra-low noise analog filtering.',
     desc: 'Physically isolated analog PCB shielding sensitive nano-ampere redox signals.',
+    inputData: {
+      type: '8-Channel Nano-Ampere Redox Currents',
+      state: 'Raw Analog Current Waveforms',
+      params: 'Resolution: 10 pA • Sampling: 100 Hz'
+    },
+    processData: {
+      mechanism: 'Potentiostat Voltage Sweep & 16-bit ADC Digitization',
+      details: 'Applies differential pulse voltammetry waveform (-0.4V to +0.8V) and digitizes current response with ultra-low noise filtering.'
+    },
+    outputData: {
+      type: 'Multichannel 16-Bit Voltammetry Data Stream',
+      form: 'Digitized I vs V & I vs t Matrices',
+      target: 'Main MCU Computation Board'
+    },
     explosionAxis: { x: 3.0, y: -0.2, z: 0.0 },
     meshId: 'afe_pcb'
   },
@@ -230,56 +482,48 @@ window.BOM_DATA = [
     tolerance: 'IPC-A-610 Class 3 Medical',
     principle: 'Ultra-low power Cortex-M33 / Cortex-M7 running edge ML peak-detection algorithm.',
     desc: 'Hosts MCU, Flash, real-time capnography integration, and display controller.',
+    inputData: {
+      type: '16-Bit Voltammetry Curves + Pneumatic QC Metadata',
+      state: 'Raw Sensor Telemetry Arrays',
+      params: 'MCU: Dual-Core ARM Cortex @ 480 MHz'
+    },
+    processData: {
+      mechanism: 'Edge ML Peak Deconvolution & Chemometric Inference',
+      details: 'Subtracts baseline drift, calculates peak potentials and area under the curve, cross-references matrix calibration, and classifies drug presence (>98% confidence).'
+    },
+    outputData: {
+      type: 'Quantified Diagnostic Result Vector',
+      form: 'Drug Class, LOD, & Concentration (ng/mL)',
+      target: 'Secure Element & OLED Display'
+    },
     explosionAxis: { x: 3.4, y: -0.2, z: 0.0 },
     meshId: 'main_mcu_pcb'
   },
   {
-    id: 'part_24',
-    name: 'Power Management',
-    subsystem: 'Power Architecture',
-    material: '2-Layer FR-4 PCB / TI PMIC',
-    dims: '36.0 × 22.0 × 1.6 mm',
-    tolerance: 'USB-C PD 3.0 (20V/3A Fast Charge)',
-    principle: 'Synchronous buck-boost power regulators with dual cell protection.',
-    desc: 'Manages battery charging, 3.3V/5V/12V rails, and external USB-C communication.',
-    explosionAxis: { x: 3.7, y: -0.8, z: 0.0 },
-    meshId: 'pmic_pcb'
-  },
-  {
     id: 'part_20',
-    name: 'Secure Element',
+    name: 'Hardware Secure Element',
     subsystem: 'Electronics Architecture',
     material: 'Microchip ATECC608B CryptoAuth IC',
     dims: '5.0 × 4.0 × 1.5 mm',
     tolerance: 'Common Criteria JIL High EAL6+',
     principle: 'Hardware ECDSA P-256 private key vault generating signed forensic audit logs.',
     desc: 'Hashes Cartridge UID + Device Serial + Raw Voltammetry into immutable record.',
+    inputData: {
+      type: 'Cartridge UID + Device Serial + Raw Voltammetry + ML Results',
+      state: 'Raw Forensic Audit Payload',
+      params: 'Crypto Standard: ECDSA P-256 / SHA-256 HMAC'
+    },
+    processData: {
+      mechanism: 'Hardware-Isolated Cryptographic Hash & Digital Signature',
+      details: 'Hashes the complete test session and signs it using an internal hardware-locked private key that cannot be extracted.'
+    },
+    outputData: {
+      type: 'Court-Admissible Signed Audit Certificate',
+      form: 'ECDSA P-256 Signature + Immutable Hash',
+      target: 'Encrypted Flash Storage & Police/Lab LIMS'
+    },
     explosionAxis: { x: 4.0, y: -0.2, z: 0.0 },
     meshId: 'secure_element'
-  },
-  {
-    id: 'part_25',
-    name: 'Thermal Management',
-    subsystem: 'Thermal Management',
-    material: 'PTC Ceramic Element + Copper Heat Spreader',
-    dims: '42.0 × 32.0 × 1.5 mm',
-    tolerance: 'Maintains 38.0 ± 0.5 °C',
-    principle: 'Heats pneumatic sampling zone to eliminate breath condensation.',
-    desc: 'Ensures aerosol droplets remain suspended until impaction.',
-    explosionAxis: { x: 4.3, y: -0.2, z: 0.0 },
-    meshId: 'thermal_heater'
-  },
-  {
-    id: 'part_21',
-    name: 'Wireless Module',
-    subsystem: 'Electronics Architecture',
-    material: 'Nickel-Silver RF Shield Can / Ceramic Antenna',
-    dims: '18.0 × 14.0 × 2.8 mm',
-    tolerance: 'BLE 5.3 + Wi-Fi 6 (802.11ax)',
-    principle: 'Encrypted wireless link to law enforcement databases and laboratory LIMS.',
-    desc: 'Transmits encrypted signed packets while preserving RF isolation.',
-    explosionAxis: { x: 4.6, y: -0.2, z: 0.0 },
-    meshId: 'wireless_module'
   },
   {
     id: 'part_23',
@@ -290,8 +534,48 @@ window.BOM_DATA = [
     tolerance: '3.7V Nominal, 4200 mAh (15.5 Wh)',
     principle: 'Provides up to 12 hours continuous field operation / >80 screening tests.',
     desc: 'Placed in lower quadrant with dedicated firewall separating power from wet paths.',
+    inputData: {
+      type: 'USB-C PD 3.0 Fast Charging Input',
+      state: 'DC Electrical Power (5V/9V/20V)',
+      params: 'Capacity: 4200 mAh (15.5 Wh) • 3.7V Nom'
+    },
+    processData: {
+      mechanism: 'Electrochemical Energy Storage & Protection PCM',
+      details: 'Supplies clean regulated power rails (3.3V, 5V, 12V) through buck-boost regulators with cell over-current and thermal protection.'
+    },
+    outputData: {
+      type: 'Regulated DC System Power',
+      form: '12 Hours Field Autonomy (>80 Tests)',
+      target: 'All Electronic & Heating Subsystems'
+    },
     explosionAxis: { x: 5.0, y: -0.5, z: 0.0 },
     meshId: 'battery_pack'
+  },
+  {
+    id: 'part_25',
+    name: 'Thermal Anti-Condensation Heater',
+    subsystem: 'Thermal Management',
+    material: 'PTC Ceramic Element + Copper Heat Spreader',
+    dims: '42.0 × 32.0 × 1.5 mm',
+    tolerance: 'Maintains 38.0 ± 0.5 °C',
+    principle: 'Heats pneumatic sampling zone to eliminate breath condensation.',
+    desc: 'Ensures aerosol droplets remain suspended until impaction.',
+    inputData: {
+      type: 'Chamber Temperature Telemetry & DC Power',
+      state: 'Closed-Loop PID Control',
+      params: 'Setpoint: 38.0 ± 0.5 °C'
+    },
+    processData: {
+      mechanism: 'PTC Ceramic Joule Heating & Copper Conduction',
+      details: 'Maintains sampling manifold slightly above human body temperature (38°C) to prevent moisture condensation from exhaled breath.'
+    },
+    outputData: {
+      type: 'Stabilized Thermal Zone (38°C)',
+      form: 'Zero-Condensation Pneumatic Path',
+      target: 'Impactor & Sensor Manifold'
+    },
+    explosionAxis: { x: 4.3, y: -0.2, z: 0.0 },
+    meshId: 'thermal_heater'
   },
   {
     id: 'part_26',
@@ -302,6 +586,20 @@ window.BOM_DATA = [
     tolerance: 'CNC Milled ± 0.02 mm, Black Anodized',
     principle: 'Monocoque rigid skeleton providing mechanical shock absorption and mounting bosses.',
     desc: 'Provides rigid precision mounting points for all internal subsystems.',
+    inputData: {
+      type: 'Mechanical Load & Thermal Dissipation',
+      state: 'Structural Monocoque',
+      params: 'Alloy: Al 6061-T6 • Milled Pockets'
+    },
+    processData: {
+      mechanism: 'Rigid Alignment & Shock Dissipation',
+      details: 'Holds optical cavity, impactor, and PCB assemblies in micrometer-accurate alignment while dissipating heat.'
+    },
+    outputData: {
+      type: 'Rigid Structural Geometry (1.5m Drop Survival)',
+      form: 'Precision Optical & Fluidic Chassis',
+      target: 'Full Internal Assembly'
+    },
     explosionAxis: { x: 5.4, y: 0.0, z: 0.0 },
     meshId: 'aluminum_frame'
   },
@@ -314,6 +612,20 @@ window.BOM_DATA = [
     tolerance: 'Drop tested 1.5m to concrete',
     principle: 'Textured rear shell with ergonomic finger contours and cartridge latch.',
     desc: 'Provides secure one-handed field grip in all weather conditions.',
+    inputData: {
+      type: 'Operator Handling & Environmental Ingress',
+      state: 'External Ergonomics',
+      params: 'Material: PC-ABS with Ribbed TPE Grips'
+    },
+    processData: {
+      mechanism: 'Impact Absorption & Cartridge Ejection Control',
+      details: 'Provides non-slip grip, battery access door, and motorized cartridge ejection latch.'
+    },
+    outputData: {
+      type: 'Enclosure Protection & Tactile Grip',
+      form: 'Ergonomic Field Housing',
+      target: 'Operator Interaction'
+    },
     explosionAxis: { x: 5.9, y: 0.0, z: -1.2 },
     meshId: 'rear_housing'
   }
@@ -321,17 +633,14 @@ window.BOM_DATA = [
 
 // Helper to construct realistic PBR CAD engineering materials
 window.createCADMaterials = function() {
-  // Realistic Canvas UI texture generation for OLED matching reference poster exactly
   const oledCanvas = document.createElement('canvas');
   oledCanvas.width = 1024;
   oledCanvas.height = 1600;
   const ctx = oledCanvas.getContext('2d');
 
-  // Deep dark blue/cyan background
   ctx.fillStyle = '#060d17';
   ctx.fillRect(0, 0, 1024, 1600);
 
-  // Top header status bar
   ctx.fillStyle = '#0f1f33';
   ctx.fillRect(40, 40, 944, 100);
   ctx.strokeStyle = '#00d2ff';
@@ -348,25 +657,20 @@ window.createCADMaterials = function() {
   ctx.font = 'bold 28px monospace';
   ctx.fillText('BATTERY: 96%', 740, 108);
 
-  // Central Lungs Holographic Graphic Icon
   ctx.strokeStyle = '#00d2ff';
   ctx.lineWidth = 6;
   ctx.beginPath();
-  // Left lung
   ctx.arc(430, 320, 90, 0.2, Math.PI * 1.3, true);
   ctx.stroke();
-  // Right lung
   ctx.beginPath();
   ctx.arc(594, 320, 90, -0.2, Math.PI * 1.7, false);
   ctx.stroke();
 
-  // Status Banner
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 52px sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('Ready for Sample', 512, 480);
 
-  // Quality Checklist with Green Checkmarks
   const qcList = [
     '✓ Flow',
     '✓ CO2',
@@ -395,7 +699,6 @@ window.createCADMaterials = function() {
     ctx.textAlign = 'left';
   });
 
-  // Start Test Button (Blue Glowing Pill)
   ctx.fillStyle = '#0077cc';
   roundRect(ctx, 120, 1100, 784, 130, 24, true, false);
   ctx.fillStyle = '#ffffff';
@@ -403,14 +706,12 @@ window.createCADMaterials = function() {
   ctx.textAlign = 'center';
   ctx.fillText('Start Test', 512, 1185);
 
-  // Bottom Navigation Icons (Results, History, Settings)
   ctx.fillStyle = '#64748b';
   ctx.font = '28px sans-serif';
   ctx.fillText('⚙ Results', 240, 1360);
   ctx.fillText('⏱ History', 512, 1360);
   ctx.fillText('⚡ Settings', 780, 1360);
 
-  // Bottom branding line
   ctx.fillStyle = '#38bdf8';
   ctx.font = 'bold 32px monospace';
   ctx.fillText('NARCOBREATHE X1', 512, 1500);
@@ -430,7 +731,6 @@ window.createCADMaterials = function() {
     if (stroke) c.stroke();
   }
 
-  // PCB Circuit Texture
   const pcbCanvas = document.createElement('canvas');
   pcbCanvas.width = 512;
   pcbCanvas.height = 512;
