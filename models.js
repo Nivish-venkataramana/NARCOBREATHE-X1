@@ -434,27 +434,29 @@ window.BOM_DATA = [
   },
   {
     id: 'part_16',
-    name: 'NanoMIP-8 Multi-Target Sensor',
-    subsystem: 'Analytical Cartridge',
+    stageNumber: 6,
+    stageTitle: '6. Final Detection (NanoMIP-8 Electrochemical Array)',
+    name: 'NanoMIP-8 Multi-Target Electrochemical Sensor Array',
+    subsystem: 'Analytical Cartridge & Biosensing',
     material: 'Alumina Ceramic / Micro-fabricated Gold & Ag/AgCl',
     dims: '24.5 × 18.0 × 1.2 mm',
     tolerance: 'Electrode gap 15 µm, Au layer 200 nm',
-    principle: '8-channel differential pulse voltammetry & impedance spectroscopy.',
-    desc: 'Dual 2x4 array coated with nano-molecularly imprinted polymer (NanoMIP) cavities.',
+    principle: '8-channel differential pulse voltammetry & impedance spectroscopy quantifying 8 drug classes simultaneously.',
+    desc: 'Dual 2x4 array coated with synthetic nano-molecularly imprinted polymer (NanoMIP) receptor cavities tailored to 8 illicit drug classes.',
     innovation: 'Synthetic Molecularly Imprinted Polymer (NanoMIP) 8-channel array delivering antibody-like sub-ng/mL sensitivity with 24-month room-temp shelf life.',
     inputData: {
-      type: '40 µL Liquid Drug Sample',
+      type: '40 µL Air-Pumped Solvent Plug carrying Dissolved Drug Biomarkers',
       state: 'Electrolyte + Dissolved Bio-Analytes',
-      params: '8 Micro-Sensing Zones (THC, Opioids, Stimulants, etc.)'
+      params: '8 Micro-Sensing Zones (THC, Cocaine, Opioids, Meth, Amphetamines, Benzodiazepines)'
     },
     processData: {
-      mechanism: 'Selective NanoMIP Cavity Binding & Electron Transfer Modulation',
-      details: 'Target drug molecules fit into imprinted polymer cavities on gold working electrodes, altering redox mediator electron transfer rate.'
+      mechanism: 'Selective NanoMIP Cavity Binding & DPV Redox Electron Transfer Modulation',
+      details: 'Target drug molecules fit into imprinted polymer cavities on gold working electrodes, altering redox mediator electron transfer rate measured via Differential Pulse Voltammetry (DPV).'
     },
     outputData: {
-      type: '8 Analog Chronoamperometric Current Signals',
-      form: 'Nano-Ampere Current Curves (10 pA to 10 µA)',
-      target: 'Electrochemical AFE PCB'
+      type: '8 Quantitative Electrochemical Drug Signals',
+      form: 'Nano-Ampere Current Peaks (10 pA to 10 µA) with >98% Confidence',
+      target: 'Potentiostat AFE & Cortex-M7 Edge ML Classifier'
     },
     explosionAxis: { x: 2.3, y: 0.4, z: 0.0 },
     meshId: 'nanomip_sensor'
