@@ -766,7 +766,7 @@ html, body {
 
 .hotspot-pin {
   position: absolute;
-  transform: translate(-50%, -100%);
+  transform: translate(-50%, 0);
   pointer-events: auto;
   cursor: pointer;
   display: flex;
@@ -779,12 +779,12 @@ html, body {
 }
 
 .hotspot-pin:hover {
-  transform: translate(-50%, -105%) scale(1.1);
+  transform: translate(-50%, 0) scale(1.08);
   z-index: 35;
 }
 
 .hotspot-pin.active {
-  transform: translate(-50%, -100%) scale(1.0);
+  transform: translate(-50%, 0) scale(1.0);
   z-index: 50;
 }
 
@@ -817,10 +817,11 @@ html, body {
   line-height: 1;
 }
 
-/* Hover-Only Micro Name Tooltip */
+/* Hover-Only Micro Name Tooltip (Displays Below Node) */
 .hotspot-hover-tooltip {
   position: absolute;
-  bottom: calc(100% + 6px);
+  top: calc(100% + 6px);
+  bottom: auto;
   left: 50%;
   transform: translateX(-50%);
   background: rgba(6, 14, 28, 0.94);
@@ -841,14 +842,15 @@ html, body {
 
 .hotspot-pin:hover:not(.active) .hotspot-hover-tooltip {
   opacity: 1;
-  transform: translateX(-50%) translateY(-2px);
+  transform: translateX(-50%) translateY(2px);
 }
 
-/* Clicked / Active Expanded Rich Callout Card with Detailed Uses & Working */
+/* Clicked / Active Expanded Rich Callout Card (Positions Below Pin) */
 .hotspot-card-expanded {
   display: none;
   position: absolute;
-  bottom: calc(100% + 12px);
+  top: calc(100% + 10px);
+  bottom: auto;
   left: 50%;
   transform: translateX(-50%);
   background: rgba(4, 12, 24, 0.97);
@@ -858,15 +860,26 @@ html, body {
   padding: 10px 14px;
   box-shadow: 0 20px 48px rgba(0, 0, 0, 0.95), 0 0 24px rgba(0, 210, 255, 0.45);
   width: 320px;
-  max-width: 90vw;
+  max-width: 85vw;
+  max-height: 52vh;
+  overflow-y: auto;
   text-align: left;
-  animation: cardPopIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: cardPopInBelow 0.22s cubic-bezier(0.16, 1, 0.3, 1);
   z-index: 60;
 }
 
-@keyframes cardPopIn {
-  from { opacity: 0; transform: translateX(-50%) translateY(8px) scale(0.94); }
+@keyframes cardPopInBelow {
+  from { opacity: 0; transform: translateX(-50%) translateY(-8px) scale(0.94); }
   to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+}
+
+.hotspot-card-expanded::-webkit-scrollbar {
+  width: 4px;
+}
+
+.hotspot-card-expanded::-webkit-scrollbar-thumb {
+  background: rgba(0, 210, 255, 0.4);
+  border-radius: 2px;
 }
 
 .hotspot-pin.active .hotspot-card-expanded {
