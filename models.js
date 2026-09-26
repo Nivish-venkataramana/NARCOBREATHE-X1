@@ -7,6 +7,8 @@
 window.BOM_DATA = [
   {
     id: 'part_01',
+    stageNumber: 1,
+    stageTitle: '1. Blows Air (Mouthpiece)',
     name: 'Disposable Mouthpiece (with one-way valve)',
     subsystem: 'Pneumatic Intake',
     material: 'Medical-grade Polypropylene (USP Class VI)',
@@ -34,6 +36,8 @@ window.BOM_DATA = [
   },
   {
     id: 'part_02',
+    stageNumber: 1,
+    stageTitle: '1. One-Way Backflow Check Valve',
     name: 'One-Way Valve',
     subsystem: 'Pneumatic Intake',
     material: 'Liquid Silicone Rubber (LSR Shore 40A)',
@@ -61,6 +65,8 @@ window.BOM_DATA = [
   },
   {
     id: 'part_03',
+    stageNumber: 2,
+    stageTitle: '2. Saliva and Aerosol Separator',
     name: '90° Gravitational Separator with 1.0–5.0 µm PTFE/PVDF Membrane & SAP Trap',
     subsystem: 'Sample Conditioning & Saliva Extraction',
     material: 'Optically Clear Polycarbonate Housing + 1.0–5.0 µm Hydrophobic PTFE/PVDF Membrane + SAP Gel Lining + LSR Check Valve',
