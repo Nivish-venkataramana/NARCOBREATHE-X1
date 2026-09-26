@@ -9,25 +9,38 @@
 
 The **NARCOBREATHE X1** is a portable, research-grade breath-aerosol analyzer engineered to capture, enrich, elute, and electrochemically detect aerosolized drug biomarkers directly from human alveolar exhalations.
 
-### Key Hardware & Architecture Highlights:
-- **Form Factor:** $220 \times 105 \times 65\text{ mm}$ ($685\text{ g}$)
-- **Chassis Skeleton:** CNC Machined Aerospace Aluminum 6061-T6
-- **Outer Shell:** IP54 Gasketed High-Impact PC-ABS with Ribbed TPE Grips
-- **Sample Conditioning:** 90° Gravitational Saliva Separator + $1.0\text{--}5.0\ \mu\text{m}$ Hydrophobic PTFE/PVDF Membrane + Anti-Backflow Nozzle + Superabsorbent Polymer (SAP) Instant Solidification Lining
-- **Quality Gating:** MEMS Mass Flow Anemometer ($15\text{--}25\text{ L/min}$) + Fast NDIR $\text{CO}_2$ ($>4.5\%$)
-- **Impaction Engine:** AeroCapture Micro-Inertial Impactor ($280\ \mu\text{m}$ EDM Nozzle, $d_{50} = 0.8\ \mu\text{m}$)
-- **Microfluidic Elution:** $120\ \mu\text{L}$ Puncture Blister + $5\text{--}50\ \mu\text{L}$ Serpentine Micromixer & Degassing Trap
-- **Sensor Array:** NanoMIP-8 Multi-Target Electrochemical Array ($2\times 4$ Gold / Carbon / Ag/AgCl topology)
-- **Confirmation Archive:** $50\%$ Split-Stream Tamper-Evident Specimen Vial for Lab LC-MS/MS Testing
-- **Security:** Microchip ATECC608B Hardware Secure Element (ECDSA P-256 Signed Audit Log)
+### Unified 5-Stage Hardware & Analytical Architecture:
+1. **Sample Intake & Backflow Prevention:**
+   - Single-use ergonomic mouthpiece with integrated one-way elastomeric check flap preventing sample backflow and subject rebreathing.
+2. **Saliva & Aerosol Separator:**
+   - 90° upward gravitational junction separating dense saliva droplets (trace amounts $\sim 0.0001\%$, 5 ng in 5s) from lightweight drug aerosols.
+   - $1.0\text{--}5.0\ \mu\text{m}$ Hydrophobic PTFE (Teflon) / PVDF microporous membrane barrier allowing aerosols and air through while repelling aqueous saliva.
+   - Conical collection funnel with narrow restriction throat (fallback safe plan preventing saliva backflow).
+   - Terminal reservoir lined with **Superabsorbent Polymer (SAP)** where liquid saliva solidifies instantly into a non-sloshing gel matrix.
+3. **Breath Authentication (Logic Gate) & Anti-Condensation Heating:**
+   - Evaluates breath validity: Pressure drop & volume continuity (demands re-blow if insufficient).
+   - Validates human deep-lung air: $4.0\text{--}5.0\%\ \text{CO}_2$ (NDIR sensor), physiological temperature ($34\text{--}37^\circ\text{C}$), and relative humidity ($>95\%\ \text{RH}$).
+   - Closed-loop PTC thermal controller continuously maintains device temperature equal to breath temperature ($38^\circ\text{C}$), preventing moisture condensation and filter clogging.
+4. **AeroCapture Impaction Engine:**
+   - Qualified exhalation enters through motorized/pneumatic **Inlet Valve** at $1\text{--}5\text{ m/s}$.
+   - **Multi-Nozzle Acceleration Array:** Parallel bank of micro-nozzles accelerates airflow to $20\text{--}30\text{ m/s}$ while multiple nozzles distribute flow to eliminate backpressure, making blowing effortless.
+   - **Porous Trapping Membrane:** High-velocity drug aerosols ($0.1\text{--}2.5\ \mu\text{m}$) cannot follow curved streamlines due to inertia and impact/trap directly in the micro-fibrous depth structure ($>99.9\%$ yield).
+   - Clean carrier air exhausts through **Outlet Valve**.
+5. **Micro-Elution & Pneumatic Transport:**
+   - Post-blow: Inlet and Outlet valves seal; Sensor Tube valve opens.
+   - **Piezo Solvent Pump** dispenses $40\ \mu\text{L}$ buffer onto the porous membrane (absorbed like a sponge without leaking; drug molecules diffuse rapidly into fluid).
+   - **Piezo Air Pump** injects an air column behind the solvent plug to drive the aerosol-laden solution down the **Sensor Tube** directly across the sensor array.
+6. **Final Detection:**
+   - **NanoMIP-8 Multi-Target Electrochemical Array** (Molecularly Imprinted Polymers on graphene-FET micro-electrodes) quantifying 8 drug classes in real time.
+   - **Security:** Microchip ATECC608B Hardware Secure Element (ECDSA P-256 Signed Audit Log).
 
 ---
 
 ## Project Structure
 
 ```
-├── index.html        # Main 3D WebGL Interactive Workstation & Forensic Poster Dashboard
-├── app.js            # Three.js CAD Engine, Animation Controller, & UI Simulator
+├── index.html        # Main 3D WebGL Interactive Workstation & Forensic Dashboard
+├── app.js            # Three.js CAD Engine, Animation Controller, & Blow Simulator
 ├── models.js         # 30-Part Parametric CAD BOM & Realistic PBR Materials
 ├── style.css         # Engineering CAD Workstation & Poster UI Styling
 ├── .gitignore        # Git ignore file

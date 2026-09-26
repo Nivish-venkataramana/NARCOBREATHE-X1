@@ -277,111 +277,110 @@ window.BOM_DATA = [
   },
   {
     id: 'part_11',
-    name: 'AeroCapture Impactor',
-    subsystem: 'Analytical Cartridge',
-    material: 'Optically Clear Polycarbonate / Precision Nickel Nozzle',
-    dims: '36.0 × 26.0 × 18.0 mm',
-    tolerance: 'Nozzle slot 280 µm, d50 = 0.8 µm',
-    principle: 'Inertial aerodynamic impaction separating sub-micron respiratory drug aerosols.',
-    desc: 'Accelerates breath aerosol through micro-nozzles; particles >0.8 µm impact onto collector.',
-    innovation: 'Precision nickel micro-slot inertial impactor with razor-sharp d50=0.8 µm cut-off collecting deep alveolar drug particulates.',
+    name: 'AeroCapture Engine (Multi-Nozzle Acceleration Array & Inlet/Outlet Valves)',
+    subsystem: 'Analytical Cartridge & Aerodynamic Impaction',
+    material: 'Optically Clear Polycarbonate Housing + Nickel Multi-Nozzle Array + Silicon Flap Valves',
+    dims: '36.0 × 26.0 × 18.0 mm (Nozzle Bank: 8 Parallel Orifices)',
+    tolerance: 'Inlet Velocity 1–5 m/s • Accelerated Jet 20–30 m/s • Low Backpressure ΔP < 0.3 kPa',
+    principle: 'Parallel micro-nozzle array accelerates breath stream from 1–5 m/s up to 20–30 m/s without excessive backpressure, causing high-velocity aerosol particles to collide into the porous trapping membrane.',
+    desc: 'Qualified air from the Logic Gate enters through the Inlet Valve at 1–5 m/s. An array of multiple narrow micro-nozzles accelerates the flow to 20–30 m/s. Multiple parallel nozzles divide the flow to eliminate high backpressure so donor blowing remains effortless. High-velocity drug aerosols cannot follow the sharp streamline bends and collide directly into the porous membrane, while clean air exhausts via the Outlet Valve.',
+    innovation: 'Multi-nozzle acceleration array accelerating breath from 1–5 m/s to 20–30 m/s with distributed low backpressure (<0.3 kPa) and synchronized Inlet/Outlet isolation valves for post-blow micro-elution.',
     inputData: {
-      type: 'Alveolar Aerosol Stream (0.5–2.5 µm)',
-      state: 'High-Velocity Jet Entry',
-      params: 'Nozzle Slot: 280 µm • d50 Cut-Off: 0.8 µm'
+      type: 'Authenticated Alveolar Exhalation Stream (Aerosols 0.1–2.5 µm)',
+      state: 'Low-Velocity Laminar Inflow (1–5 m/s)',
+      params: 'Entry Flow: 15–25 L/min • Entry Velocity: 1–5 m/s'
     },
     processData: {
-      mechanism: 'Inertial Aerodynamic Impaction Enrichment',
-      details: 'Nozzle accelerates air jet towards collection plate. Airflow turns 90° to exhaust; particles >0.8 µm possess high inertia and impact onto the plate.'
+      mechanism: 'Multi-Nozzle Aerodynamic Jet Acceleration (20–30 m/s) & Inertial Impaction',
+      details: 'Qualified Air enters Inlet Valve → Bank of micro-nozzles accelerates air jet to 20–30 m/s → High-velocity drug particles fail to follow curved streamlines due to momentum and impact the porous membrane → Clean air exits Outlet Valve.'
     },
     outputData: {
-      type: 'Enriched Impacted Drug Residue',
-      form: 'Dry Surface-Bound Particulates (94% Efficiency)',
-      target: 'Collector Substrate Plate'
+      type: 'Trapped High-Yield Aerosol Bed + Clean Filtered Exhaust Air',
+      form: 'Surface & Depth-Bound Drug Biomarker Residue (99.9% Trapping Yield)',
+      target: 'Porous Trapping Membrane'
     },
     explosionAxis: { x: 0.8, y: 0.4, z: 0.0 },
     meshId: 'aerocapture_impactor'
   },
   {
     id: 'part_12',
-    name: '3D AeroSorb Electret Nanofiber Absorption Matrix',
+    name: 'Porous Trapping Membrane (Micro-Fibrous Sponge Depth Matrix)',
     subsystem: 'Analytical Cartridge & Electret Absorption',
-    material: 'Electrostatic Charged PTFE/Silica Nanofibers (-30 kV/m) + Sintered Titanium Micropores',
+    material: 'Hydrophilic Porous Micro-Fiber Matrix (0.8–3.0 µm pore network)',
     dims: '18.0 × 12.0 × 1.8 mm',
-    tolerance: 'Collection efficiency > 99.9% • Pore Size 0.2–2.0 µm',
-    principle: 'Dual-action aerodynamic impaction + 3D electrostatic Coulombic attraction trapping 99.9% of breath drug aerosols.',
-    desc: 'Hyper-absorbent 3D depth filtration matrix with permanent -30 kV/m surface electret charge capturing deep alveolar drug droplets with zero blow-by loss.',
-    innovation: '3D Electret Nanofiber Matrix (-30 kV/m potential) with capillary micro-grooves achieving 99.9% breath aerosol capture yield and <1.2s rapid elution wicking.',
+    tolerance: 'Pore size: 0.8–3.0 µm • Retention > 99.9% • Sponge Wicking Time < 1.0 s',
+    principle: 'Porous micro-fibrous matrix captures accelerated drug aerosols via inertial impaction, interception, and diffusion, and absorbs elution solvent like a sponge without leaking.',
+    desc: 'Positioned directly below the multi-nozzle array. During exhalation, high-velocity drug aerosol particles collide with the fibers and become trapped. During micro-elution, elution solvent released by the solvent pump is absorbed like a sponge (without leaking through), allowing captured drug particles to diffuse into the liquid fluid.',
+    innovation: 'Dual-functional porous sponge depth membrane providing high-efficiency inertial aerosol capture during blowing and sponge-like solvent retention for rapid liquid diffusion during elution.',
     inputData: {
-      type: 'Acoustically Focused Breath Aerosol Cloud (0.1–2.5 µm)',
-      state: 'High-Density Respiratory Droplet Stream',
-      params: 'Nanofiber Surface Area: 1400 cm²/g • Electret Charge: -30 kV/m'
+      type: '20–30 m/s Accelerated Aerosol Jets (0.1–2.5 µm)',
+      state: 'High-Momentum Micro-Particulates',
+      params: 'Pore Matrix: 0.8–3.0 µm • Capture Yield: > 99.9%'
     },
     processData: {
-      mechanism: '3D Electrostatic Coulombic Attraction & Deep Nanopore Entrapment',
-      details: 'High-velocity aerosols enter porous nanofiber depth matrix. Electrostatic charge pulls sub-micron particulates onto fiber walls with 99.9% yield without backpressure.'
+      mechanism: 'Inertial Impaction, Interception, Diffusion Capture & Sponge Capillary Absorption',
+      details: '1) Aerosol Capture: 20–30 m/s particles collide into porous fiber structure. 2) Liquid Extraction: Solvent pump releases extraction buffer; membrane absorbs fluid like a sponge and drug particles diffuse throughout the volume.'
     },
     outputData: {
-      type: 'Hyper-Enriched Trapped Drug Biomarker Layer (99.9% Yield)',
-      form: 'Solid-State Surface-Bound Nanoparticulate Bed',
-      target: 'Micro-Elution Dissolution Chamber'
+      type: 'Sponge-Bound Concentrated Drug Solution Plug',
+      form: 'Solvent-Dissolved Analyte Bed ready for Air Pump Flush',
+      target: 'Sensor Tube Delivery Line'
     },
     explosionAxis: { x: 1.1, y: 0.4, z: 0.0 },
     meshId: 'collector_plate'
   },
   {
     id: 'part_15',
-    name: 'Reagent Micro-Blister',
-    subsystem: 'Analytical Cartridge',
-    material: 'Heat-sealed Aluminum/Polymer Foil Laminate',
-    dims: '20.0 × 14.0 × 4.5 mm',
-    tolerance: 'Reagent volume 120 µL ± 2 µL',
-    principle: 'Puncture-on-demand sealed micro-capsule storing analytical PBS elution buffer.',
-    desc: 'Crushed mechanically by device internal cam actuator upon exhalation completion.',
-    innovation: 'Hermetic zero-leak foil blister keeping electrochemical PBS buffer stable for 24+ months with zero cold-chain refrigeration.',
+    name: 'Solvent & Air Micro-Pumps Module',
+    subsystem: 'Micro-Fluidics & Extraction Actuation',
+    material: 'Dual Piezoelectric Micro-Diaphragm Pumps (PEEK / Brass)',
+    dims: '22.0 × 16.0 × 6.5 mm',
+    tolerance: 'Solvent delivery: 40 µL ± 1.5 µL • Air flush pressure: 15 kPa',
+    principle: 'Dedicated Piezo Solvent Pump releases precise elution fluid onto porous membrane sponge; Piezo Air Pump pushes the dissolved sample plug down sensor tube.',
+    desc: 'Once blowing ceases, inlet and outlet valves seal the chamber. The Solvent Pump dispenses 40 µL of extraction solvent into the porous membrane (absorbing like a sponge). The Air Pump then activates, pumping air behind the liquid plug to drive the aerosol-laden solvent down the Sensor Tube into the NanoMIP-8 sensor array.',
+    innovation: 'Dual-stage Piezoelectric Solvent + Air Pump architecture automating sponge-absorption elution and pneumatic column driving with zero cross-contamination.',
     inputData: {
-      type: 'Mechanical Cam Plunger Actuation',
-      state: 'Stored Sealed PBS Buffer (120 µL)',
-      params: 'Buffer: PBS + Ferrocyanide Mediator (pH 7.4)'
+      type: 'Post-Blow Valve Sealing Signal & MCU Trigger',
+      state: 'Microfluidic Buffer + Pneumatic Air Pressure',
+      params: 'Solvent Vol: 40 µL • Flush Duration: 1.8 s'
     },
     processData: {
-      mechanism: 'Puncture & Fluidic Release',
-      details: 'Needle punctures foil seal; cam compresses dome to force 120 µL reagent buffer into elution chamber.'
+      mechanism: 'Piezo Solvent Injection → Sponge Diffusion → Piezo Air Column Pneumatic Drive',
+      details: '1. Inlet/Outlet valves close, Sensor Tube valve opens. 2. Solvent pump injects 40 µL buffer onto porous membrane. 3. Air pump injects pneumatic air column to drive the liquid plug down the sensor tube.'
     },
     outputData: {
-      type: 'Pressurized Liquid Extraction Buffer (120 µL)',
-      form: 'Aqueous Elution Reagent Stream',
-      target: 'Elution Chamber Washing Zone'
+      type: 'Pressurized Aerosol-Laden Solvent Plug',
+      form: 'Bubble-Free 40 µL Analyte Column',
+      target: 'Sensor Tube & NanoMIP-8 Array'
     },
     explosionAxis: { x: 1.4, y: 0.4, z: 0.0 },
     meshId: 'micro_blister'
   },
   {
     id: 'part_13',
-    name: 'Micro-Elution Module',
+    name: 'Micro-Elution & Sensor Tube Delivery Channel',
     subsystem: 'Analytical Cartridge',
-    material: 'Cyclic Olefin Copolymer (COC Topas)',
-    dims: '34.0 × 24.0 × 14.0 mm',
-    tolerance: 'Internal volume 5–50 µL',
-    principle: 'Low-adsorption micro-chamber where buffer dissolves captured aerosol residues.',
-    desc: 'Converts solid impacted aerosol into liquid analytical sample within 5 seconds.',
-    innovation: 'Rapid <3s micro-dissolution chamber recovering >92% of surface-bound drug molecules into a minimal 40 µL eluate volume.',
+    material: 'Cyclic Olefin Copolymer (COC Topas) & Fluoropolymer Sensor Tube',
+    dims: '34.0 × 24.0 × 14.0 mm (Sensor Tube ID: Ø 0.8 mm)',
+    tolerance: 'Dead volume < 3.0 µL • Delivery time < 1.5 s',
+    principle: 'Hermetically isolated elution chamber with integrated Sensor Tube valve directing air-pumped eluate directly onto NanoMIP-8 electrode active zones.',
+    desc: 'Houses the porous trapping membrane during solvent absorption and interfaces with the Sensor Tube delivery line to transport the dissolved drug sample to the sensor with zero dilution.',
+    innovation: 'Ultra-low dead volume (<3 µL) Sensor Tube with synchronized micro-valve ensuring zero loss during pneumatic solvent transport.',
     inputData: {
-      type: 'Reagent Buffer + Impacted Solid Drug Deposit',
-      state: 'Liquid-Solid Interface',
-      params: 'Chamber Volume: 5–50 µL • Time: < 3 s'
+      type: 'Air-Pumped Solvent Column carrying Dissolved Aerosols',
+      state: 'Liquid-Phase Drug Solution',
+      params: 'Transport Velocity: 25 mm/s • Vol: 40 µL'
     },
     processData: {
-      mechanism: 'Rapid Micro-Dissolution & Biomarker Solubilization',
-      details: 'Buffer washes across the collector surface, rapidly dissolving solid aerosol drug particles into solution.'
+      mechanism: 'Pneumatically Driven Micro-Channel Plug Transport',
+      details: 'Air pump pressure pushes the 40 µL solvent plug through the Sensor Tube directly across the 8-electrode sensing surfaces.'
     },
     outputData: {
-      type: 'Concentrated Liquid Analyte Solution',
-      form: 'Dissolved Drug Eluate',
-      target: 'Microfluidic Manifold & Bubble Trap'
+      type: 'Delivered Analyte Solution on Sensor',
+      form: 'Homogeneous Micro-Droplet Covering Electrodes',
+      target: 'NanoMIP-8 Multi-Target Electrochemical Array'
     },
     explosionAxis: { x: 1.7, y: 0.4, z: 0.0 },
-    meshId: 'elution_chamber'
   },
   {
     id: 'part_14',

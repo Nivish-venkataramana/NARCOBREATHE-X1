@@ -559,60 +559,47 @@
         <button id="btn-close-matrix" class="matrix-close-btn">&times;</button>
       </div>
 
-      <div class="matrix-modal-body">
-        <div class="matrix-pipeline-grid">
-          <div class="matrix-card">
+      <div class="matrix-modal-body">          <div class="matrix-card">
             <div class="m-stage-num">01</div>
-            <div class="m-card-title">Intake Mouthpiece & Anti-Backflow Valve</div>
-            <div class="m-box m-in"><strong>INPUT:</strong> Raw blown human exhalation from donor</div>
-            <div class="m-box m-proc"><strong>PROCESS:</strong> Ergonomic low-dead-space port with one-way elastomeric check flap preventing sample backflow and subject rebreathing</div>
-            <div class="m-box m-out"><strong>OUTPUT:</strong> Unidirectional breath stream delivered directly into 90° separator junction</div>
+            <div class="m-card-title">1. Blows Air (Mouthpiece &amp; Check Valve)</div>
+            <div class="m-box m-in"><strong>INPUT:</strong> Raw blown human exhalation from suspect / donor</div>
+            <div class="m-box m-proc"><strong>PROCESS:</strong> Low-dead-volume mouth port with one-way flapper check valve preventing sample backflow and subject rebreathing</div>
+            <div class="m-box m-out"><strong>OUTPUT:</strong> Forward exhalation stream directed into 90° separation junction</div>
           </div>
           <div class="matrix-card">
             <div class="m-stage-num">02</div>
-            <div class="m-card-title">90° Gravitational &amp; 1.0–5.0 µm PTFE/PVDF Membrane Separator</div>
-            <div class="m-box m-in"><strong>INPUT:</strong> Blown breath stream (sub-micron aerosols + dense saliva droplets &gt;10 µm)</div>
-            <div class="m-box m-proc"><strong>PROCESS:</strong> 90° upward turn + 1.0–5.0 µm Hydrophobic PTFE (Teflon)/PVDF Membrane allows drug aerosols up while repelling liquid saliva; saliva passes conical funnel &amp; narrow anti-reflux throat, solidifying instantly in Superabsorbent Polymer (SAP) lining</div>
-            <div class="m-box m-out"><strong>OUTPUT:</strong> Upward filtered sub-micron aerosol stream to sensors + permanently solidified saliva gel locked in trap</div>
+            <div class="m-card-title">2. Saliva &amp; Aerosol Separator (90° + SAP)</div>
+            <div class="m-box m-in"><strong>INPUT:</strong> Two-phase exhalation mist (trace saliva ~0.0001% / 5 ng + drug aerosols)</div>
+            <div class="m-box m-proc"><strong>PROCESS:</strong> 90° upward turn + 1.0–5.0 µm PTFE/PVDF hydrophobic membrane passes drug aerosols up; heavy saliva continues into conical funnel &amp; narrow anti-reflux opening, solidifying instantly in SAP lining</div>
+            <div class="m-box m-out"><strong>OUTPUT:</strong> Upward saliva-free sub-micron aerosol stream to Logic Gate + solidified saliva gel locked in trap</div>
           </div>
           <div class="matrix-card">
             <div class="m-stage-num">03</div>
-            <div class="m-card-title">Quality Gating Sensor Manifold</div>
-            <div class="m-box m-in"><strong>INPUT:</strong> Continuous exhalation flow across 5 sensor modules</div>
-            <div class="m-box m-proc"><strong>PROCESS:</strong> MEMS caloric flow (15-25 L/m), NDIR 4.26 µm CO2
-              (&gt;4.5%), SHT45 RH/T monitoring</div>
-            <div class="m-box m-out"><strong>OUTPUT:</strong> Validated Alveolar Gating Signal Vector (arms
-              micro-elution cam)</div>
+            <div class="m-card-title">3. Breath Authentication (Logic Gate)</div>
+            <div class="m-box m-in"><strong>INPUT:</strong> Upward aerosol stream + real-time sensor telemetry</div>
+            <div class="m-box m-proc"><strong>PROCESS:</strong> Evaluates pressure/volume sufficiency (re-blow if low), confirms human deep-lung air (4–5% CO2, temp &amp; humidity), and heats device to breath temperature to prevent water condensation and filter clogging</div>
+            <div class="m-box m-out"><strong>OUTPUT:</strong> Authenticated qualified exhalation gated forward into AeroCapture chamber</div>
           </div>
           <div class="matrix-card">
             <div class="m-stage-num">04</div>
-            <div class="m-card-title">AeroCapture Inertial Impactor</div>
-            <div class="m-box m-in"><strong>INPUT:</strong> High-velocity breath stream entering 280 µm micro-nozzle
-            </div>
-            <div class="m-box m-proc"><strong>PROCESS:</strong> Inertial particle impaction at d50 = 0.8 µm cut-off;
-              carrier gas turns and exhausts</div>
-            <div class="m-box m-out"><strong>OUTPUT:</strong> Concentrated dry drug aerosol deposit on nanostructured
-              collector plate</div>
+            <div class="m-card-title">4. AeroCapture Engine (Multi-Nozzle Array)</div>
+            <div class="m-box m-in"><strong>INPUT:</strong> Qualified air entering Inlet Valve at low velocity (1–5 m/s)</div>
+            <div class="m-box m-proc"><strong>PROCESS:</strong> Parallel micro-nozzle array accelerates air to 20–30 m/s with low backpressure; high-velocity aerosols fail to turn with air streamlines and impact/trap in porous membrane; clean air exhausts via Outlet Valve</div>
+            <div class="m-box m-out"><strong>OUTPUT:</strong> 99.9% trapped aerosol bed on porous membrane + clean exhaust air</div>
           </div>
           <div class="matrix-card">
             <div class="m-stage-num">05</div>
-            <div class="m-card-title">Reagent Blister & Puncture Cam</div>
-            <div class="m-box m-in"><strong>INPUT:</strong> Motorized cam plunger trigger upon 6.0s exhalation
-              completion</div>
-            <div class="m-box m-proc"><strong>PROCESS:</strong> Pierces foil seal and compresses 120 µL PBS-ferrocyanide
-              buffer into elution cell</div>
-            <div class="m-box m-out"><strong>OUTPUT:</strong> Pressurized liquid extraction reagent stream (120 µL)
-            </div>
+            <div class="m-card-title">5. Micro-Elution (Liquid Extraction)</div>
+            <div class="m-box m-in"><strong>INPUT:</strong> Trapped aerosols on porous membrane + 40 µL extraction solvent</div>
+            <div class="m-box m-proc"><strong>PROCESS:</strong> Inlet/Outlet valves close, Sensor Tube valve opens; Solvent Pump releases solvent absorbed like a sponge; drug aerosols diffuse into fluid; Air Pump pumps air behind solvent to drive plug down Sensor Tube</div>
+            <div class="m-box m-out"><strong>OUTPUT:</strong> Aerosol-laden solvent plug delivered directly to NanoMIP-8 sensor array</div>
           </div>
           <div class="matrix-card">
             <div class="m-stage-num">06</div>
-            <div class="m-card-title">Micro-Elution & Bubble-Trap</div>
-            <div class="m-box m-in"><strong>INPUT:</strong> PBS buffer + impacted dry drug residue on collector plate
-            </div>
-            <div class="m-box m-proc"><strong>PROCESS:</strong> Rapid micro-dissolution (&lt;3s), chaotic serpentine
-              mixing, and PTFE gas degassing</div>
-            <div class="m-box m-out"><strong>OUTPUT:</strong> Degassed, bubble-free 40 µL liquid sample delivered to
-              sensor array</div>
+            <div class="m-card-title">6. Final Detection (NanoMIP-8 Array)</div>
+            <div class="m-box m-in"><strong>INPUT:</strong> 40 µL air-pumped solvent plug over 8-electrode sensor array</div>
+            <div class="m-box m-proc"><strong>PROCESS:</strong> Molecularly imprinted polymer cavities selectively bind target drug classes, modulating differential pulse voltammetry (DPV) redox currents</div>
+            <div class="m-box m-out"><strong>OUTPUT:</strong> Real-time quantitative 8-panel drug screening classification readout</div>
           </div>
           <div class="matrix-card">
             <div class="m-stage-num">07</div>

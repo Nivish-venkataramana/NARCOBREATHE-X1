@@ -365,41 +365,121 @@ document.addEventListener('DOMContentLoaded', () => {
         break;
       }
 
-      // 11. AeroCapture Impactor
+      // 11. AeroCapture Engine (Multi-Nozzle Acceleration Array & Inlet/Outlet Valves)
       case 'part_11': {
-        const impactorBody = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.6, 1.8), materials.clearCartridge);
+        // Main Transparent AeroCapture Chamber Body
+        const impactorBody = new THREE.Mesh(new THREE.BoxGeometry(3.6, 2.8, 2.0), materials.clearCartridge);
         impactorBody.position.set(0.8, 0.4, 0);
         g.add(impactorBody);
 
-        const microNozzle = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.1, 16), materials.aluminumCNC);
-        microNozzle.rotation.x = Math.PI;
-        microNozzle.position.set(0.8, 1.0, 0);
-        g.add(microNozzle);
+        // Qualified Air Inlet Port & Inlet Isolation Valve
+        const inletPort = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.6, 16), materials.darkAnodized);
+        inletPort.position.set(0.2, 1.8, 0);
+        g.add(inletPort);
+
+        const inletValveFlap = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.06, 0.35), materials.glowAmber);
+        inletValveFlap.position.set(0.2, 1.55, 0);
+        g.add(inletValveFlap);
+
+        // Multi-Nozzle Acceleration Manifold Rail (Distributes flow to eliminate high backpressure)
+        const nozzleRail = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.2, 0.8), materials.aluminumCNC);
+        nozzleRail.position.set(0.8, 1.3, 0);
+        g.add(nozzleRail);
+
+        // Bank of 6 Parallel Micro-Nozzles (Accelerating stream from 1–5 m/s to 20–30 m/s)
+        for (let i = 0; i < 6; i++) {
+          const nx = -0.2 + i * 0.4;
+          const microNozzle = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.45, 12), materials.laserGold);
+          microNozzle.rotation.x = Math.PI;
+          microNozzle.position.set(nx, 1.0, 0);
+          g.add(microNozzle);
+
+          // High-velocity micro-jet line
+          const jetBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.45, 8), materials.glowCyan);
+          jetBeam.position.set(nx, 0.65, 0);
+          g.add(jetBeam);
+        }
+
+        // Clean Air Outlet Port & Outlet Exhaust Valve
+        const outletPort = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.6, 16), materials.darkAnodized);
+        outletPort.rotation.z = Math.PI / 2;
+        outletPort.position.set(2.4, -0.6, 0);
+        g.add(outletPort);
+
+        const outletValveFlap = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.32, 0.32), materials.glowAmber);
+        outletValveFlap.position.set(2.15, -0.6, 0);
+        g.add(outletValveFlap);
+
+        // Solvent Pump Module (Mounted on left chamber wall)
+        const solventPump = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.65, 0.5), materials.darkAnodized);
+        solventPump.position.set(-0.9, 0.9, 0.4);
+        g.add(solventPump);
+
+        const solventLabel = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.3, 12), materials.glowTeal);
+        solventLabel.position.set(-0.9, 0.9, 0.7);
+        g.add(solventLabel);
+
+        // Air Pump Module (Mounted on left chamber wall below solvent pump)
+        const airPump = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.65, 0.5), materials.darkAnodized);
+        airPump.position.set(-0.9, -0.1, 0.4);
+        g.add(airPump);
+
+        const airLabel = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.3, 12), materials.glowCyan);
+        airLabel.position.set(-0.9, -0.1, 0.7);
+        g.add(airLabel);
         break;
       }
 
-      // 12. Aerosol Collector Plate
+      // 12. Porous Trapping Membrane (Micro-Fibrous Sponge Depth Matrix)
       case 'part_12': {
-        const collector = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.2, 0.16), materials.copperSpreader);
-        collector.position.set(1.1, 0.4, 0);
-        g.add(collector);
+        // Porous Sponge-Like Capture Membrane (Absorbs solvent like a sponge without leaking)
+        const membraneSponge = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.32, 1.2), materials.glowTeal);
+        membraneSponge.position.set(0.8, 0.35, 0);
+        g.add(membraneSponge);
+
+        // Micro-fibrous substrate support grid
+        const supportGrid = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.08, 1.3), materials.titanium);
+        supportGrid.position.set(0.8, 0.15, 0);
+        g.add(supportGrid);
         break;
       }
 
-      // 13. Reagent Blister
+      // 13. Solvent & Air Micro-Pumps Module
       case 'part_15': {
-        const blister = new THREE.Mesh(new THREE.SphereGeometry(0.65, 20, 16), materials.reagentBlisterPurple);
-        blister.scale.set(1.3, 0.85, 0.6);
-        blister.position.set(1.4, 0.4, 0);
-        g.add(blister);
+        const pumpBody = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.8, 0.8), materials.aluminaCeramic);
+        pumpBody.position.set(-0.9, 0.4, 0.5);
+        g.add(pumpBody);
+
+        const p1 = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.15, 16), materials.brassInsert);
+        p1.rotation.x = Math.PI / 2;
+        p1.position.set(-0.9, 0.9, 0.95);
+        g.add(p1);
+
+        const p2 = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.15, 16), materials.brassInsert);
+        p2.rotation.x = Math.PI / 2;
+        p2.position.set(-0.9, -0.1, 0.95);
+        g.add(p2);
         break;
       }
 
-      // 14. Micro-Elution Module
+      // 14. Micro-Elution & Sensor Tube Delivery Channel
       case 'part_13': {
-        const elutionChamber = new THREE.Mesh(new THREE.BoxGeometry(3.0, 2.2, 1.4), materials.clearCartridge);
-        elutionChamber.position.set(1.7, 0.4, 0);
-        g.add(elutionChamber);
+        // Sensor Delivery Tube (Transports air-pumped solvent plug to NanoMIP-8 array)
+        const sensorTube = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.6, 16), materials.blueFluidicTubing);
+        sensorTube.rotation.z = Math.PI / 2;
+        sensorTube.position.set(1.6, -0.2, 0);
+        g.add(sensorTube);
+
+        // Sensor Tube Delivery Isolation Valve
+        const sensorTubeValve = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, 0.25), materials.glowAmber);
+        sensorTubeValve.position.set(1.0, -0.2, 0);
+        g.add(sensorTubeValve);
+
+        // Solvent plug traveling inside tube
+        const solventPlug = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.6, 12), materials.glowTeal);
+        solventPlug.rotation.z = Math.PI / 2;
+        solventPlug.position.set(1.8, -0.2, 0);
+        g.add(solventPlug);
         break;
       }
 
@@ -420,21 +500,21 @@ document.addEventListener('DOMContentLoaded', () => {
       // 16. NanoMIP-8 Sensor
       case 'part_16': {
         const sub = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.85, 0.14), materials.aluminumCNC);
-        sub.position.set(2.3, 0.4, 0);
+        sub.position.set(2.4, -0.2, 0);
         g.add(sub);
 
         const zoneColors = [0x00e699, 0xff4757, 0xffaa00, 0xff3838, 0xa855f7, 0x3b82f6, 0x06b6d4, 0xeab308];
         for (let r = 0; r < 2; r++) {
           for (let c = 0; c < 4; c++) {
-            const zx = 1.6 + c * 0.48;
-            const zy = 0.8 - r * 0.55;
+            const zx = 1.7 + c * 0.46;
+            const zy = 0.2 - r * 0.55;
 
-            const we = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.36, 0.03), materials.goldElectrode);
+            const we = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, 0.03), materials.goldElectrode);
             we.position.set(zx, zy, 0.1);
             g.add(we);
 
             const zMat = new THREE.MeshBasicMaterial({ color: zoneColors[r * 4 + c] });
-            const zDot = new THREE.Mesh(new THREE.CircleGeometry(0.12, 16), zMat);
+            const zDot = new THREE.Mesh(new THREE.CircleGeometry(0.11, 16), zMat);
             zDot.position.set(zx, zy, 0.12);
             g.add(zDot);
           }
@@ -975,10 +1055,10 @@ document.addEventListener('DOMContentLoaded', () => {
     {
       partId: 'part_01',
       num: '1',
-      title: 'Mouthpiece & Anti-Backflow Valve',
+      title: 'Mouthpiece & One-Way Anti-Backflow Valve',
       subsystem: 'Sample Intake',
       why: 'Guarantees sterile one-way exhalation intake and completely prevents breath backflow contamination into donor mouth.',
-      how: 'Elastomeric duckbill slit opens under forward exhalation pressure and snaps closed (<10ms) when breath ceases.',
+      how: 'Elastomeric flapper/slit opens under forward exhalation pressure and snaps closed (<10ms) when breath ceases.',
       camPos: { x: -3.8, y: 3.5, z: 12 },
       targetLook: { x: -3.8, y: 1.2, z: 0 },
       dwell: 5000
@@ -997,53 +1077,53 @@ document.addEventListener('DOMContentLoaded', () => {
     {
       partId: 'part_05',
       num: '3',
-      title: 'Dual MEMS Flow & NDIR CO2 Capnography',
-      subsystem: 'Breath Verification QC',
-      why: 'Verifies the breath sample is legitimate deep alveolar lung air containing target drug aerosols (preventing shallow mouth-air fraud).',
-      how: 'Micro-machined hot-wire anemometer meters flow rate (15–25 L/min) while NDIR optical sensor verifies CO2 plateau reaches ≥ 4.5%.',
+      title: 'Breath Authentication Logic Gate (Pressure, Vol, 4–5% CO2, Temp & Thermal Heating)',
+      subsystem: 'Breath Verification QC & Anti-Condensation',
+      why: 'Verifies human exhalation criteria (4–5% CO2, pressure/volume) and heats device to breath temperature to prevent moisture condensation from clogging filters.',
+      how: 'MEMS anemometer checks flow volume (re-blow if insufficient), NDIR confirms 4–5% CO2, and closed-loop PTC heater matches device temperature to breath temperature to eliminate water condensation.',
       camPos: { x: -0.6, y: 3.8, z: 10 },
       targetLook: { x: -1.2, y: 2.8, z: 0.2 },
-      dwell: 5000
+      dwell: 5400
     },
     {
-      partId: 'part_29',
+      partId: 'part_11',
       num: '4',
-      title: '4.8 MHz Acoustophoresis Bulk Acoustic Wave (BAW) Cell',
-      subsystem: 'Pre-Concentration',
-      why: 'Acoustically focuses dilute sub-micron aerosols into a dense high-concentration central stream prior to capture.',
-      how: 'Piezoelectric BAW transducer generates 4.8 MHz ultrasonic standing waves whose acoustic radiation force moves aerosols into central nodal line.',
-      camPos: { x: 0.6, y: 3.2, z: 9 },
-      targetLook: { x: 0.0, y: 1.2, z: 0 },
-      dwell: 5000
+      title: 'AeroCapture Engine (Inlet/Outlet Valves & Multi-Nozzle Acceleration Array)',
+      subsystem: 'AeroCapture Aerodynamic Impaction',
+      why: 'Accelerates air stream from 1–5 m/s to 20–30 m/s across multiple parallel micro-nozzles to eliminate high backpressure so donor blowing remains effortless.',
+      how: 'Qualified air enters Inlet Valve; parallel nozzle array accelerates jet to 20–30 m/s so high-velocity drug aerosols cannot follow curved air streamlines and impact the porous membrane below.',
+      camPos: { x: 0.8, y: 2.6, z: 10 },
+      targetLook: { x: 0.8, y: 0.4, z: 0 },
+      dwell: 5400
     },
     {
       partId: 'part_12',
       num: '5',
-      title: '3D AeroSorb Electret Nanofiber Matrix',
-      subsystem: 'Sample Collection',
-      why: 'Captures and retains nanogram-level drug analytes with 99.9% trapping yield across exhalation.',
-      how: 'Permanently charged dipolar electret nanofibers (-30 kV/m) electrostatically attract and lock sub-micron drug aerosol droplets in 3D tortuous matrix.',
+      title: 'Porous Trapping Membrane (Micro-Fibrous Sponge Depth Matrix)',
+      subsystem: 'Sample Collection & Sponge Absorption',
+      why: 'Captures accelerated drug aerosols via inertial impaction/diffusion (>99.9% yield) and absorbs elution solvent like a sponge without leaking.',
+      how: 'High-speed aerosol particles collide into micro-fibrous depth structure during blow; absorbs solvent released by solvent pump like a sponge during post-blow elution.',
       camPos: { x: 1.5, y: 2.4, z: 9 },
       targetLook: { x: 1.1, y: 0.4, z: 0 },
       dwell: 5200
     },
     {
-      partId: 'part_13',
+      partId: 'part_15',
       num: '6',
-      title: 'Micro-Elution Chamber & Piezo Metering Pump',
-      subsystem: 'Micro-Fluidics',
-      why: 'Rapidly dissolves captured dry drug particles into a concentrated liquid sample for electrochemical analysis.',
-      how: 'Piezo micro-diaphragm pump injects exactly 40 µL extraction buffer through the AeroSorb matrix into the sensor channel in <1.2 seconds.',
-      camPos: { x: 2.2, y: 2.0, z: 8 },
-      targetLook: { x: 1.7, y: 0.4, z: 0 },
-      dwell: 5000
+      title: 'Micro-Elution (Solvent Pump, Sponge Diffusion, Air Pump & Sensor Tube)',
+      subsystem: 'Micro-Fluidics & Pneumatic Drive',
+      why: 'Extracts trapped drug molecules into a concentrated liquid plug and pneumatically drives it down the Sensor Tube without manual handling.',
+      how: 'Inlet/Outlet valves close; Solvent Pump dispenses 40 µL buffer onto membrane sponge; Air Pump pumps air behind solvent plug pushing it down Sensor Tube to sensor array.',
+      camPos: { x: 2.0, y: 2.0, z: 8 },
+      targetLook: { x: 1.6, y: 0.0, z: 0 },
+      dwell: 5400
     },
     {
       partId: 'part_16',
       num: '7',
-      title: 'NanoMIP-8 Multi-Target Electrochemical Sensor',
-      subsystem: 'Biosensing',
-      why: 'Selectively recognizes 8 drug classes (THC, Cocaine, Opioids, Meth, Amphetamines, Benzodiazepines) with 24-month room temp shelf life.',
+      title: 'NanoMIP-8 Multi-Target Electrochemical Sensor Array',
+      subsystem: 'Biosensing & Quantification',
+      why: 'Selectively recognizes 8 drug classes (THC, Cocaine, Opioids, Meth, Amphetamines, Benzodiazepines) from the air-pumped solvent plug.',
       how: 'Synthetic molecularly imprinted polymers selectively bind target molecules, modulating redox electron transfer kinetics on graphene-FET electrodes.',
       camPos: { x: 2.8, y: 1.8, z: 8 },
       targetLook: { x: 2.3, y: 0.4, z: 0 },
@@ -1862,25 +1942,24 @@ document.addEventListener('DOMContentLoaded', () => {
   const hotspotElements = [];
 
   const KEY_HOTSPOTS = [
-    { id: 'part_01', num: '1', name: 'Mouthpiece & Valve' },
+    { id: 'part_01', num: '1', name: 'Mouthpiece & One-Way Valve' },
     { id: 'part_03', num: '2', name: '90° Gravitational & PTFE/PVDF Membrane Separator' },
-    { id: 'part_10', num: '3', name: 'Pneumatic Manifold' },
-    { id: 'part_05', num: '4', name: 'MEMS & NDIR Sensors' },
-    { id: 'part_29', num: '5', name: 'Acoustic BAW Cell' },
-    { id: 'part_11', num: '6', name: 'AeroCapture Impactor' },
-    { id: 'part_12', num: '7', name: '3D AeroSorb Matrix' },
-    { id: 'part_13', num: '8', name: 'Micro-Elution Chamber' },
-    { id: 'part_32', num: '9', name: 'Piezo Diaphragm Pump' },
-    { id: 'part_16', num: '10', name: 'NanoMIP-8 Multi-Sensor' },
-    { id: 'part_30', num: '11', name: 'Dual-Modal LSPR Engine' },
-    { id: 'part_17', num: '12', name: 'Forensic Archive Tube' },
-    { id: 'part_31', num: '13', name: 'Peltier 4°C Quencher' },
-    { id: 'part_19', num: '14', name: 'Edge ML MCU Board' },
-    { id: 'part_20', num: '15', name: 'ATECC608B Crypto' },
-    { id: 'part_23', num: '16', name: 'Li-Ion 15.5Wh Pack' },
-    { id: 'part_33', num: '17', name: '15W Qi Inductive Coil' },
-    { id: 'part_26', num: '18', name: 'Aluminum Monocoque' },
-    { id: 'part_27', num: '19', name: 'OLED Front Chassis' }
+    { id: 'part_05', num: '3', name: 'Breath Authentication Logic Gate & Heated Manifold' },
+    { id: 'part_07', num: '4', name: 'Fast NDIR 4–5% CO2 Sensor' },
+    { id: 'part_11', num: '5', name: 'AeroCapture Multi-Nozzle Array & Valves' },
+    { id: 'part_12', num: '6', name: 'Porous Trapping Membrane Sponge' },
+    { id: 'part_15', num: '7', name: 'Solvent & Air Micro-Pumps' },
+    { id: 'part_13', num: '8', name: 'Micro-Elution & Sensor Tube' },
+    { id: 'part_16', num: '9', name: 'NanoMIP-8 Electrochemical Array' },
+    { id: 'part_30', num: '10', name: 'Dual-Modal LSPR Optical Engine' },
+    { id: 'part_31', num: '11', name: 'Micro-Peltier 4°C Quencher' },
+    { id: 'part_17', num: '12', name: 'Forensic Archive Confirmation Vial' },
+    { id: 'part_19', num: '13', name: 'Edge ML MCU Board' },
+    { id: 'part_20', num: '14', name: 'ATECC608B Crypto Element' },
+    { id: 'part_23', num: '15', name: 'Li-Ion 15.5Wh Battery Pack' },
+    { id: 'part_33', num: '16', name: '15W Qi Inductive Coil' },
+    { id: 'part_26', num: '17', name: 'Aluminum Monocoque Chassis' },
+    { id: 'part_27', num: '18', name: 'OLED Touchscreen Front Housing' }
   ];
 
   function setupExplodedHotspots() {
