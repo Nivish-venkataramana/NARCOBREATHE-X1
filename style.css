@@ -845,122 +845,102 @@ html, body {
   transform: translateX(-50%) translateY(2px);
 }
 
-/* Clicked / Active Expanded Rich Callout Card (Positions Below Pin) */
-.hotspot-card-expanded {
-  display: none;
+/* Floating Side Component & Step Inspection Card (Docked to Side so 3D Hardware is 100% Visible) */
+.part-inspection-dock {
   position: absolute;
-  top: calc(100% + 10px);
-  bottom: auto;
-  left: 50%;
-  transform: translateX(-50%);
-  background: rgba(4, 12, 24, 0.97);
-  backdrop-filter: blur(24px);
-  border: 1px solid var(--accent-cyan);
+  top: 14px;
+  left: 14px;
+  width: 320px;
+  max-width: calc(100vw - 28px);
+  background: rgba(4, 12, 24, 0.94);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(0, 210, 255, 0.45);
   border-radius: 12px;
   padding: 10px 14px;
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.95), 0 0 24px rgba(0, 210, 255, 0.45);
-  width: 320px;
-  max-width: 85vw;
-  max-height: 52vh;
-  overflow-y: auto;
-  text-align: left;
-  animation: cardPopInBelow 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-  z-index: 60;
-}
-
-@keyframes cardPopInBelow {
-  from { opacity: 0; transform: translateX(-50%) translateY(-8px) scale(0.94); }
-  to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
-}
-
-.hotspot-card-expanded::-webkit-scrollbar {
-  width: 4px;
-}
-
-.hotspot-card-expanded::-webkit-scrollbar-thumb {
-  background: rgba(0, 210, 255, 0.4);
-  border-radius: 2px;
-}
-
-.hotspot-pin.active .hotspot-card-expanded {
-  display: flex;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.9), 0 0 16px rgba(0, 210, 255, 0.25);
+  display: none;
   flex-direction: column;
   gap: 7px;
+  z-index: 30;
+  animation: dockSlideIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.hotspot-pin.active .hotspot-node {
-  background: var(--accent-cyan);
-  border-color: #ffffff;
-  box-shadow: 0 0 18px rgba(0, 210, 255, 0.85);
-  transform: scale(1.15);
-}
-
-.hotspot-pin.active .hotspot-node .pin-num {
-  color: #030712;
-  font-weight: 900;
-}
-
-.card-head-row {
+.part-inspection-dock.active {
   display: flex;
-  align-items: flex-start;
+}
+
+@keyframes dockSlideIn {
+  from { opacity: 0; transform: translateX(-16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.dock-card-header {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   padding-bottom: 5px;
 }
 
-.card-head-left {
+.dock-header-left {
   display: flex;
-  flex-direction: column;
-  gap: 3px;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
 }
 
-.card-title-txt {
-  font-family: var(--font-display);
-  font-size: 11.5px;
-  font-weight: 800;
-  color: #ffffff;
-  line-height: 1.25;
-  letter-spacing: 0.2px;
-}
-
-.card-tags-row {
+.dock-part-num {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent-cyan);
+  color: #030712;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 900;
   display: flex;
   align-items: center;
-  gap: 4px;
-  flex-wrap: wrap;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
-.card-subsystem-pill {
+.dock-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.dock-part-name {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 800;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dock-subsystem-tag {
   font-family: var(--font-mono);
   font-size: 7.5px;
   font-weight: 700;
   color: var(--accent-cyan);
   background: rgba(0, 210, 255, 0.12);
-  padding: 2px 6px;
-  border-radius: 4px;
-  border: 1px solid rgba(0, 210, 255, 0.3);
+  padding: 1px 5px;
+  border-radius: 3px;
+  width: fit-content;
 }
 
-.card-mat-pill {
-  font-family: var(--font-mono);
-  font-size: 7px;
-  font-weight: 600;
-  color: #cbd5e1;
-  background: rgba(255, 255, 255, 0.06);
-  padding: 2px 5px;
-  border-radius: 4px;
-}
-
-.card-close-btn {
+.dock-close-btn {
   background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   color: var(--text-muted);
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
   display: flex;
@@ -970,124 +950,49 @@ html, body {
   flex-shrink: 0;
 }
 
-.card-close-btn:hover {
+.dock-close-btn:hover {
   background: rgba(239, 68, 68, 0.25);
   border-color: #ef4444;
   color: #ffffff;
 }
 
-/* Detailed Uses Block */
-.card-uses-block {
-  background: linear-gradient(135deg, rgba(0, 210, 255, 0.08), rgba(12, 22, 38, 0.9));
-  border: 1px solid rgba(0, 210, 255, 0.25);
-  border-radius: 7px;
-  padding: 6px 9px;
+.dock-content-body {
   display: flex;
   flex-direction: column;
+  gap: 5px;
+}
+
+.dock-info-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: rgba(12, 22, 38, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 6px;
+  padding: 5px 8px;
+}
+
+.dock-info-badge {
+  font-family: var(--font-mono);
+  font-size: 7px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
   gap: 3px;
+  letter-spacing: 0.4px;
 }
 
-.card-uses-label {
-  font-family: var(--font-mono);
-  font-size: 7.5px;
-  font-weight: 800;
-  color: var(--accent-cyan);
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  letter-spacing: 0.5px;
-}
+.dock-info-badge svg { width: 9px; height: 9px; }
+.badge-why { color: var(--accent-cyan); }
+.badge-how { color: var(--accent-amber); }
+.badge-inno { color: #fbbf24; }
 
-.card-uses-txt {
+.dock-info-text {
   font-family: var(--font-body);
-  font-size: 9px;
+  font-size: 8.5px;
   font-weight: 600;
-  color: #f1f5f9;
+  color: #e2e8f0;
   line-height: 1.35;
-}
-
-/* Physical Working Block */
-.card-working-block {
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.08), rgba(12, 22, 38, 0.9));
-  border: 1px solid rgba(245, 158, 11, 0.25);
-  border-radius: 7px;
-  padding: 6px 9px;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.card-working-label {
-  font-family: var(--font-mono);
-  font-size: 7.5px;
-  font-weight: 800;
-  color: var(--accent-amber);
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  letter-spacing: 0.5px;
-}
-
-.card-working-txt {
-  font-family: var(--font-body);
-  font-size: 9px;
-  font-weight: 600;
-  color: #fef08a;
-  line-height: 1.35;
-}
-
-/* Input Output Flow Mini Bar */
-.card-io-flow {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 4px;
-  background: rgba(0, 0, 0, 0.35);
-  padding: 4px 6px;
-  border-radius: 5px;
-  border: 1px solid rgba(255, 255, 255, 0.05);
-}
-
-.card-io-box {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.card-io-tag {
-  font-family: var(--font-mono);
-  font-size: 6.5px;
-  font-weight: 800;
-  color: var(--accent-teal);
-}
-
-.card-io-val {
-  font-family: var(--font-display);
-  font-size: 8px;
-  font-weight: 700;
-  color: #ffffff;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.card-io-arrow {
-  color: var(--accent-cyan);
-  font-size: 9px;
-  font-weight: 900;
-}
-
-/* Innovation Mini Banner */
-.card-inno-block {
-  background: rgba(245, 158, 11, 0.12);
-  border-left: 2px solid var(--accent-amber);
-  padding: 3px 6px;
-  border-radius: 0 4px 4px 0;
-  font-family: var(--font-body);
-  font-size: 8px;
-  font-weight: 600;
-  color: #fef08a;
-  line-height: 1.25;
 }
 
 /* Animated Laser Pointer Stem & Target Reticle */

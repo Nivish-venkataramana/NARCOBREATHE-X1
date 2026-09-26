@@ -162,6 +162,35 @@
       <!-- Fullscreen Three.js Canvas -->
       <div id="canvas-container"></div>
 
+      <!-- Floating Side Inspection Dock (Docked to Side so 3D Hardware is 100% Uncovered & Visible) -->
+      <div class="part-inspection-dock" id="part-inspection-dock">
+        <div class="dock-card-header">
+          <div class="dock-header-left">
+            <span class="dock-part-num" id="dock-part-num">17</span>
+            <div class="dock-title-group">
+              <span class="dock-part-name" id="dock-part-name">Qi Inductive Fast-Charging Coil</span>
+              <span class="dock-subsystem-tag" id="dock-subsystem-tag">Power & Vehicle Integration</span>
+            </div>
+          </div>
+          <button class="dock-close-btn" id="btn-close-inspection" title="Close Details">&times;</button>
+        </div>
+
+        <div class="dock-content-body">
+          <div class="dock-info-row">
+            <span class="dock-info-badge badge-why"><i data-lucide="target"></i> WHY IT'S HERE</span>
+            <span class="dock-info-text" id="dock-why-text">Enables IP54 hermetically sealed fast-charging inside police patrol vehicle docks.</span>
+          </div>
+          <div class="dock-info-row">
+            <span class="dock-info-badge badge-how"><i data-lucide="cpu"></i> HOW IT WORKS</span>
+            <span class="dock-info-text" id="dock-how-text">Ferrite-backed coil receives 110–205 kHz magnetic flux and rectifies to 9V DC.</span>
+          </div>
+          <div class="dock-info-row" id="dock-inno-row">
+            <span class="dock-info-badge badge-inno"><i data-lucide="sparkles"></i> INNOVATION</span>
+            <span class="dock-info-text" id="dock-inno-text">15W Qi wireless receiver eliminating external charging port ingress risks.</span>
+          </div>
+        </div>
+      </div>
+
 
 
       <!-- 3D Cinematic Guided Tour Controller Banner -->

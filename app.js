@@ -1261,35 +1261,40 @@ document.addEventListener('DOMContentLoaded', () => {
     if (priEl) priEl.textContent = part.principle;
     if (diagInno && part.innovation) diagInno.textContent = part.innovation;
 
-    // Live Floating Process & Output & Innovation HUD on 3D Viewport
-    const hudTriggerLabel = document.getElementById('hud-trigger-label');
-    const hudCompName = document.getElementById('hud-comp-name');
-    const hudSubsystem = document.getElementById('hud-subsystem-pill');
-    const hudInType = document.getElementById('hud-in-type');
-    const hudInParams = document.getElementById('hud-in-params');
-    const hudProcMech = document.getElementById('hud-proc-mech');
-    const hudProcDetails = document.getElementById('hud-proc-details');
-    const hudOutType = document.getElementById('hud-out-type');
-    const hudOutTarget = document.getElementById('hud-out-target');
-    const hudInnoDesc = document.getElementById('hud-innovation-desc');
+    // Side-Docked Inspection Card (Unobtrusive & Keeps 3D Center Completely Visible)
+    const dockCard = document.getElementById('part-inspection-dock');
+    const dockPartNum = document.getElementById('dock-part-num');
+    const dockPartName = document.getElementById('dock-part-name');
+    const dockSubsystemTag = document.getElementById('dock-subsystem-tag');
+    const dockWhyText = document.getElementById('dock-why-text');
+    const dockHowText = document.getElementById('dock-how-text');
+    const dockInnoText = document.getElementById('dock-inno-text');
+    const dockInnoRow = document.getElementById('dock-inno-row');
 
-    if (hudTriggerLabel) {
-      hudTriggerLabel.textContent = part.name;
-    }
+    if (dockCard) {
+      const hotspotItem = KEY_HOTSPOTS.find(h => h.id === partId);
+      const partIndex = hotspotItem ? hotspotItem.num : (part.id.replace('part_', '') || '•');
 
-    if (hudCompName && part.inputData) {
-      hudCompName.textContent = part.name;
-      if (hudSubsystem) hudSubsystem.textContent = part.subsystem;
-      if (hudInType) hudInType.textContent = part.inputData.type;
-      if (hudInParams) hudInParams.textContent = `${part.inputData.state} (${part.inputData.params})`;
-      if (hudProcMech) hudProcMech.textContent = part.processData.mechanism;
-      if (hudProcDetails) hudProcDetails.textContent = part.processData.details;
-      if (hudOutType) hudOutType.textContent = part.outputData.type;
-      if (hudOutTarget) hudOutTarget.textContent = `${part.outputData.form} ➔ ${part.outputData.target}`;
-    }
+      if (dockPartNum) dockPartNum.textContent = partIndex;
+      if (dockPartName) dockPartName.textContent = part.name;
+      if (dockSubsystemTag) dockSubsystemTag.textContent = part.subsystem;
 
-    if (hudInnoDesc && part.innovation) {
-      hudInnoDesc.textContent = part.innovation;
+      if (dockWhyText) {
+        dockWhyText.textContent = part.desc || part.principle;
+      }
+      if (dockHowText) {
+        dockHowText.textContent = (part.processData && part.processData.details) ? part.processData.details : part.principle;
+      }
+      if (dockInnoText && dockInnoRow) {
+        if (part.innovation) {
+          dockInnoRow.style.display = 'flex';
+          dockInnoText.textContent = part.innovation;
+        } else {
+          dockInnoRow.style.display = 'none';
+        }
+      }
+
+      dockCard.classList.add('active');
     }
 
     // Right Diagnostics Process I/O Box
@@ -1415,25 +1420,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // --- Event Listeners Setup ---
   function setupEventListeners() {
-    // Process & Working HUD Pop-up / Dropdown Toggle
-    const btnToggleHud = document.getElementById('btn-toggle-hud');
-    const liveProcessHud = document.getElementById('live-process-hud');
-    const btnCloseHud = document.getElementById('btn-close-hud');
+    // Side Inspection Dock Close Button
+    const btnCloseInspection = document.getElementById('btn-close-inspection');
+    const partInspectionDock = document.getElementById('part-inspection-dock');
 
-    if (btnToggleHud && liveProcessHud) {
-      btnToggleHud.addEventListener('click', (e) => {
+    if (btnCloseInspection && partInspectionDock) {
+      btnCloseInspection.addEventListener('click', (e) => {
         e.stopPropagation();
-        const isOpen = liveProcessHud.classList.contains('active');
-        liveProcessHud.classList.toggle('active', !isOpen);
-        btnToggleHud.classList.toggle('active', !isOpen);
-      });
-    }
-
-    if (btnCloseHud && liveProcessHud) {
-      btnCloseHud.addEventListener('click', (e) => {
-        e.stopPropagation();
-        liveProcessHud.classList.remove('active');
-        if (btnToggleHud) btnToggleHud.classList.remove('active');
+        partInspectionDock.classList.remove('active');
+        if (selectionBox) selectionBox.visible = false;
+        document.querySelectorAll('.hotspot-pin').forEach(pin => pin.classList.remove('active'));
       });
     }
 
@@ -1873,71 +1869,15 @@ document.addEventListener('DOMContentLoaded', () => {
       pin.dataset.partId = item.id;
 
       const partName = part ? part.name : item.name;
-      const subsystemName = part ? part.subsystem : 'Subsystem';
-      const matName = part && part.material ? part.material.split('+')[0].trim() : 'Medical Polymer';
-      const usesDesc = part ? (part.desc || part.principle) : 'Analytical hardware component';
-      const workingDesc = part && part.processData ? part.processData.details : (part ? part.principle : '');
-      const inputStr = part && part.inputData ? `${part.inputData.type}` : 'Exhaled Sample';
-      const outputStr = part && part.outputData ? `${part.outputData.type}` : 'Downstream Target';
-      const innoDesc = part ? part.innovation : '';
 
       pin.innerHTML = `
         <div class="hotspot-node">
           <span class="pin-num">${item.num}</span>
         </div>
-        <div class="hotspot-hover-tooltip">${partName}</div>
-        <div class="hotspot-card-expanded">
-          <div class="card-head-row">
-            <div class="card-head-left">
-              <span class="card-title-txt">${item.num}. ${partName}</span>
-              <div class="card-tags-row">
-                <span class="card-subsystem-pill">${subsystemName}</span>
-                <span class="card-mat-pill">${matName}</span>
-              </div>
-            </div>
-            <button class="card-close-btn" title="Close Details">&times;</button>
-          </div>
-
-          <div class="card-uses-block">
-            <div class="card-uses-label"><i data-lucide="target"></i> DETAILED USES & FUNCTION</div>
-            <div class="card-uses-txt">${usesDesc}</div>
-          </div>
-
-          <div class="card-working-block">
-            <div class="card-working-label"><i data-lucide="cpu"></i> PHYSICAL WORKING & PROCESS</div>
-            <div class="card-working-txt">${workingDesc}</div>
-          </div>
-
-          <div class="card-io-flow">
-            <div class="card-io-box">
-              <span class="card-io-tag">INPUT:</span>
-              <span class="card-io-val" title="${inputStr}">${inputStr}</span>
-            </div>
-            <div class="card-io-arrow">&rarr;</div>
-            <div class="card-io-box">
-              <span class="card-io-tag">OUTPUT:</span>
-              <span class="card-io-val" title="${outputStr}">${outputStr}</span>
-            </div>
-          </div>
-
-          ${innoDesc ? `
-          <div class="card-inno-block">
-            <strong>INNOVATION:</strong> ${innoDesc}
-          </div>` : ''}
-        </div>
+        <div class="hotspot-hover-tooltip">${item.num}. ${partName}</div>
         <div class="hotspot-stem"></div>
         <div class="hotspot-dot"></div>
       `;
-
-      // Close button inside expanded card
-      const closeBtn = pin.querySelector('.card-close-btn');
-      if (closeBtn) {
-        closeBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          pin.classList.remove('active');
-          if (selectionBox) selectionBox.visible = false;
-        });
-      }
 
       pin.addEventListener('click', (e) => {
         e.stopPropagation();
