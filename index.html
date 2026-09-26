@@ -1,12 +1,15 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>NarcoBreathe X1 — A Next-Generation Breath-Aerosol Drug Screening Platform</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <!-- Three.js and OrbitControls -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -14,6 +17,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
 </head>
+
 <body>
   <div id="app-container">
     <!-- Top Engineering Header with Left & Right Dropdown Menus -->
@@ -191,7 +195,8 @@
         <!-- Dynamic Part Breakthrough Innovation Callout -->
         <div class="hud-innovation-bar">
           <span class="inno-badge"><i data-lucide="sparkles"></i> INNOVATION</span>
-          <span class="inno-desc" id="hud-innovation-desc">Synthetic Molecularly Imprinted Polymer (NanoMIP) 8-channel array delivering antibody-like sensitivity with 24-month room-temp shelf life.</span>
+          <span class="inno-desc" id="hud-innovation-desc">Synthetic Molecularly Imprinted Polymer (NanoMIP) 8-channel
+            array delivering antibody-like sensitivity with 24-month room-temp shelf life.</span>
         </div>
       </div>
 
@@ -200,7 +205,8 @@
 
       <!-- Floating 3D Tool Controls -->
       <div class="canvas-floating-toggles">
-        <button id="btn-auto-rotate-explode" class="tool-btn btn-orbit-explode" title="Toggle 3D Cinematic Auto-Rotation & Smooth Expand / Open Up">
+        <button id="btn-auto-rotate-explode" class="tool-btn btn-orbit-explode"
+          title="Toggle 3D Cinematic Auto-Rotation & Smooth Expand / Open Up">
           <i data-lucide="orbit" class="orbit-icon"></i>
           <span id="orbit-btn-label">3D Orbit & Open Up</span>
         </button>
@@ -226,11 +232,12 @@
         </div>
 
         <div class="blow-interactive-controls">
-          <button class="btn-blow-action" id="btn-blow-trigger" title="Click & Hold (or Hold Spacebar) to Blow Exhaled Breath into 3D Model">
+          <button class="btn-blow-action" id="btn-blow-trigger"
+            title="Click & Hold (or Hold Spacebar) to Blow Exhaled Breath into 3D Model">
             <i data-lucide="wind"></i>
             <span id="blow-btn-text">HOLD TO BLOW BREATH</span>
           </button>
-          
+
           <button class="btn-mic-toggle" id="btn-toggle-mic" title="Enable Live Microphone Breath Audio Detection">
             <i data-lucide="mic-off" id="mic-status-icon"></i>
             <span id="mic-btn-label">Enable Mic</span>
@@ -241,17 +248,23 @@
         <div class="blow-meters-grid">
           <div class="meter-col">
             <div class="m-label"><span>FLOW RATE:</span> <strong id="m-flow-val">0.0 L/min</strong></div>
-            <div class="m-bar"><div class="m-fill m-flow-fill" id="m-flow-bar" style="width: 0%;"></div></div>
+            <div class="m-bar">
+              <div class="m-fill m-flow-fill" id="m-flow-bar" style="width: 0%;"></div>
+            </div>
             <div class="m-target">TARGET: 15–25 L/min</div>
           </div>
           <div class="meter-col">
             <div class="m-label"><span>ALVEOLAR CO2:</span> <strong id="m-co2-val">0.0 %</strong></div>
-            <div class="m-bar"><div class="m-fill m-co2-fill" id="m-co2-bar" style="width: 0%;"></div></div>
+            <div class="m-bar">
+              <div class="m-fill m-co2-fill" id="m-co2-bar" style="width: 0%;"></div>
+            </div>
             <div class="m-target">PLATEAU GATE: &ge; 4.5%</div>
           </div>
           <div class="meter-col">
             <div class="m-label"><span>AEROSORB YIELD:</span> <strong id="m-yield-val">0.0 ng</strong></div>
-            <div class="m-bar"><div class="m-fill m-yield-fill" id="m-yield-bar" style="width: 0%;"></div></div>
+            <div class="m-bar">
+              <div class="m-fill m-yield-fill" id="m-yield-bar" style="width: 0%;"></div>
+            </div>
             <div class="m-target">99.9% TRAPPED MATRIX</div>
           </div>
         </div>
@@ -271,7 +284,8 @@
           <button id="btn-collapse" class="btn-pill">0% Assembled</button>
           <button id="btn-explode-50" class="btn-pill">50% Semi</button>
           <button id="btn-explode-100" class="btn-pill">100% Exploded</button>
-          <button id="btn-orbit-expand-preset" class="btn-pill btn-pill-orbit" title="Cinematic 360° Orbit & Dynamic Expand / Open Up">
+          <button id="btn-orbit-expand-preset" class="btn-pill btn-pill-orbit"
+            title="Cinematic 360° Orbit & Dynamic Expand / Open Up">
             <i data-lucide="orbit"></i> <span>360° Orbit & Open</span>
           </button>
         </div>
@@ -284,7 +298,8 @@
         <i data-lucide="chevron-right"></i>
       </button>
 
-      <button class="edge-pull-tab edge-right-tab" id="btn-edge-right" title="Click to Open Subsystem Diagnostics & I/O">
+      <button class="edge-pull-tab edge-right-tab" id="btn-edge-right"
+        title="Click to Open Subsystem Diagnostics & I/O">
         <i data-lucide="chevron-left"></i>
         <span>DIAGNOSTICS & I/O</span>
         <i data-lucide="cpu"></i>
@@ -326,7 +341,9 @@
                   <div class="sampling-pulse">SAMPLING BREATH...</div>
                   <div class="gauge-box">
                     <div class="gauge-title">FLOW: <strong id="live-flow-text">18.6 L/min</strong></div>
-                    <div class="gauge-bar"><div class="gauge-fill" id="live-flow-fill" style="width: 76%;"></div></div>
+                    <div class="gauge-bar">
+                      <div class="gauge-fill" id="live-flow-fill" style="width: 76%;"></div>
+                    </div>
                     <div class="gauge-sub">ALVEOLAR FRACTION GATED</div>
                   </div>
                   <div class="timer-tag" id="live-timer-text">00:04.2 / 00:06.0</div>
@@ -395,39 +412,54 @@
               </div>
               <div class="io-row io-process">
                 <span class="io-badge proc-b">PROCESS</span>
-                <span class="io-text" id="diag-proc-text">Selective chemical docking in nano-cavities altering DPV redox peaks</span>
+                <span class="io-text" id="diag-proc-text">Selective chemical docking in nano-cavities altering DPV redox
+                  peaks</span>
               </div>
               <div class="io-row io-output">
                 <span class="io-badge out-b">OUTPUT</span>
-                <span class="io-text" id="diag-out-text">8-channel nano-ampere current curves delivered to AFE ADC</span>
+                <span class="io-text" id="diag-out-text">8-channel nano-ampere current curves delivered to AFE
+                  ADC</span>
               </div>
             </div>
 
             <div class="specs-grid">
-              <div class="spec-cell"><span class="k">Material</span><span class="v" id="comp-material">Alumina Ceramic / Gold</span></div>
-              <div class="spec-cell"><span class="k">Dimensions</span><span class="v" id="comp-dims">24.5 × 18.0 × 1.2 mm</span></div>
-              <div class="spec-cell"><span class="k">Tolerance</span><span class="v" id="comp-tolerance">± 0.05 mm</span></div>
-              <div class="spec-cell"><span class="k">Operating Mode</span><span class="v" id="comp-principle">Chronoamperometry / EIS</span></div>
+              <div class="spec-cell"><span class="k">Material</span><span class="v" id="comp-material">Alumina Ceramic /
+                  Gold</span></div>
+              <div class="spec-cell"><span class="k">Dimensions</span><span class="v" id="comp-dims">24.5 × 18.0 × 1.2
+                  mm</span></div>
+              <div class="spec-cell"><span class="k">Tolerance</span><span class="v" id="comp-tolerance">± 0.05
+                  mm</span></div>
+              <div class="spec-cell"><span class="k">Operating Mode</span><span class="v"
+                  id="comp-principle">Chronoamperometry / EIS</span></div>
             </div>
 
             <!-- Part Innovation & Engineering Novelty -->
             <div class="inno-card-box">
               <div class="inno-card-title"><i data-lucide="sparkles"></i> KEY INNOVATION & NOVELTY</div>
-              <div class="inno-card-text" id="diag-inno-text">Synthetic Molecularly Imprinted Polymer (NanoMIP) 8-channel array delivering antibody-like sub-ng/mL sensitivity with 24-month room-temp shelf life.</div>
+              <div class="inno-card-text" id="diag-inno-text">Synthetic Molecularly Imprinted Polymer (NanoMIP)
+                8-channel array delivering antibody-like sub-ng/mL sensitivity with 24-month room-temp shelf life.</div>
             </div>
           </div>
 
           <div class="nanomip-legend-panel">
             <div class="panel-subtitle">NanoMIP-8 SENSOR ZONES (2×4 TOPOLOGY)</div>
             <div class="zones-legend-grid">
-              <div class="z-item z1 active" data-zone="1"><span class="z-color" style="background:#00e699;"></span><span class="z-txt">Zone 1 — Cannabinoids (THC/CBD)</span></div>
-              <div class="z-item z2" data-zone="2"><span class="z-color" style="background:#ff4757;"></span><span class="z-txt">Zone 2 — Opioids (Fentanyl/Morphine)</span></div>
-              <div class="z-item z3" data-zone="3"><span class="z-color" style="background:#ffaa00;"></span><span class="z-txt">Zone 3 — Stimulants (Meth/Amphet)</span></div>
-              <div class="z-item z4" data-zone="4"><span class="z-color" style="background:#ff3838;"></span><span class="z-txt">Zone 4 — Cocaine / Metabolites</span></div>
-              <div class="z-item z5" data-zone="5"><span class="z-color" style="background:#a855f7;"></span><span class="z-txt">Zone 5 — Configurable (NPS Target)</span></div>
-              <div class="z-item z6" data-zone="6"><span class="z-color" style="background:#3b82f6;"></span><span class="z-txt">Zone 6 — Non-Binding Control</span></div>
-              <div class="z-item z7" data-zone="7"><span class="z-color" style="background:#06b6d4;"></span><span class="z-txt">Zone 7 — Reagent Blank</span></div>
-              <div class="z-item z8" data-zone="8"><span class="z-color" style="background:#eab308;"></span><span class="z-txt">Zone 8 — Reference (Ag/AgCl)</span></div>
+              <div class="z-item z1 active" data-zone="1"><span class="z-color" style="background:#00e699;"></span><span
+                  class="z-txt">Zone 1 — Cannabinoids (THC/CBD)</span></div>
+              <div class="z-item z2" data-zone="2"><span class="z-color" style="background:#ff4757;"></span><span
+                  class="z-txt">Zone 2 — Opioids (Fentanyl/Morphine)</span></div>
+              <div class="z-item z3" data-zone="3"><span class="z-color" style="background:#ffaa00;"></span><span
+                  class="z-txt">Zone 3 — Stimulants (Meth/Amphet)</span></div>
+              <div class="z-item z4" data-zone="4"><span class="z-color" style="background:#ff3838;"></span><span
+                  class="z-txt">Zone 4 — Cocaine / Metabolites</span></div>
+              <div class="z-item z5" data-zone="5"><span class="z-color" style="background:#a855f7;"></span><span
+                  class="z-txt">Zone 5 — Configurable (NPS Target)</span></div>
+              <div class="z-item z6" data-zone="6"><span class="z-color" style="background:#3b82f6;"></span><span
+                  class="z-txt">Zone 6 — Non-Binding Control</span></div>
+              <div class="z-item z7" data-zone="7"><span class="z-color" style="background:#06b6d4;"></span><span
+                  class="z-txt">Zone 7 — Reagent Blank</span></div>
+              <div class="z-item z8" data-zone="8"><span class="z-color" style="background:#eab308;"></span><span
+                  class="z-txt">Zone 8 — Reference (Ag/AgCl)</span></div>
             </div>
           </div>
         </div>
@@ -441,25 +473,55 @@
         <span>10-STEP PHYSICAL WORKFLOW:</span>
       </div>
       <div class="workflow-steps-carousel">
-        <div class="wf-step active" data-step="1"><div class="step-circle">1</div><div class="step-text">Insert Cartridge</div></div>
+        <div class="wf-step active" data-step="1">
+          <div class="step-circle">1</div>
+          <div class="step-text">Insert Cartridge</div>
+        </div>
         <div class="wf-arrow">&rarr;</div>
-        <div class="wf-step" data-step="2"><div class="step-circle">2</div><div class="step-text">Ambient Baseline</div></div>
+        <div class="wf-step" data-step="2">
+          <div class="step-circle">2</div>
+          <div class="step-text">Ambient Baseline</div>
+        </div>
         <div class="wf-arrow">&rarr;</div>
-        <div class="wf-step" data-step="3"><div class="step-circle">3</div><div class="step-text">Guided Breath</div></div>
+        <div class="wf-step" data-step="3">
+          <div class="step-circle">3</div>
+          <div class="step-text">Guided Breath</div>
+        </div>
         <div class="wf-arrow">&rarr;</div>
-        <div class="wf-step" data-step="4"><div class="step-circle">4</div><div class="step-text">Aerosol Capture</div></div>
+        <div class="wf-step" data-step="4">
+          <div class="step-circle">4</div>
+          <div class="step-text">Aerosol Capture</div>
+        </div>
         <div class="wf-arrow">&rarr;</div>
-        <div class="wf-step" data-step="5"><div class="step-circle">5</div><div class="step-text">Micro-Elution</div></div>
+        <div class="wf-step" data-step="5">
+          <div class="step-circle">5</div>
+          <div class="step-text">Micro-Elution</div>
+        </div>
         <div class="wf-arrow">&rarr;</div>
-        <div class="wf-step" data-step="6"><div class="step-circle">6</div><div class="step-text">Electrochemical</div></div>
+        <div class="wf-step" data-step="6">
+          <div class="step-circle">6</div>
+          <div class="step-text">Electrochemical</div>
+        </div>
         <div class="wf-arrow">&rarr;</div>
-        <div class="wf-step" data-step="7"><div class="step-circle">7</div><div class="step-text">Edge ML Model</div></div>
+        <div class="wf-step" data-step="7">
+          <div class="step-circle">7</div>
+          <div class="step-text">Edge ML Model</div>
+        </div>
         <div class="wf-arrow">&rarr;</div>
-        <div class="wf-step" data-step="8"><div class="step-circle">8</div><div class="step-text">Result Display</div></div>
+        <div class="wf-step" data-step="8">
+          <div class="step-circle">8</div>
+          <div class="step-text">Result Display</div>
+        </div>
         <div class="wf-arrow">&rarr;</div>
-        <div class="wf-step" data-step="9"><div class="step-circle">9</div><div class="step-text">Secure Evidence</div></div>
+        <div class="wf-step" data-step="9">
+          <div class="step-circle">9</div>
+          <div class="step-text">Secure Evidence</div>
+        </div>
         <div class="wf-arrow">&rarr;</div>
-        <div class="wf-step" data-step="10"><div class="step-circle">10</div><div class="step-text">Lab Confirmation</div></div>
+        <div class="wf-step" data-step="10">
+          <div class="step-circle">10</div>
+          <div class="step-text">Lab Confirmation</div>
+        </div>
       </div>
       <div class="footer-dims-tag">
         <i data-lucide="ruler"></i> 220 × 105 × 65 mm &bull; 685g
@@ -483,72 +545,98 @@
           <div class="matrix-card">
             <div class="m-stage-num">01</div>
             <div class="m-card-title">Mouthpiece & Duckbill Valve</div>
-            <div class="m-box m-in"><strong>INPUT:</strong> Raw human exhalation containing saliva mist & deep-lung aerosols</div>
-            <div class="m-box m-proc"><strong>PROCESS:</strong> Circumferential deflector redirects saliva; elastomeric slit checks rebreathing</div>
-            <div class="m-box m-out"><strong>OUTPUT:</strong> Laminar unidirectional breath stream delivered to manifold</div>
+            <div class="m-box m-in"><strong>INPUT:</strong> Raw human exhalation containing saliva mist & deep-lung
+              aerosols</div>
+            <div class="m-box m-proc"><strong>PROCESS:</strong> Circumferential deflector redirects saliva; elastomeric
+              slit checks rebreathing</div>
+            <div class="m-box m-out"><strong>OUTPUT:</strong> Laminar unidirectional breath stream delivered to manifold
+            </div>
           </div>
           <div class="matrix-card">
             <div class="m-stage-num">02</div>
             <div class="m-card-title">Saliva Cyclonic Separator & ePTFE</div>
             <div class="m-box m-in"><strong>INPUT:</strong> Saliva droplets (&gt;10 µm) + sub-micron drug aerosols</div>
-            <div class="m-box m-proc"><strong>PROCESS:</strong> High-speed cyclonic vortex impacts macro-saliva into sump; 0.22 µm ePTFE blocks liquid</div>
-            <div class="m-box m-out"><strong>OUTPUT:</strong> Dry aerosol particulates (0.5–2.5 µm) in alveolar carrier gas</div>
+            <div class="m-box m-proc"><strong>PROCESS:</strong> High-speed cyclonic vortex impacts macro-saliva into
+              sump; 0.22 µm ePTFE blocks liquid</div>
+            <div class="m-box m-out"><strong>OUTPUT:</strong> Dry aerosol particulates (0.5–2.5 µm) in alveolar carrier
+              gas</div>
           </div>
           <div class="matrix-card">
             <div class="m-stage-num">03</div>
             <div class="m-card-title">Quality Gating Sensor Manifold</div>
             <div class="m-box m-in"><strong>INPUT:</strong> Continuous exhalation flow across 5 sensor modules</div>
-            <div class="m-box m-proc"><strong>PROCESS:</strong> MEMS caloric flow (15-25 L/m), NDIR 4.26 µm CO2 (&gt;4.5%), SHT45 RH/T monitoring</div>
-            <div class="m-box m-out"><strong>OUTPUT:</strong> Validated Alveolar Gating Signal Vector (arms micro-elution cam)</div>
+            <div class="m-box m-proc"><strong>PROCESS:</strong> MEMS caloric flow (15-25 L/m), NDIR 4.26 µm CO2
+              (&gt;4.5%), SHT45 RH/T monitoring</div>
+            <div class="m-box m-out"><strong>OUTPUT:</strong> Validated Alveolar Gating Signal Vector (arms
+              micro-elution cam)</div>
           </div>
           <div class="matrix-card">
             <div class="m-stage-num">04</div>
             <div class="m-card-title">AeroCapture Inertial Impactor</div>
-            <div class="m-box m-in"><strong>INPUT:</strong> High-velocity breath stream entering 280 µm micro-nozzle</div>
-            <div class="m-box m-proc"><strong>PROCESS:</strong> Inertial particle impaction at d50 = 0.8 µm cut-off; carrier gas turns and exhausts</div>
-            <div class="m-box m-out"><strong>OUTPUT:</strong> Concentrated dry drug aerosol deposit on nanostructured collector plate</div>
+            <div class="m-box m-in"><strong>INPUT:</strong> High-velocity breath stream entering 280 µm micro-nozzle
+            </div>
+            <div class="m-box m-proc"><strong>PROCESS:</strong> Inertial particle impaction at d50 = 0.8 µm cut-off;
+              carrier gas turns and exhausts</div>
+            <div class="m-box m-out"><strong>OUTPUT:</strong> Concentrated dry drug aerosol deposit on nanostructured
+              collector plate</div>
           </div>
           <div class="matrix-card">
             <div class="m-stage-num">05</div>
             <div class="m-card-title">Reagent Blister & Puncture Cam</div>
-            <div class="m-box m-in"><strong>INPUT:</strong> Motorized cam plunger trigger upon 6.0s exhalation completion</div>
-            <div class="m-box m-proc"><strong>PROCESS:</strong> Pierces foil seal and compresses 120 µL PBS-ferrocyanide buffer into elution cell</div>
-            <div class="m-box m-out"><strong>OUTPUT:</strong> Pressurized liquid extraction reagent stream (120 µL)</div>
+            <div class="m-box m-in"><strong>INPUT:</strong> Motorized cam plunger trigger upon 6.0s exhalation
+              completion</div>
+            <div class="m-box m-proc"><strong>PROCESS:</strong> Pierces foil seal and compresses 120 µL PBS-ferrocyanide
+              buffer into elution cell</div>
+            <div class="m-box m-out"><strong>OUTPUT:</strong> Pressurized liquid extraction reagent stream (120 µL)
+            </div>
           </div>
           <div class="matrix-card">
             <div class="m-stage-num">06</div>
             <div class="m-card-title">Micro-Elution & Bubble-Trap</div>
-            <div class="m-box m-in"><strong>INPUT:</strong> PBS buffer + impacted dry drug residue on collector plate</div>
-            <div class="m-box m-proc"><strong>PROCESS:</strong> Rapid micro-dissolution (&lt;3s), chaotic serpentine mixing, and PTFE gas degassing</div>
-            <div class="m-box m-out"><strong>OUTPUT:</strong> Degassed, bubble-free 40 µL liquid sample delivered to sensor array</div>
+            <div class="m-box m-in"><strong>INPUT:</strong> PBS buffer + impacted dry drug residue on collector plate
+            </div>
+            <div class="m-box m-proc"><strong>PROCESS:</strong> Rapid micro-dissolution (&lt;3s), chaotic serpentine
+              mixing, and PTFE gas degassing</div>
+            <div class="m-box m-out"><strong>OUTPUT:</strong> Degassed, bubble-free 40 µL liquid sample delivered to
+              sensor array</div>
           </div>
           <div class="matrix-card">
             <div class="m-stage-num">07</div>
             <div class="m-card-title">NanoMIP-8 Multi-Target Array</div>
-            <div class="m-box m-in"><strong>INPUT:</strong> 40 µL liquid eluate across 8 microfabricated sensing cells</div>
-            <div class="m-box m-proc"><strong>PROCESS:</strong> Selective molecular cavity binding alters DPV redox mediator electron kinetics</div>
+            <div class="m-box m-in"><strong>INPUT:</strong> 40 µL liquid eluate across 8 microfabricated sensing cells
+            </div>
+            <div class="m-box m-proc"><strong>PROCESS:</strong> Selective molecular cavity binding alters DPV redox
+              mediator electron kinetics</div>
             <div class="m-box m-out"><strong>OUTPUT:</strong> 8 analog nano-ampere current curves (10 pA to 10 µA)</div>
           </div>
           <div class="matrix-card">
             <div class="m-stage-num">08</div>
             <div class="m-card-title">Potentiostat AFE & Edge ML</div>
             <div class="m-box m-in"><strong>INPUT:</strong> Multi-channel analog redox currents + QC telemetry</div>
-            <div class="m-box m-proc"><strong>PROCESS:</strong> 16-bit Sigma-Delta ADC sampling at 100 Hz; Cortex-M7 ML peak deconvolution</div>
-            <div class="m-box m-out"><strong>OUTPUT:</strong> Quantified drug classification vector with &gt;98% confidence</div>
+            <div class="m-box m-proc"><strong>PROCESS:</strong> 16-bit Sigma-Delta ADC sampling at 100 Hz; Cortex-M7 ML
+              peak deconvolution</div>
+            <div class="m-box m-out"><strong>OUTPUT:</strong> Quantified drug classification vector with &gt;98%
+              confidence</div>
           </div>
           <div class="matrix-card">
             <div class="m-stage-num">09</div>
             <div class="m-card-title">Hardware Secure Element</div>
-            <div class="m-box m-in"><strong>INPUT:</strong> Cartridge NFC UID + Device Serial + Raw Voltammetry + ML Result</div>
-            <div class="m-box m-proc"><strong>PROCESS:</strong> Isolated Microchip ATECC608B hardware SHA-256 HMAC & ECDSA P-256 signing</div>
-            <div class="m-box m-out"><strong>OUTPUT:</strong> Court-admissible tamper-proof forensic audit record certificate</div>
+            <div class="m-box m-in"><strong>INPUT:</strong> Cartridge NFC UID + Device Serial + Raw Voltammetry + ML
+              Result</div>
+            <div class="m-box m-proc"><strong>PROCESS:</strong> Isolated Microchip ATECC608B hardware SHA-256 HMAC &
+              ECDSA P-256 signing</div>
+            <div class="m-box m-out"><strong>OUTPUT:</strong> Court-admissible tamper-proof forensic audit record
+              certificate</div>
           </div>
           <div class="matrix-card">
             <div class="m-stage-num">10</div>
             <div class="m-card-title">Confirmation Specimen Tube</div>
-            <div class="m-box m-in"><strong>INPUT:</strong> 50% volumetric split stream of eluted analytical sample</div>
-            <div class="m-box m-proc"><strong>PROCESS:</strong> Captured into borosilicate glass vial and sealed with red tamper-evident cap</div>
-            <div class="m-box m-out"><strong>OUTPUT:</strong> Sealed physical specimen vial ready for laboratory LC-MS/MS verification</div>
+            <div class="m-box m-in"><strong>INPUT:</strong> 50% volumetric split stream of eluted analytical sample
+            </div>
+            <div class="m-box m-proc"><strong>PROCESS:</strong> Captured into borosilicate glass vial and sealed with
+              red tamper-evident cap</div>
+            <div class="m-box m-out"><strong>OUTPUT:</strong> Sealed physical specimen vial ready for laboratory
+              LC-MS/MS verification</div>
           </div>
         </div>
       </div>
@@ -562,4 +650,5 @@
     if (window.lucide) lucide.createIcons();
   </script>
 </body>
+
 </html>

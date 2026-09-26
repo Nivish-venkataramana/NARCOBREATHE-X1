@@ -42,6 +42,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const partsMap = new Map();
   const alignmentLines = [];
   let particleSystem = null;
+  let selectionBox = null;
   const materials = window.createCADMaterials();
 
   function initThree() {
@@ -1069,6 +1070,30 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.hotspot-pin').forEach(pin => {
       pin.classList.toggle('active', pin.dataset.partId === partId);
     });
+
+    // 3D Visual Pointer: Bounding Highlight Box around exact physical CAD mesh
+    const group = partsMap.get(partId);
+    if (group && scene) {
+      if (!selectionBox) {
+        selectionBox = new THREE.BoxHelper(group, 0x00d2ff);
+        selectionBox.material.depthTest = false;
+        selectionBox.material.transparent = true;
+        selectionBox.material.opacity = 0.9;
+        scene.add(selectionBox);
+      } else {
+        selectionBox.setFromObject(group);
+        selectionBox.visible = true;
+      }
+
+      // Smoothly point and glide camera to focus on this part
+      const worldPos = new THREE.Vector3();
+      group.getWorldPosition(worldPos);
+      animateCamera(
+        { x: worldPos.x + 2.5, y: worldPos.y + 4.5, z: worldPos.z + 14 },
+        { x: worldPos.x, y: worldPos.y, z: worldPos.z },
+        650
+      );
+    }
   }
 
   // --- Handheld Device UI Simulator Logic ---
@@ -1584,7 +1609,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const partName = part ? part.name : item.name;
       const subsystemName = part ? part.subsystem : 'Subsystem';
+      const matName = part && part.material ? part.material.split('+')[0].trim() : 'Medical Polymer';
+      const usesDesc = part ? (part.desc || part.principle) : 'Analytical hardware component';
       const workingDesc = part && part.processData ? part.processData.details : (part ? part.principle : '');
+      const inputStr = part && part.inputData ? `${part.inputData.type}` : 'Exhaled Sample';
+      const outputStr = part && part.outputData ? `${part.outputData.type}` : 'Downstream Target';
+      const innoDesc = part ? part.innovation : '';
 
       pin.innerHTML = `
         <div class="hotspot-node">
@@ -1595,14 +1625,40 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="card-head-row">
             <div class="card-head-left">
               <span class="card-title-txt">${item.num}. ${partName}</span>
-              <span class="card-subsystem-pill">${subsystemName}</span>
+              <div class="card-tags-row">
+                <span class="card-subsystem-pill">${subsystemName}</span>
+                <span class="card-mat-pill">${matName}</span>
+              </div>
             </div>
             <button class="card-close-btn" title="Close Details">&times;</button>
           </div>
+
+          <div class="card-uses-block">
+            <div class="card-uses-label"><i data-lucide="target"></i> DETAILED USES & FUNCTION</div>
+            <div class="card-uses-txt">${usesDesc}</div>
+          </div>
+
           <div class="card-working-block">
-            <div class="card-working-label"><i data-lucide="cpu"></i> WORKING & PROCESS</div>
+            <div class="card-working-label"><i data-lucide="cpu"></i> PHYSICAL WORKING & PROCESS</div>
             <div class="card-working-txt">${workingDesc}</div>
           </div>
+
+          <div class="card-io-flow">
+            <div class="card-io-box">
+              <span class="card-io-tag">INPUT:</span>
+              <span class="card-io-val" title="${inputStr}">${inputStr}</span>
+            </div>
+            <div class="card-io-arrow">&rarr;</div>
+            <div class="card-io-box">
+              <span class="card-io-tag">OUTPUT:</span>
+              <span class="card-io-val" title="${outputStr}">${outputStr}</span>
+            </div>
+          </div>
+
+          ${innoDesc ? `
+          <div class="card-inno-block">
+            <strong>INNOVATION:</strong> ${innoDesc}
+          </div>` : ''}
         </div>
         <div class="hotspot-stem"></div>
         <div class="hotspot-dot"></div>
@@ -1614,21 +1670,13 @@ document.addEventListener('DOMContentLoaded', () => {
         closeBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           pin.classList.remove('active');
+          if (selectionBox) selectionBox.visible = false;
         });
       }
 
       pin.addEventListener('click', (e) => {
         e.stopPropagation();
         selectComponent(item.id);
-        const group = partsMap.get(item.id);
-        if (group) {
-          const worldPos = new THREE.Vector3();
-          group.getWorldPosition(worldPos);
-          animateCamera(
-            { x: worldPos.x + 2, y: worldPos.y + 4, z: worldPos.z + 12 },
-            { x: worldPos.x, y: worldPos.y, z: worldPos.z }
-          );
-        }
       });
 
       hotspotsContainer.appendChild(pin);
@@ -1714,6 +1762,15 @@ document.addEventListener('DOMContentLoaded', () => {
     updateOrbitAndExpand();
     updateParticlesAndBlowing();
     updateHotspotsPosition();
+
+    // Update 3D Selection Bounding Box to track moving/exploding parts
+    if (selectionBox && selectionBox.visible && state.selectedPartId) {
+      const activeGrp = partsMap.get(state.selectedPartId);
+      if (activeGrp) {
+        selectionBox.setFromObject(activeGrp);
+      }
+    }
+
     renderer.render(scene, camera);
   }
 
