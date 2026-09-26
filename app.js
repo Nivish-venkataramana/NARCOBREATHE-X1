@@ -655,22 +655,32 @@ document.addEventListener('DOMContentLoaded', () => {
     return --t * t * t + 1;
   }
 
-  // --- Select & Inspect Component with Live Process/Output Update ---
+  // --- Select & Inspect Component with Live Process, Output & Innovation Update ---
   function selectComponent(partId) {
     state.selectedPartId = partId;
     const part = window.BOM_DATA.find(p => p.id === partId);
     if (!part) return;
 
-    // Right Panel Specs
-    document.getElementById('comp-subsystem-tag').textContent = `Subsystem: ${part.subsystem}`;
-    document.getElementById('comp-name').textContent = part.name;
-    document.getElementById('comp-ref').textContent = `PART ID: ${part.id.toUpperCase()} • REV C • ISO 13485`;
-    document.getElementById('comp-material').textContent = part.material;
-    document.getElementById('comp-dims').textContent = part.dims;
-    document.getElementById('comp-tolerance').textContent = part.tolerance;
-    document.getElementById('comp-principle').textContent = part.principle;
+    // Right Panel Specs & Telemetry
+    const tagEl = document.getElementById('comp-subsystem-tag');
+    const nameEl = document.getElementById('comp-name');
+    const refEl = document.getElementById('comp-ref');
+    const matEl = document.getElementById('comp-material');
+    const dimEl = document.getElementById('comp-dims');
+    const tolEl = document.getElementById('comp-tolerance');
+    const priEl = document.getElementById('comp-principle');
+    const diagInno = document.getElementById('diag-inno-text');
 
-    // Live Floating Process & Output HUD on 3D Viewport
+    if (tagEl) tagEl.textContent = `Subsystem: ${part.subsystem}`;
+    if (nameEl) nameEl.textContent = part.name;
+    if (refEl) refEl.textContent = `PART ID: ${part.id.toUpperCase()} • REV C • ISO 13485`;
+    if (matEl) matEl.textContent = part.material;
+    if (dimEl) dimEl.textContent = part.dims;
+    if (tolEl) tolEl.textContent = part.tolerance;
+    if (priEl) priEl.textContent = part.principle;
+    if (diagInno && part.innovation) diagInno.textContent = part.innovation;
+
+    // Live Floating Process & Output & Innovation HUD on 3D Viewport
     const hudCompName = document.getElementById('hud-comp-name');
     const hudSubsystem = document.getElementById('hud-subsystem-pill');
     const hudInType = document.getElementById('hud-in-type');
@@ -679,16 +689,21 @@ document.addEventListener('DOMContentLoaded', () => {
     const hudProcDetails = document.getElementById('hud-proc-details');
     const hudOutType = document.getElementById('hud-out-type');
     const hudOutTarget = document.getElementById('hud-out-target');
+    const hudInnoDesc = document.getElementById('hud-innovation-desc');
 
     if (hudCompName && part.inputData) {
       hudCompName.textContent = part.name;
-      hudSubsystem.textContent = part.subsystem;
-      hudInType.textContent = part.inputData.type;
-      hudInParams.textContent = `${part.inputData.state} (${part.inputData.params})`;
-      hudProcMech.textContent = part.processData.mechanism;
-      hudProcDetails.textContent = part.processData.details;
-      hudOutType.textContent = part.outputData.type;
-      hudOutTarget.textContent = `${part.outputData.form} ➔ ${part.outputData.target}`;
+      if (hudSubsystem) hudSubsystem.textContent = part.subsystem;
+      if (hudInType) hudInType.textContent = part.inputData.type;
+      if (hudInParams) hudInParams.textContent = `${part.inputData.state} (${part.inputData.params})`;
+      if (hudProcMech) hudProcMech.textContent = part.processData.mechanism;
+      if (hudProcDetails) hudProcDetails.textContent = part.processData.details;
+      if (hudOutType) hudOutType.textContent = part.outputData.type;
+      if (hudOutTarget) hudOutTarget.textContent = `${part.outputData.form} ➔ ${part.outputData.target}`;
+    }
+
+    if (hudInnoDesc && part.innovation) {
+      hudInnoDesc.textContent = part.innovation;
     }
 
     // Right Diagnostics Process I/O Box
@@ -701,6 +716,11 @@ document.addEventListener('DOMContentLoaded', () => {
       diagProc.textContent = part.processData.details;
       diagOut.textContent = `${part.outputData.type} (${part.outputData.form})`;
     }
+
+    // Highlight Active 3D Hotspot Pin
+    document.querySelectorAll('.hotspot-pin').forEach(pin => {
+      pin.classList.toggle('active', pin.dataset.partId === partId);
+    });
   }
 
   // --- Handheld Device UI Simulator Logic ---
@@ -1103,6 +1123,126 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  // --- 3D Exploded Interactive Hotspots & Raycasting ---
+  const hotspotsContainer = document.getElementById('hotspots-overlay-container');
+  const hotspotElements = [];
+
+  const KEY_HOTSPOTS = [
+    { id: 'part_01', num: '1', name: 'Mouthpiece & Valve' },
+    { id: 'part_03', num: '2', name: 'Cyclonic Saliva Trap' },
+    { id: 'part_10', num: '3', name: 'Pneumatic Manifold' },
+    { id: 'part_05', num: '4', name: 'MEMS & NDIR Sensors' },
+    { id: 'part_11', num: '5', name: 'AeroCapture Impactor' },
+    { id: 'part_13', num: '6', name: 'Micro-Elution & Buffer' },
+    { id: 'part_16', num: '7', name: 'NanoMIP-8 Multi-Sensor' },
+    { id: 'part_17', num: '8', name: 'Forensic Archive Tube' },
+    { id: 'part_19', num: '9', name: 'Edge ML MCU Board' },
+    { id: 'part_20', num: '10', name: 'ATECC608B Crypto' },
+    { id: 'part_23', num: '11', name: 'Li-Ion 15.5Wh Pack' },
+    { id: 'part_26', num: '12', name: 'Aluminum Monocoque' },
+    { id: 'part_27', num: '13', name: 'OLED Front Chassis' }
+  ];
+
+  function setupExplodedHotspots() {
+    if (!hotspotsContainer) return;
+    hotspotsContainer.innerHTML = '';
+    hotspotElements.length = 0;
+
+    KEY_HOTSPOTS.forEach(item => {
+      const pin = document.createElement('div');
+      pin.className = 'hotspot-pin';
+      pin.dataset.partId = item.id;
+      pin.innerHTML = `
+        <div class="hotspot-pill">
+          <span class="pin-num">${item.num}</span>
+          <span class="pin-name">${item.name}</span>
+        </div>
+        <div class="hotspot-stem"></div>
+        <div class="hotspot-dot"></div>
+      `;
+
+      pin.addEventListener('click', (e) => {
+        e.stopPropagation();
+        selectComponent(item.id);
+        const group = partsMap.get(item.id);
+        if (group) {
+          const worldPos = new THREE.Vector3();
+          group.getWorldPosition(worldPos);
+          animateCamera(
+            { x: worldPos.x + 2, y: worldPos.y + 4, z: worldPos.z + 12 },
+            { x: worldPos.x, y: worldPos.y, z: worldPos.z }
+          );
+        }
+      });
+
+      hotspotsContainer.appendChild(pin);
+      hotspotElements.push({ el: pin, partId: item.id });
+    });
+  }
+
+  function updateHotspotsPosition() {
+    if (!hotspotElements.length) return;
+    const isExploded = state.explodedRatio > 0.12;
+
+    hotspotElements.forEach(item => {
+      const group = partsMap.get(item.partId);
+      if (!group) return;
+
+      if (!isExploded) {
+        item.el.style.opacity = '0';
+        item.el.style.pointerEvents = 'none';
+        return;
+      }
+
+      const tempVec = new THREE.Vector3();
+      group.getWorldPosition(tempVec);
+      tempVec.y += 2.2; // float above part
+
+      tempVec.project(camera);
+
+      // Check if behind camera
+      if (tempVec.z > 1.0) {
+        item.el.style.opacity = '0';
+        item.el.style.pointerEvents = 'none';
+        return;
+      }
+
+      const x = (tempVec.x * 0.5 + 0.5) * container.clientWidth;
+      const y = (-(tempVec.y * 0.5) + 0.5) * container.clientHeight;
+
+      item.el.style.left = `${x}px`;
+      item.el.style.top = `${y}px`;
+      item.el.style.opacity = '1';
+      item.el.style.pointerEvents = 'auto';
+    });
+  }
+
+  // --- 3D Raycasting Interaction ---
+  const raycaster = new THREE.Raycaster();
+  const mouse = new THREE.Vector2();
+
+  function setupRaycaster() {
+    container.addEventListener('pointerdown', (e) => {
+      const rect = container.getBoundingClientRect();
+      mouse.x = ((e.clientX - rect.left) / container.clientWidth) * 2 - 1;
+      mouse.y = -((e.clientY - rect.top) / container.clientHeight) * 2 + 1;
+
+      raycaster.setFromCamera(mouse, camera);
+      const intersects = raycaster.intersectObjects(scene.children, true);
+
+      if (intersects.length > 0) {
+        let curr = intersects[0].object;
+        while (curr && curr.parent && curr.parent !== scene) {
+          if (curr.userData && curr.userData.id) {
+            selectComponent(curr.userData.id);
+            break;
+          }
+          curr = curr.parent;
+        }
+      }
+    });
+  }
+
   function onWindowResize() {
     camera.aspect = container.clientWidth / container.clientHeight;
     camera.updateProjectionMatrix();
@@ -1114,6 +1254,7 @@ document.addEventListener('DOMContentLoaded', () => {
     requestAnimationFrame(animate);
     controls.update();
     updateParticles();
+    updateHotspotsPosition();
     renderer.render(scene, camera);
   }
 
@@ -1122,6 +1263,8 @@ document.addEventListener('DOMContentLoaded', () => {
   selectComponent('part_16');
   setupDeviceUISimulator();
   setupEventListeners();
+  setupExplodedHotspots();
+  setupRaycaster();
   applyViewPreset(1);
   animate();
 });

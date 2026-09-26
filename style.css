@@ -539,6 +539,164 @@ html, body {
   opacity: 0.7;
 }
 
+/* Dynamic Part Innovation Callout Bar */
+.hud-innovation-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(0, 210, 255, 0.08));
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  border-radius: 6px;
+  padding: 4px 8px;
+  margin-top: 2px;
+}
+
+.inno-badge {
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  font-weight: 900;
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.25);
+  padding: 2px 6px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  letter-spacing: 0.5px;
+  flex-shrink: 0;
+}
+
+.inno-badge svg {
+  width: 9px;
+  height: 9px;
+  color: #fbbf24;
+}
+
+.inno-desc {
+  font-family: var(--font-body);
+  font-size: 8.5px;
+  font-weight: 600;
+  color: #fef08a;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Right drawer innovation card box */
+.inno-card-box {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.15), rgba(0, 210, 255, 0.08));
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  border-radius: 6px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 2px;
+}
+
+.inno-card-title {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 800;
+  color: #fbbf24;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  letter-spacing: 0.5px;
+}
+
+.inno-card-title svg {
+  width: 10px;
+  height: 10px;
+}
+
+.inno-card-text {
+  font-family: var(--font-body);
+  font-size: 9px;
+  font-weight: 600;
+  color: #fef08a;
+  line-height: 1.35;
+}
+
+/* 3D Exploded Callout Hotspot Pins */
+#hotspots-overlay-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 15;
+  overflow: hidden;
+}
+
+.hotspot-pin {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  pointer-events: auto;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  user-select: none;
+}
+
+.hotspot-pin:hover {
+  transform: translate(-50%, -108%) scale(1.08);
+  z-index: 30;
+}
+
+.hotspot-pill {
+  background: rgba(6, 14, 28, 0.94);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(0, 210, 255, 0.5);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.8), 0 0 10px rgba(0, 210, 255, 0.3);
+  padding: 3px 8px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.hotspot-pill .pin-num {
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  font-weight: 900;
+  background: var(--accent-cyan);
+  color: #030712;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hotspot-pill .pin-name {
+  font-family: var(--font-display);
+  font-size: 9px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.hotspot-stem {
+  width: 1.5px;
+  height: 12px;
+  background: linear-gradient(to bottom, var(--accent-cyan), rgba(0, 210, 255, 0.1));
+}
+
+.hotspot-dot {
+  width: 5px;
+  height: 5px;
+  background: var(--accent-cyan);
+  border-radius: 50%;
+  box-shadow: 0 0 6px var(--accent-cyan);
+}
+
 /* Floating 3D Tool Buttons (Top-Right) */
 .canvas-floating-toggles {
   position: absolute;

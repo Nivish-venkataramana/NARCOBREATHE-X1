@@ -1,7 +1,7 @@
 /**
  * NARCOBREATHE X1 — 3D Parametric CAD Model Definition & BOM Hierarchy
  * Exact engineering scale: 220 mm × 105 mm × 65 mm (1 Unit = 10 mm)
- * Structured with complete Input -> Process -> Output physical specifications for every part.
+ * Structured with complete Input -> Process -> Output physical specifications & key innovations.
  */
 
 window.BOM_DATA = [
@@ -14,6 +14,7 @@ window.BOM_DATA = [
     tolerance: '± 0.05 mm (Injection Molded)',
     principle: 'Ergonomic oval mouth interface with integrated saliva deflection lip and mechanical bayonet lock.',
     desc: 'Detachable single-use transparent mouthpiece. Directs breath stream through a low-dead-volume path while isolating oral secretions.',
+    innovation: 'Low-dead-volume (<1.2 mL) ergonomic mouth interface with perimeter saliva runoff channels preventing subject dilution.',
     inputData: {
       type: 'Raw Human Exhalation',
       state: 'Gas + Aerosol + Saliva Droplets',
@@ -40,6 +41,7 @@ window.BOM_DATA = [
     tolerance: 'Cracking pressure 0.15 kPa',
     principle: 'Elastomeric duckbill slit valve prevents sample backflow and subject rebreathing.',
     desc: 'Ensures unidirectional exhalation flow into analytical cartridge. Closes instantly upon exhalation cessation.',
+    innovation: 'Sub-10ms elastomeric snap response ensuring zero subject rebreathing and absolute specimen isolation.',
     inputData: {
       type: 'Forward Breath Flow',
       state: 'Pneumatic Differential Pressure',
@@ -66,6 +68,7 @@ window.BOM_DATA = [
     tolerance: '± 0.03 mm • Liquid Breakthrough > 200 kPa',
     principle: 'Tangential centrifugal vortex with liquid sump collection and capillary drainage trap.',
     desc: 'Separates macro oral liquid droplets (>10 µm) via inertial wall impaction while transmitting sub-micron drug aerosols.',
+    innovation: 'Centrifugal cyclonic vortex achieving 99.4% oral liquid droplet rejection while preserving 98% of volatile sub-micron drug aerosols.',
     inputData: {
       type: 'Saliva-Laden Breath Aerosol',
       state: 'Mixed Droplet Phase (0.5–100 µm)',
@@ -92,6 +95,7 @@ window.BOM_DATA = [
     tolerance: 'IP54 Ingress Protection Gasketed',
     principle: 'Rugged front enclosure with 5.5" OLED touchscreen, tactile Start/Cancel buttons, and RGB status LED ring.',
     desc: 'Ergonomic outer shell featuring drop-resistant bumper corners and IP54 perimeter elastomeric seal.',
+    innovation: 'Direct-bonded 5.5" high-nit OLED screen with IP54 perimeter elastomeric sealing and glove-compatible capacitive touch.',
     inputData: {
       type: 'Operator Touch Input / Test Classification',
       state: 'Capacitive Touch + Diagnostic Vector',
@@ -118,6 +122,7 @@ window.BOM_DATA = [
     tolerance: 'Internal conduit ID 3.0 mm',
     principle: 'Internal distribution manifold directing conditioned breath between sensors and impactor with glowing blue pneumatic conduits.',
     desc: 'Seamless zero-leak manifold with integrated sampling ports and minimal dead space volume (<1.2 mL).',
+    innovation: 'Monolithic zero-dead-volume fluidic bus with glowing pneumatic routing conduits and multi-point differential pressure taps.',
     inputData: {
       type: 'Conditioned Breath Gas',
       state: 'Laminar Airflow',
@@ -144,6 +149,7 @@ window.BOM_DATA = [
     tolerance: 'Range 0–60 L/min, Accuracy ± 1.5%',
     principle: 'Thermal calorimetric MEMS flow anemometry validating 15-25 L/min target rate.',
     desc: 'Validates vital exhalation criteria: minimum volume (1.5 L), steady flow, and duration.',
+    innovation: 'Thermal calorimetric MEMS anemometry measuring instantaneous flow across 0–60 L/min with ±1.5% accuracy.',
     inputData: {
       type: 'Passing Breath Stream',
       state: 'Caloric Fluid Motion',
@@ -170,6 +176,7 @@ window.BOM_DATA = [
     tolerance: 'Response Time t90 < 80 ms, 0–10% Vol',
     principle: 'Mid-infrared absorption spectrometry monitoring alveolar capnography plateau (>4.5% CO2).',
     desc: 'Gating algorithm guarantees collected aerosol originates exclusively from deep alveolar lungs.',
+    innovation: 'Fast NDIR optical sensor with gold-plated cavity achieving <80ms response to strictly gate deep-alveolar breath (>4.5% CO2).',
     inputData: {
       type: 'Continuous Breath Gas',
       state: 'Infrared Absorbing Gas Mixture',
@@ -196,6 +203,7 @@ window.BOM_DATA = [
     tolerance: 'Span ± 5 kPa, Res 0.1 Pa',
     principle: 'Measures constriction pressure drop to detect cheating or coughing.',
     desc: 'Ensures subject effort meets clinical sample gating thresholds.',
+    innovation: 'High-resolution 0.1 Pa piezoresistive differential bridge identifying cough artifacts or intentional breath bypass in real time.',
     inputData: {
       type: 'Upstream / Downstream Constriction Taps',
       state: 'Differential Pneumatic Pressure',
@@ -222,6 +230,7 @@ window.BOM_DATA = [
     tolerance: '± 1.0% RH, ± 0.1 °C',
     principle: 'Capacitive hygrometer & bandgap thermometer tracking condensation point.',
     desc: 'Controls thermal anti-condensation loop and verifies physiological temperature.',
+    innovation: 'Dual capacitive-bandgap sensor driving adaptive closed-loop anti-condensation heating to eliminate droplet deposition.',
     inputData: {
       type: 'Breath Moisture & Thermal Energy',
       state: 'Temperature & Vapor Matrix',
@@ -248,6 +257,7 @@ window.BOM_DATA = [
     tolerance: 'Forward scatter 45° / 90°',
     principle: 'Laser light scattering measuring breath aerosol particulate number concentration.',
     desc: 'Quantifies particle generation intensity to normalize biomarker recovery.',
+    innovation: 'Dual-angle 45°/90° laser light scattering for in-flight quantification of total aerosol mass concentration.',
     inputData: {
       type: 'Suspended Aerosol Micro-Particulates',
       state: 'Solid/Liquid Aerosol Droplets',
@@ -274,6 +284,7 @@ window.BOM_DATA = [
     tolerance: 'Nozzle slot 280 µm, d50 = 0.8 µm',
     principle: 'Inertial aerodynamic impaction separating sub-micron respiratory drug aerosols.',
     desc: 'Accelerates breath aerosol through micro-nozzles; particles >0.8 µm impact onto collector.',
+    innovation: 'Precision nickel micro-slot inertial impactor with razor-sharp d50=0.8 µm cut-off collecting deep alveolar drug particulates.',
     inputData: {
       type: 'Alveolar Aerosol Stream (0.5–2.5 µm)',
       state: 'High-Velocity Jet Entry',
@@ -300,6 +311,7 @@ window.BOM_DATA = [
     tolerance: 'Collection efficiency > 94%',
     principle: 'Nanostructured surface designed to trap aerosolized drug molecules.',
     desc: 'Traps concentrated target drugs in dried aerosol form ready for micro-elution.',
+    innovation: 'Nanotextured low-surface-energy matrix retaining dry drug particles without chemical denaturation for instant elution.',
     inputData: {
       type: 'Impacted Drug Particles (THC, Opioids, Stimulants)',
       state: 'Solid Micro-Deposit',
@@ -326,6 +338,7 @@ window.BOM_DATA = [
     tolerance: 'Reagent volume 120 µL ± 2 µL',
     principle: 'Puncture-on-demand sealed micro-capsule storing analytical PBS elution buffer.',
     desc: 'Crushed mechanically by device internal cam actuator upon exhalation completion.',
+    innovation: 'Hermetic zero-leak foil blister keeping electrochemical PBS buffer stable for 24+ months with zero cold-chain refrigeration.',
     inputData: {
       type: 'Mechanical Cam Plunger Actuation',
       state: 'Stored Sealed PBS Buffer (120 µL)',
@@ -352,6 +365,7 @@ window.BOM_DATA = [
     tolerance: 'Internal volume 5–50 µL',
     principle: 'Low-adsorption micro-chamber where buffer dissolves captured aerosol residues.',
     desc: 'Converts solid impacted aerosol into liquid analytical sample within 5 seconds.',
+    innovation: 'Rapid <3s micro-dissolution chamber recovering >92% of surface-bound drug molecules into a minimal 40 µL eluate volume.',
     inputData: {
       type: 'Reagent Buffer + Impacted Solid Drug Deposit',
       state: 'Liquid-Solid Interface',
@@ -378,6 +392,7 @@ window.BOM_DATA = [
     tolerance: 'Channel width 250 µm, depth 150 µm',
     principle: 'Capillary siphon delivery network with hydrophobic bubble barrier.',
     desc: 'Pumps precisely metered aliquot across 8-zone electrochemical sensor with zero bubbles.',
+    innovation: 'Integrated gas-permeable PTFE degassing ceiling preventing microscopic air bubbles from causing false electrode impedance spikes.',
     inputData: {
       type: 'Raw Dissolved Liquid Eluate',
       state: 'Capillary Micro-Flow',
@@ -404,6 +419,7 @@ window.BOM_DATA = [
     tolerance: 'Electrode gap 15 µm, Au layer 200 nm',
     principle: '8-channel differential pulse voltammetry & impedance spectroscopy.',
     desc: 'Dual 2x4 array coated with nano-molecularly imprinted polymer (NanoMIP) cavities.',
+    innovation: 'Synthetic Molecularly Imprinted Polymer (NanoMIP) 8-channel array delivering antibody-like sub-ng/mL sensitivity with 24-month room-temp shelf life.',
     inputData: {
       type: '40 µL Liquid Drug Sample',
       state: 'Electrolyte + Dissolved Bio-Analytes',
@@ -430,6 +446,7 @@ window.BOM_DATA = [
     tolerance: 'Storage stability 7 days at 4°C',
     principle: 'Separate hermetically sealed specimen tube collecting 50% split stream for laboratory LC-MS/MS.',
     desc: 'Tamper-evident archive tube with unique RFID pairing for court-admissible confirmation.',
+    innovation: 'Automated 50% split archive collector locking evidence into an RFID-paired tamper-evident tube for confirmatory LC-MS/MS.',
     inputData: {
       type: '50% Volumetric Split of Eluted Specimen',
       state: 'Hermetically Sealed Liquid Sample',
@@ -456,6 +473,7 @@ window.BOM_DATA = [
     tolerance: '16-bit ADC, Current res 10 pA',
     principle: 'Multi-channel potentiostat IC array with ultra-low noise analog filtering.',
     desc: 'Physically isolated analog PCB shielding sensitive nano-ampere redox signals.',
+    innovation: 'Isolated analog domain with driven guard rings resolving 10 pA current peaks for sub-nanogram drug LOD determination.',
     inputData: {
       type: '8-Channel Nano-Ampere Redox Currents',
       state: 'Raw Analog Current Waveforms',
@@ -482,6 +500,7 @@ window.BOM_DATA = [
     tolerance: 'IPC-A-610 Class 3 Medical',
     principle: 'Ultra-low power Cortex-M33 / Cortex-M7 running edge ML peak-detection algorithm.',
     desc: 'Hosts MCU, Flash, real-time capnography integration, and display controller.',
+    innovation: 'On-device chemometric Edge ML neural net deconvolving overlapping voltammetric peaks with >98% classification confidence in <2 seconds.',
     inputData: {
       type: '16-Bit Voltammetry Curves + Pneumatic QC Metadata',
       state: 'Raw Sensor Telemetry Arrays',
@@ -508,6 +527,7 @@ window.BOM_DATA = [
     tolerance: 'Common Criteria JIL High EAL6+',
     principle: 'Hardware ECDSA P-256 private key vault generating signed forensic audit logs.',
     desc: 'Hashes Cartridge UID + Device Serial + Raw Voltammetry into immutable record.',
+    innovation: 'EAL6+ hardware cryptographic vault generating tamper-proof ECDSA P-256 digital signatures for courtroom chain-of-custody.',
     inputData: {
       type: 'Cartridge UID + Device Serial + Raw Voltammetry + ML Results',
       state: 'Raw Forensic Audit Payload',
@@ -534,6 +554,7 @@ window.BOM_DATA = [
     tolerance: '3.7V Nominal, 4200 mAh (15.5 Wh)',
     principle: 'Provides up to 12 hours continuous field operation / >80 screening tests.',
     desc: 'Placed in lower quadrant with dedicated firewall separating power from wet paths.',
+    innovation: '15.5 Wh high-power Li-Ion pack with USB-C PD fast charge delivering 80+ roadside tests per single charge.',
     inputData: {
       type: 'USB-C PD 3.0 Fast Charging Input',
       state: 'DC Electrical Power (5V/9V/20V)',
@@ -560,6 +581,7 @@ window.BOM_DATA = [
     tolerance: 'Maintains 38.0 ± 0.5 °C',
     principle: 'Heats pneumatic sampling zone to eliminate breath condensation.',
     desc: 'Ensures aerosol droplets remain suspended until impaction.',
+    innovation: 'PTC ceramic micro-heater with copper heat spreader maintaining 38.0°C to eliminate condensation in extreme cold field environments.',
     inputData: {
       type: 'Chamber Temperature Telemetry & DC Power',
       state: 'Closed-Loop PID Control',
@@ -586,6 +608,7 @@ window.BOM_DATA = [
     tolerance: 'CNC Milled ± 0.02 mm, Black Anodized',
     principle: 'Monocoque rigid skeleton providing mechanical shock absorption and mounting bosses.',
     desc: 'Provides rigid precision mounting points for all internal subsystems.',
+    innovation: 'CNC pocketed aerospace 6061-T6 monocoque chassis surviving 1.5m drops while guaranteeing sub-micron optical alignment.',
     inputData: {
       type: 'Mechanical Load & Thermal Dissipation',
       state: 'Structural Monocoque',
@@ -612,6 +635,7 @@ window.BOM_DATA = [
     tolerance: 'Drop tested 1.5m to concrete',
     principle: 'Textured rear shell with ergonomic finger contours and cartridge latch.',
     desc: 'Provides secure one-handed field grip in all weather conditions.',
+    innovation: 'Ergonomic dual-shot TPE ribbed grip shell with motorized cartridge ejection lock for single-handed field operation.',
     inputData: {
       type: 'Operator Handling & Environmental Ingress',
       state: 'External Ergonomics',
