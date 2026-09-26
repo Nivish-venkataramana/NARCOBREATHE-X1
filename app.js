@@ -54,6 +54,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnOpenMatrix = document.getElementById('btn-open-matrix');
   const btnCloseMatrix = document.getElementById('btn-close-matrix');
 
+  // Key Innovations Modal Elements (4-Page PDF Specifications)
+  const innovationsModal = document.getElementById('innovations-modal');
+  const btnOpenInnovations = document.getElementById('btn-open-innovations');
+  const btnCloseInnovations = document.getElementById('btn-close-innovations');
+  const menuOpenInnovationsItem = document.getElementById('menu-open-innovations-item');
+
   // --- Three.js Setup ---
   let scene, camera, renderer, controls;
   const partsMap = new Map();
@@ -1935,6 +1941,57 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       });
     }
+
+    // Key Innovations & Deep-Tech Modal Handlers
+    if (btnOpenInnovations) {
+      btnOpenInnovations.addEventListener('click', () => {
+        if (innovationsModal) innovationsModal.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      });
+    }
+
+    if (menuOpenInnovationsItem) {
+      menuOpenInnovationsItem.addEventListener('click', () => {
+        if (innovationsModal) innovationsModal.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+        closeAllPopovers();
+      });
+    }
+
+    if (btnCloseInnovations) {
+      btnCloseInnovations.addEventListener('click', () => {
+        if (innovationsModal) innovationsModal.classList.add('hidden');
+      });
+    }
+
+    if (innovationsModal) {
+      innovationsModal.addEventListener('click', (e) => {
+        if (e.target === innovationsModal) {
+          innovationsModal.classList.add('hidden');
+        }
+      });
+    }
+
+    // 3D Direct Inspection triggers from Innovation Cards
+    document.querySelectorAll('.btn-inspect-inno').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const partId = btn.dataset.partId;
+        if (innovationsModal) innovationsModal.classList.add('hidden');
+        if (matrixModal) matrixModal.classList.add('hidden');
+
+        if (partId) {
+          // Open up exploded view slightly so internal components are fully visible
+          if (state.explodedRatio < 0.35) {
+            state.explodedRatio = 0.45;
+            if (explodedSlider) explodedSlider.value = '45';
+            if (explodedVal) explodedVal.textContent = '45%';
+            updateExplodedPositions(0.45);
+          }
+          selectComponent(partId);
+        }
+      });
+    });
   }
 
   // --- 3D Exploded Interactive Hotspots & Raycasting ---
