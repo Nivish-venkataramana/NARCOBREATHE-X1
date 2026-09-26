@@ -13,6 +13,12 @@ document.addEventListener('DOMContentLoaded', () => {
     particleSimActive: true,
     autoOrbitExpand: false,
     orbitAngle: 0.0,
+    tourActive: false,
+    tourPhase: 'none', // 'orbit' | 'steps' | 'done'
+    tourStepIndex: 0,
+    tourPaused: false,
+    tourOrbitTraversed: 0.0,
+    tourStepStartTime: 0,
     selectedPartId: 'part_16', // Default to NanoMIP-8
     activeResultState: 'positive'
   };
@@ -31,6 +37,17 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnOrbitExpandPreset = document.getElementById('btn-orbit-expand-preset');
   const menuToggleRotateExpand = document.getElementById('menu-toggle-rotate-expand');
   const orbitBtnLabel = document.getElementById('orbit-btn-label');
+
+  // Tour Banner Elements
+  const tourBanner = document.getElementById('tour-controller-banner');
+  const tourPhaseLabel = document.getElementById('tour-phase-label');
+  const tourStepTitle = document.getElementById('tour-step-title');
+  const tourProgressFill = document.getElementById('tour-progress-fill');
+  const btnTourPrev = document.getElementById('btn-tour-prev');
+  const btnTourPause = document.getElementById('btn-tour-pause');
+  const btnTourNext = document.getElementById('btn-tour-next');
+  const btnTourExit = document.getElementById('btn-tour-exit');
+  const tourPauseIcon = document.getElementById('tour-pause-icon');
 
   // Process & Output Matrix Modal Elements
   const matrixModal = document.getElementById('process-matrix-modal');
@@ -927,50 +944,265 @@ document.addEventListener('DOMContentLoaded', () => {
     updateExplodedPositions(val / 100);
   }
 
-  // --- 3D Orbit & Open Up (Auto-Rotate & Expand) Logic ---
+  // --- Guided Tour 10-Step Architecture Definition ---
+  const GUIDED_TOUR_STEPS = [
+    {
+      partId: 'part_01',
+      num: '1',
+      title: 'Mouthpiece & Anti-Backflow Valve',
+      subsystem: 'Sample Intake',
+      why: 'Guarantees sterile one-way exhalation intake and completely prevents breath backflow contamination into donor mouth.',
+      how: 'Elastomeric duckbill slit opens under forward exhalation pressure and snaps closed (<10ms) when breath ceases.',
+      camPos: { x: -3.8, y: 3.5, z: 12 },
+      targetLook: { x: -3.8, y: 1.2, z: 0 },
+      dwell: 5000
+    },
+    {
+      partId: 'part_03',
+      num: '2',
+      title: '5mm Spiral Cyclonic Saliva Separator & Wetted Wall',
+      subsystem: 'Sample Conditioning',
+      why: 'Extracts 99.8% of heavy oral saliva droplets without losing target sub-micron drug aerosols.',
+      how: 'Tangential inlet accelerates breath into tight ~5mm spiral channel (>1200g centrifugal acceleration), impacting saliva onto hydrophilic porous wetted-wall capillary lining while sub-micron drug aerosols stay centered in vortex core.',
+      camPos: { x: -2.0, y: 3.2, z: 11 },
+      targetLook: { x: -2.6, y: 1.2, z: 0 },
+      dwell: 5400
+    },
+    {
+      partId: 'part_05',
+      num: '3',
+      title: 'Dual MEMS Flow & NDIR CO2 Capnography',
+      subsystem: 'Breath Verification QC',
+      why: 'Verifies the breath sample is legitimate deep alveolar lung air containing target drug aerosols (preventing shallow mouth-air fraud).',
+      how: 'Micro-machined hot-wire anemometer meters flow rate (15–25 L/min) while NDIR optical sensor verifies CO2 plateau reaches ≥ 4.5%.',
+      camPos: { x: -0.6, y: 3.8, z: 10 },
+      targetLook: { x: -1.2, y: 2.8, z: 0.2 },
+      dwell: 5000
+    },
+    {
+      partId: 'part_29',
+      num: '4',
+      title: '4.8 MHz Acoustophoresis Bulk Acoustic Wave (BAW) Cell',
+      subsystem: 'Pre-Concentration',
+      why: 'Acoustically focuses dilute sub-micron aerosols into a dense high-concentration central stream prior to capture.',
+      how: 'Piezoelectric BAW transducer generates 4.8 MHz ultrasonic standing waves whose acoustic radiation force moves aerosols into central nodal line.',
+      camPos: { x: 0.6, y: 3.2, z: 9 },
+      targetLook: { x: 0.0, y: 1.2, z: 0 },
+      dwell: 5000
+    },
+    {
+      partId: 'part_12',
+      num: '5',
+      title: '3D AeroSorb Electret Nanofiber Matrix',
+      subsystem: 'Sample Collection',
+      why: 'Captures and retains nanogram-level drug analytes with 99.9% trapping yield across exhalation.',
+      how: 'Permanently charged dipolar electret nanofibers (-30 kV/m) electrostatically attract and lock sub-micron drug aerosol droplets in 3D tortuous matrix.',
+      camPos: { x: 1.5, y: 2.4, z: 9 },
+      targetLook: { x: 1.1, y: 0.4, z: 0 },
+      dwell: 5200
+    },
+    {
+      partId: 'part_13',
+      num: '6',
+      title: 'Micro-Elution Chamber & Piezo Metering Pump',
+      subsystem: 'Micro-Fluidics',
+      why: 'Rapidly dissolves captured dry drug particles into a concentrated liquid sample for electrochemical analysis.',
+      how: 'Piezo micro-diaphragm pump injects exactly 40 µL extraction buffer through the AeroSorb matrix into the sensor channel in <1.2 seconds.',
+      camPos: { x: 2.2, y: 2.0, z: 8 },
+      targetLook: { x: 1.7, y: 0.4, z: 0 },
+      dwell: 5000
+    },
+    {
+      partId: 'part_16',
+      num: '7',
+      title: 'NanoMIP-8 Multi-Target Electrochemical Sensor',
+      subsystem: 'Biosensing',
+      why: 'Selectively recognizes 8 drug classes (THC, Cocaine, Opioids, Meth, Amphetamines, Benzodiazepines) with 24-month room temp shelf life.',
+      how: 'Synthetic molecularly imprinted polymers selectively bind target molecules, modulating redox electron transfer kinetics on graphene-FET electrodes.',
+      camPos: { x: 2.8, y: 1.8, z: 8 },
+      targetLook: { x: 2.3, y: 0.4, z: 0 },
+      dwell: 5400
+    },
+    {
+      partId: 'part_30',
+      num: '8',
+      title: 'Dual-Modal LSPR Surface Plasmon Engine',
+      subsystem: 'Optical Verification',
+      why: 'Cross-verifies electrochemical readings with optical localized surface plasmon resonance to eliminate false positives.',
+      how: '650 nm and 850 nm dual-wavelength LEDs measure refractive index nanometer shifts upon drug binding.',
+      camPos: { x: 3.2, y: 1.8, z: 8 },
+      targetLook: { x: 2.6, y: 0.2, z: 0 },
+      dwell: 5000
+    },
+    {
+      partId: 'part_31',
+      num: '9',
+      title: 'Micro-Peltier 4°C Quencher Cold Trap',
+      subsystem: 'Sample Preservation',
+      why: 'Prevents thermal degradation of labile drug metabolites during roadside temperature extremes.',
+      how: 'Rapid solid-state thermoelectric cooling chills the microfluidic channel to 4°C in <8 seconds.',
+      camPos: { x: 3.6, y: 1.5, z: 8 },
+      targetLook: { x: 2.9, y: 0.0, z: 0 },
+      dwell: 4800
+    },
+    {
+      partId: 'part_19',
+      num: '10',
+      title: 'Edge ML MCU Board & ATECC608B Crypto Element',
+      subsystem: 'Diagnostics & Security',
+      why: 'Executes real-time AI drug classification and cryptographically signs tamper-proof forensic court records.',
+      how: '480 MHz Cortex-M7 runs quantized neural network classifier while ATECC608B hardware signs ECDSA P-256 digital certificate.',
+      camPos: { x: 4.4, y: 1.2, z: 9 },
+      targetLook: { x: 3.5, y: -0.2, z: 0 },
+      dwell: 5200
+    }
+  ];
+
+  // --- 3D 360 Intro Orbit + Sequential Guided Tour Engine ---
   function toggleOrbitAndExpand(forcedVal) {
-    state.autoOrbitExpand = forcedVal !== undefined ? forcedVal : !state.autoOrbitExpand;
+    if (state.tourActive) {
+      exitTour();
+      return;
+    }
+    startGuidedTour();
+  }
 
-    if (btnAutoRotateExplode) {
-      btnAutoRotateExplode.classList.toggle('active', state.autoOrbitExpand);
-    }
-    if (btnOrbitExpandPreset) {
-      btnOrbitExpandPreset.classList.toggle('active', state.autoOrbitExpand);
-    }
-    if (menuToggleRotateExpand) {
-      menuToggleRotateExpand.classList.toggle('active', state.autoOrbitExpand);
-    }
-    if (orbitBtnLabel) {
-      orbitBtnLabel.textContent = state.autoOrbitExpand ? 'Orbit & Open (Active)' : '3D Orbit & Open Up';
+  function startGuidedTour() {
+    state.tourActive = true;
+    state.tourPhase = 'orbit';
+    state.tourStepIndex = 0;
+    state.tourPaused = false;
+    state.tourOrbitTraversed = 0.0;
+    state.orbitAngle = Math.atan2(camera.position.x, camera.position.z);
+    state.tourStepStartTime = performance.now();
+
+    if (btnAutoRotateExplode) btnAutoRotateExplode.classList.add('active');
+    if (btnOrbitExpandPreset) btnOrbitExpandPreset.classList.add('active');
+    if (menuToggleRotateExpand) menuToggleRotateExpand.classList.add('active');
+    if (orbitBtnLabel) orbitBtnLabel.textContent = 'Tour Active (Stop)';
+
+    if (tourBanner) tourBanner.classList.add('active');
+    if (tourPhaseLabel) tourPhaseLabel.textContent = 'PHASE 1: 360° OVERVIEW ORBIT';
+    if (tourStepTitle) tourStepTitle.textContent = 'Opening & Revolving Full 33-Part Architecture';
+    if (tourProgressFill) tourProgressFill.style.width = '0%';
+  }
+
+  function executeTourStep(index) {
+    if (index < 0 || index >= GUIDED_TOUR_STEPS.length) {
+      finishTour();
+      return;
     }
 
-    if (state.autoOrbitExpand) {
-      // Calculate current azimuth angle from camera position so rotation transitions seamlessly
-      state.orbitAngle = Math.atan2(camera.position.x, camera.position.z);
+    state.tourPhase = 'steps';
+    state.tourStepIndex = index;
+    state.tourStepStartTime = performance.now();
+    const step = GUIDED_TOUR_STEPS[index];
+
+    if (tourPhaseLabel) tourPhaseLabel.textContent = `STEP ${index + 1} OF 10: ${step.subsystem.toUpperCase()}`;
+    if (tourStepTitle) tourStepTitle.textContent = `${step.num}. ${step.title}`;
+    if (tourProgressFill) tourProgressFill.style.width = '0%';
+
+    selectComponent(step.partId);
+
+    animateCamera(step.camPos, step.targetLook, 750);
+  }
+
+  function nextTourStep() {
+    if (state.tourPhase === 'orbit') {
+      state.tourOrbitTraversed = Math.PI * 2;
+      executeTourStep(0);
+      return;
+    }
+    executeTourStep(state.tourStepIndex + 1);
+  }
+
+  function prevTourStep() {
+    if (state.tourPhase === 'steps') {
+      if (state.tourStepIndex > 0) {
+        executeTourStep(state.tourStepIndex - 1);
+      } else {
+        startGuidedTour();
+      }
     }
   }
 
-  function updateOrbitAndExpand() {
-    if (!state.autoOrbitExpand) return;
+  function togglePauseTour() {
+    state.tourPaused = !state.tourPaused;
+    if (tourPauseIcon) {
+      tourPauseIcon.setAttribute('data-lucide', state.tourPaused ? 'play' : 'pause');
+      if (window.lucide) lucide.createIcons();
+    }
+  }
 
-    // Smooth rotational speed (~0.012 rad/frame at 60fps)
-    state.orbitAngle += 0.012;
+  function finishTour() {
+    state.tourPhase = 'done';
+    if (tourPhaseLabel) tourPhaseLabel.textContent = '✅ GUIDED TOUR COMPLETE';
+    if (tourStepTitle) tourStepTitle.textContent = 'All 10 Subsystems Inspected • Explore Freely';
+    if (tourProgressFill) tourProgressFill.style.width = '100%';
 
-    const orbitRadius = 36.0;
-    const camX = Math.sin(state.orbitAngle) * orbitRadius;
-    const camZ = Math.cos(state.orbitAngle) * orbitRadius;
-    const camY = 8.5 + Math.sin(state.orbitAngle * 0.5) * 4.0; // gentle vertical sweep
+    setTimeout(() => {
+      if (state.tourPhase === 'done') {
+        exitTour();
+      }
+    }, 3500);
+  }
 
-    camera.position.set(camX, camY, camZ);
-    controls.target.set(0, 0, 0);
-    camera.lookAt(0, 0, 0);
+  function exitTour() {
+    state.tourActive = false;
+    state.tourPhase = 'none';
+    state.autoOrbitExpand = false;
 
-    // Dynamic continuous smooth breathing/expanding wave:
-    // Expands outward from 12% (close inspection) to 95% (full deconstructed internal view)
-    const wave = Math.sin(state.orbitAngle * 1.0) * 0.5 + 0.5; // 0.0 to 1.0
-    const targetPercent = 12 + wave * 83; // 12% -> 95%
-    
-    setExplodedSlider(targetPercent);
+    if (btnAutoRotateExplode) btnAutoRotateExplode.classList.remove('active');
+    if (btnOrbitExpandPreset) btnOrbitExpandPreset.classList.remove('active');
+    if (menuToggleRotateExpand) menuToggleRotateExpand.classList.remove('active');
+    if (orbitBtnLabel) orbitBtnLabel.textContent = '3D Orbit & Open Up';
+
+    if (tourBanner) tourBanner.classList.remove('active');
+  }
+
+  function updateTourInRenderLoop(now) {
+    if (!state.tourActive || state.tourPaused) return;
+
+    if (state.tourPhase === 'orbit') {
+      const speed = 0.014;
+      state.orbitAngle += speed;
+      state.tourOrbitTraversed += speed;
+
+      const orbitRadius = 36.0;
+      camera.position.x = Math.sin(state.orbitAngle) * orbitRadius;
+      camera.position.z = Math.cos(state.orbitAngle) * orbitRadius;
+      camera.position.y = 8.5 + Math.sin(state.orbitAngle * 0.5) * 4.0;
+      controls.target.set(0, 0, 0);
+      camera.lookAt(0, 0, 0);
+
+      // Smoothly expand from 0% -> 80% during the 360 degree spin
+      const progress360 = Math.min(1.0, state.tourOrbitTraversed / (Math.PI * 2));
+      const targetPercent = 10 + progress360 * 75; // 10% to 85%
+      setExplodedSlider(targetPercent);
+
+      if (tourProgressFill) {
+        tourProgressFill.style.width = `${progress360 * 100}%`;
+      }
+
+      // Once full 360 rotation is complete, start step 1
+      if (state.tourOrbitTraversed >= Math.PI * 2) {
+        executeTourStep(0);
+      }
+    } else if (state.tourPhase === 'steps') {
+      const step = GUIDED_TOUR_STEPS[state.tourStepIndex];
+      if (!step) return;
+
+      const elapsed = now - state.tourStepStartTime;
+      const progress = Math.min(1.0, elapsed / step.dwell);
+
+      if (tourProgressFill) {
+        tourProgressFill.style.width = `${progress * 100}%`;
+      }
+
+      if (elapsed >= step.dwell) {
+        executeTourStep(state.tourStepIndex + 1);
+      }
+    }
   }
 
   // Smooth Camera Animation
@@ -1236,6 +1468,12 @@ document.addEventListener('DOMContentLoaded', () => {
         closeAllPopovers();
       });
     }
+
+    // Tour Controller Buttons
+    if (btnTourPrev) btnTourPrev.addEventListener('click', prevTourStep);
+    if (btnTourPause) btnTourPause.addEventListener('click', togglePauseTour);
+    if (btnTourNext) btnTourNext.addEventListener('click', nextTourStep);
+    if (btnTourExit) btnTourExit.addEventListener('click', exitTour);
 
     sectionNavButtons.forEach(btn => {
       btn.addEventListener('click', () => {
@@ -1783,10 +2021,10 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // --- Render Loop ---
-  function animate() {
+  function animate(now) {
     requestAnimationFrame(animate);
     controls.update();
-    updateOrbitAndExpand();
+    updateTourInRenderLoop(now);
     updateParticlesAndBlowing();
     updateHotspotsPosition();
 

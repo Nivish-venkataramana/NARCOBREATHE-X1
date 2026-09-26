@@ -516,6 +516,131 @@ html, body {
   display: flex;
 }
 
+/* 3D Guided Tour Controller Banner */
+.tour-controller-banner {
+  position: absolute;
+  top: 50px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-20px);
+  background: rgba(4, 10, 22, 0.96);
+  backdrop-filter: blur(20px);
+  border: 1px solid #00d2ff;
+  border-radius: 12px;
+  padding: 8px 16px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.9), 0 0 20px rgba(0, 210, 255, 0.4);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 480px;
+  max-width: calc(100vw - 40px);
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+}
+
+.tour-controller-banner.active {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
+
+.tour-left-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tour-pulse-dot {
+  width: 9px;
+  height: 9px;
+  background: #00d2ff;
+  border-radius: 50%;
+  box-shadow: 0 0 10px #00d2ff;
+  animation: pulseTourDot 1.2s ease-in-out infinite;
+}
+
+@keyframes pulseTourDot {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.4); opacity: 0.6; }
+}
+
+.tour-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tour-phase-label {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 800;
+  color: var(--accent-cyan);
+  letter-spacing: 0.8px;
+}
+
+.tour-step-title {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.tour-controls-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tour-ctrl-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 700;
+  transition: all 0.15s ease;
+}
+
+.tour-ctrl-btn svg { width: 12px; height: 12px; }
+.tour-ctrl-btn:hover { background: rgba(0, 210, 255, 0.25); border-color: #00d2ff; }
+
+.tour-exit-btn {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+}
+
+.tour-exit-btn:hover {
+  background: rgba(239, 68, 68, 0.4);
+  border-color: #ef4444;
+  color: #ffffff;
+}
+
+.tour-progress-bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.tour-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #00d2ff, #a855f7);
+  width: 0%;
+  transition: width 0.1s linear;
+}
+
 .hud-top-bar {
   display: flex;
   align-items: center;
