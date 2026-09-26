@@ -34,6 +34,28 @@ The **NARCOBREATHE X1** is a portable, research-grade breath-aerosol analyzer en
    - **NanoMIP-8 Multi-Target Electrochemical Array** (Molecularly Imprinted Polymers on graphene-FET micro-electrodes) quantifying 8 drug classes in real time.
    - **Security:** Microchip ATECC608B Hardware Secure Element (ECDSA P-256 Signed Audit Log).
 
+
+---
+
+## Fluid Dynamics & Mathematical Formulations
+
+### 1. 90° Upward Gravitational Separation
+The terminal settling velocity for droplet separation under gravity and inertial diversion:
+$$v_{\text{terminal}} = \frac{\rho_{\text{droplet}} \cdot g \cdot d_p^2}{18 \mu_{\text{air}}}$$
+- **Saliva Droplets ($d_p \ge 10\ \mu\text{m}$):** Gravitational inertia overcomes flow streamlines at the 90° bend, directing liquid down the conical funnel into the SAP solidification bed.
+- **Drug Aerosols ($d_p \in [0.1, 2.5]\ \mu\text{m}$):** Low inertia allows 100% aerodynamic conveyance past the hydrophobic $1.0\text{--}5.0\ \mu\text{m}$ PTFE barrier.
+
+### 2. Multi-Nozzle AeroCapture Impaction Physics
+To trap sub-micron aerosolized drug particles onto the porous depth membrane without generating excessive respiratory backpressure:
+$$Stk = \frac{\rho_p \cdot d_p^2 \cdot U_j \cdot C_c}{9 \cdot \mu_{\text{air}} \cdot W_{\text{nozzle}}}$$
+$$\Delta P = \frac{\rho_{\text{air}} \cdot Q^2}{2 \cdot (N \cdot C_d \cdot A_{\text{nozzle}})^2}$$
+- Splitting the total exhalation flow $Q$ across $N = 12$ parallel micro-nozzles maintains jet velocity $U_j = 20\text{--}30\text{ m/s}$ ($Stk \gg 1$) while keeping user exhalation backpressure $< 0.3\text{ kPa}$.
+
+### 3. Anti-Condensation Thermal Balance
+Breath air at $35^\circ\text{C}$ is $\sim 95\%\ \text{RH}$. To prevent condensation droplet formation and filter clogging:
+$$T_{\text{manifold}} \ge T_{\text{breath}} \approx 38^\circ\text{C}$$
+Closed-loop PTC ceramic heaters maintain the isothermal boundary across the internal sample channels.
+
 ---
 
 ## Project Structure
