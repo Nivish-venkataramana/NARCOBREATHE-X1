@@ -121,6 +121,10 @@
           </button>
           <div class="dropdown-popover dropdown-right" id="right-popover">
             <div class="dropdown-section-title"><i data-lucide="cpu"></i> SUBSYSTEM TELEMETRY</div>
+            <button class="dropdown-item" id="menu-open-innovations-item">
+              <i data-lucide="sparkles"></i>
+              <span>Key Innovations & Deep-Tech (PDF)</span>
+            </button>
             <button class="dropdown-item" id="menu-open-diag">
               <i data-lucide="file-text"></i>
               <span>Open Diagnostics & I/O Drawer</span>
@@ -150,9 +154,16 @@
           </div>
         </div>
 
+        <button class="drawer-toggle-btn innovation-highlight-btn" id="btn-open-innovations" title="View Key Deep-Tech Innovations from Engineering PDF">
+          <i data-lucide="sparkles"></i>
+          <span>Key Innovations</span>
+          <span class="pulse-tag">PDF</span>
+        </button>
+
         <button class="drawer-toggle-btn highlight" id="btn-open-matrix" title="Open Full Physical Process Matrix">
           <i data-lucide="layers"></i>
           <span>Process Matrix</span>
+        </button>
         </button>
       </div>
     </header>
@@ -639,6 +650,244 @@
             <div class="m-box m-out"><strong>OUTPUT:</strong> Sealed physical specimen vial ready for laboratory
               LC-MS/MS verification</div>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Key Innovations & Deep-Tech Architecture Modal (from Engineering PDF) -->
+  <div id="innovations-modal" class="matrix-modal-overlay hidden">
+    <div class="matrix-modal-window innovations-modal-window">
+      <div class="matrix-modal-header">
+        <div class="modal-title-group">
+          <i data-lucide="sparkles" class="cyan-icon"></i>
+          <div>
+            <h2>KEY INNOVATIONS & DEEP-TECH ARCHITECTURE (4-PAGE SPECIFICATION)</h2>
+            <p class="modal-subtitle">Breakthrough physical, fluidic, thermal, and sensor innovations implemented from the hand-drawn engineering design</p>
+          </div>
+        </div>
+        <button id="btn-close-innovations" class="matrix-close-btn">&times;</button>
+      </div>
+
+      <div class="innovations-modal-body">
+        <div class="innovations-grid">
+          
+          <!-- Innovation 1 -->
+          <div class="innovation-card">
+            <div class="inno-card-header">
+              <div class="inno-badge">INNOVATION 01</div>
+              <span class="inno-tag">Stage 2 Fluidics</span>
+            </div>
+            <h3 class="inno-title">90° Gravitational Saliva Separator + Instant SAP Solidification</h3>
+            <p class="inno-desc">Solves roadside saliva flooding by using aerodynamic density separation coupled with instant chemical gelation.</p>
+            
+            <div class="inno-detail-box">
+              <div class="inno-stat-row">
+                <span class="stat-label">Separation Principle:</span>
+                <span class="stat-val">90° upward turn (gravity pulls dense drops $d \ge 10\ \mu\text{m}$ down)</span>
+              </div>
+              <div class="inno-stat-row">
+                <span class="stat-label">Aerosol Barrier:</span>
+                <span class="stat-val">$1.0\text{--}5.0\ \mu\text{m}$ hydrophobic PTFE/PVDF membrane (passes drug aerosols, repels liquid)</span>
+              </div>
+              <div class="inno-stat-row">
+                <span class="stat-label">Safe Fallback Plan:</span>
+                <span class="stat-val">Conical collection funnel with narrow restriction throat prevents saliva splashback</span>
+              </div>
+              <div class="inno-stat-row">
+                <span class="stat-label">Solidification Bed:</span>
+                <span class="stat-val">Superabsorbent Polymer (SAP) turns liquid saliva into solid non-sloshing gel in &lt;1.5s</span>
+              </div>
+            </div>
+
+            <div class="inno-action-footer">
+              <button class="btn-inspect-inno" data-part-id="part_02">
+                <i data-lucide="eye"></i>
+                <span>Inspect Saliva Separator in 3D CAD</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Innovation 2 -->
+          <div class="innovation-card">
+            <div class="inno-card-header">
+              <div class="inno-badge">INNOVATION 02</div>
+              <span class="inno-tag">Stage 4 AeroCapture</span>
+            </div>
+            <h3 class="inno-title">Zero-Backpressure Multi-Nozzle Jet Array ($20\text{--}30\text{ m/s}$)</h3>
+            <p class="inno-desc">Enables effortless human exhalation ($&lt;0.3\text{ kPa}$ resistance) while generating extreme inertial impaction velocities.</p>
+            
+            <div class="inno-detail-box">
+              <div class="inno-stat-row">
+                <span class="stat-label">The Physics Problem:</span>
+                <span class="stat-val">Single nozzle creates high backpressure ($&gt;4\text{ kPa}$), making exhalation difficult</span>
+              </div>
+              <div class="inno-stat-row">
+                <span class="stat-label">Engineering Solution:</span>
+                <span class="stat-val">12 parallel micro-nozzles distribute breath flow, dropping backpressure to $&lt;0.3\text{ kPa}$</span>
+              </div>
+              <div class="inno-stat-row">
+                <span class="stat-label">Jet Velocity:</span>
+                <span class="stat-val">Accelerates airflow from $1\text{--}5\text{ m/s}$ up to $20\text{--}30\text{ m/s}$</span>
+              </div>
+              <div class="inno-stat-row">
+                <span class="stat-label">Inertial Impaction:</span>
+                <span class="stat-val">High Stokes Number ($Stk \gg 1$) forces $0.1\text{--}2.5\ \mu\text{m}$ drug aerosols into porous depth sponge</span>
+              </div>
+            </div>
+
+            <div class="inno-action-footer">
+              <button class="btn-inspect-inno" data-part-id="part_11">
+                <i data-lucide="eye"></i>
+                <span>Inspect Multi-Nozzle Array in 3D CAD</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Innovation 3 -->
+          <div class="innovation-card">
+            <div class="inno-card-header">
+              <div class="inno-badge">INNOVATION 03</div>
+              <span class="inno-tag">Stage 5 Micro-Elution</span>
+            </div>
+            <h3 class="inno-title">Sponge-Matrix Micro-Elution &amp; Dual Piezo Micro-Pumps</h3>
+            <p class="inno-desc">Replaces complex fluidic tubing with a self-absorbing sponge membrane and pressurized air piston drive.</p>
+            
+            <div class="inno-detail-box">
+              <div class="inno-stat-row">
+                <span class="stat-label">Sponge Absorption:</span>
+                <span class="stat-val">Trapping membrane absorbs $40\ \mu\text{L}$ solvent like a sponge without dripping or leaking</span>
+              </div>
+              <div class="inno-stat-row">
+                <span class="stat-label">Static Diffusion:</span>
+                <span class="stat-val">Dry captured drug particles dissolve rapidly into the solvent in static equilibrium</span>
+              </div>
+              <div class="inno-stat-row">
+                <span class="stat-label">Dual Micro-Pumps:</span>
+                <span class="stat-val">Pump #1: Piezo Solvent Dispenser ($40\ \mu\text{L}$); Pump #2: Piezo Air Piston Pump</span>
+              </div>
+              <div class="inno-stat-row">
+                <span class="stat-label">Transport Mechanism:</span>
+                <span class="stat-val">Air column drives concentrated fluid plug down narrow Sensor Tube directly to NanoMIP-8</span>
+              </div>
+            </div>
+
+            <div class="inno-action-footer">
+              <button class="btn-inspect-inno" data-part-id="part_12">
+                <i data-lucide="eye"></i>
+                <span>Inspect Porous Sponge &amp; Micro-Pumps in 3D</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Innovation 4 -->
+          <div class="innovation-card">
+            <div class="inno-card-header">
+              <div class="inno-badge">INNOVATION 04</div>
+              <span class="inno-tag">Stage 3 Thermal Control</span>
+            </div>
+            <h3 class="inno-title">Closed-Loop Isothermal Anti-Condensation Manifold ($38^\circ\text{C}$)</h3>
+            <p class="inno-desc">Eliminates moisture droplet condensation and filter wetting by maintaining hardware temperature above breath dew point.</p>
+            
+            <div class="inno-detail-box">
+              <div class="inno-stat-row">
+                <span class="stat-label">Moisture Challenge:</span>
+                <span class="stat-val">Exhaled breath is saturated with water vapor ($\sim 95\%\ \text{RH}$ at $35^\circ\text{C}$)</span>
+              </div>
+              <div class="inno-stat-row">
+                <span class="stat-label">Dew Point Management:</span>
+                <span class="stat-val">Internal manifold pre-heated to $38^\circ\text{C}$ via PTC ceramic thermal elements</span>
+              </div>
+              <div class="inno-stat-row">
+                <span class="stat-label">Anti-Clogging:</span>
+                <span class="stat-val">Maintains exhalation in gas/vapor phase, preventing micro-filter pore occlusion</span>
+              </div>
+              <div class="inno-stat-row">
+                <span class="stat-label">PID Feedback:</span>
+                <span class="stat-val">Dual NTC thermistors regulate power consumption dynamically from Li-Ion battery</span>
+              </div>
+            </div>
+
+            <div class="inno-action-footer">
+              <button class="btn-inspect-inno" data-part-id="part_06">
+                <i data-lucide="eye"></i>
+                <span>Inspect PTC Heating Manifold in 3D CAD</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Innovation 5 -->
+          <div class="innovation-card">
+            <div class="inno-card-header">
+              <div class="inno-badge">INNOVATION 05</div>
+              <span class="inno-tag">Stage 3 Logic Gate</span>
+            </div>
+            <h3 class="inno-title">Breath Authentication Logic Gate ($\Delta P$ Continuity + NDIR $4\text{--}5\%\ \text{CO}_2$)</h3>
+            <p class="inno-desc">Guarantees true alveolar deep-lung sample extraction and detects cheat attempts (compressed air, shallow breath).</p>
+            
+            <div class="inno-detail-box">
+              <div class="inno-stat-row">
+                <span class="stat-label">Volume Gating:</span>
+                <span class="stat-val">Differential pressure transducers enforce $\ge 1.2\text{ kPa}$ continuous blow for 5.0 seconds</span>
+              </div>
+              <div class="inno-stat-row">
+                <span class="stat-label">Alveolar Gas QC:</span>
+                <span class="stat-val">Fast NDIR optical bench confirms $4.0\text{--}5.0\%\ \text{CO}_2$ concentration</span>
+              </div>
+              <div class="inno-stat-row">
+                <span class="stat-label">Anti-Cheat Safety:</span>
+                <span class="stat-val">Rejects ambient compressed air, balloons, or shallow mouth air with instant re-blow prompt</span>
+              </div>
+              <div class="inno-stat-row">
+                <span class="stat-label">Electronic Gating:</span>
+                <span class="stat-val">Microcontroller opens Inlet Isolation Valve only when all physiological thresholds are satisfied</span>
+              </div>
+            </div>
+
+            <div class="inno-action-footer">
+              <button class="btn-inspect-inno" data-part-id="part_07">
+                <i data-lucide="eye"></i>
+                <span>Inspect Pressure &amp; CO2 Logic Gate in 3D</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Innovation 6 -->
+          <div class="innovation-card">
+            <div class="inno-card-header">
+              <div class="inno-badge">INNOVATION 06</div>
+              <span class="inno-tag">Stage 6 Biosensing &amp; Security</span>
+            </div>
+            <h3 class="inno-title">NanoMIP-8 Multi-Target Array + ATECC608B Cryptographic Security</h3>
+            <p class="inno-desc">Delivers 24-month room-temperature shelf life with sub-ng/mL sensitivity and court-admissible audit tokens.</p>
+            
+            <div class="inno-detail-box">
+              <div class="inno-stat-row">
+                <span class="stat-label">Synthetic NanoMIPs:</span>
+                <span class="stat-val">Replaces fragile biological antibodies with durable molecularly imprinted polymer cavities</span>
+              </div>
+              <div class="inno-stat-row">
+                <span class="stat-label">8-Target Detection:</span>
+                <span class="stat-val">Simultaneous DPV redox measurement of THC, Cocaine, Heroin, Meth, Fentanyl, etc.</span>
+              </div>
+              <div class="inno-stat-row">
+                <span class="stat-label">Hardware Cryptography:</span>
+                <span class="stat-val">Microchip ATECC608B signs each test record with ECDSA P-256 and SHA-256 HMAC</span>
+              </div>
+              <div class="inno-stat-row">
+                <span class="stat-label">Chain of Custody:</span>
+                <span class="stat-val">Creates tamper-proof digital certificates ready for court admissibility</span>
+              </div>
+            </div>
+
+            <div class="inno-action-footer">
+              <button class="btn-inspect-inno" data-part-id="part_16">
+                <i data-lucide="eye"></i>
+                <span>Inspect NanoMIP-8 &amp; Crypto Element in 3D</span>
+              </button>
+            </div>
+          </div>
+
         </div>
       </div>
     </div>
