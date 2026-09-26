@@ -162,41 +162,52 @@
       <!-- Fullscreen Three.js Canvas -->
       <div id="canvas-container"></div>
 
-      <!-- Live Dynamic Process & Output Floating HUD -->
-      <div class="live-process-hud" id="live-process-hud">
-        <div class="hud-top-bar">
-          <div class="hud-title-wrap">
-            <span class="hud-stage-dot"></span>
-            <span class="hud-stage-name" id="hud-comp-name">NanoMIP-8 Multi-Target Sensor</span>
-          </div>
-          <span class="hud-subsystem-pill" id="hud-subsystem-pill">Analytical Cartridge</span>
-        </div>
+      <!-- Interactive Pop-up / Dropdown Process HUD Wrap -->
+      <div class="hud-dropdown-wrap" id="hud-dropdown-wrap">
+        <button class="hud-dropdown-trigger-btn" id="btn-toggle-hud" title="Click to Open / Close Process & Working Pop-up">
+          <span class="hud-stage-dot"></span>
+          <span class="hud-trigger-label" id="hud-trigger-label">NanoMIP-8 Multi-Target Sensor</span>
+          <span class="hud-trigger-pill">PROCESS & WORKING</span>
+          <i data-lucide="chevron-down" class="hud-chevron-icon" id="hud-chevron"></i>
+        </button>
 
-        <div class="hud-flow-grid">
-          <div class="flow-node flow-node-in">
-            <div class="node-head"><i data-lucide="log-in"></i> INPUT STAGE</div>
-            <div class="node-main-txt" id="hud-in-type">40 µL Liquid Drug Sample</div>
-            <div class="node-sub-txt" id="hud-in-params">Electrolyte + Dissolved Bio-Analytes</div>
+        <div class="live-process-hud dropdown-hud-popover" id="live-process-hud">
+          <div class="hud-top-bar">
+            <div class="hud-title-wrap">
+              <span class="hud-stage-dot"></span>
+              <span class="hud-stage-name" id="hud-comp-name">NanoMIP-8 Multi-Target Sensor</span>
+            </div>
+            <div class="hud-top-actions">
+              <span class="hud-subsystem-pill" id="hud-subsystem-pill">Analytical Cartridge</span>
+              <button class="hud-close-btn" id="btn-close-hud" title="Close Process Pop-up">&times;</button>
+            </div>
           </div>
-          <div class="flow-arrow-indicator">&rarr;</div>
-          <div class="flow-node flow-node-proc">
-            <div class="node-head"><i data-lucide="cpu"></i> PHYSICAL PROCESS</div>
-            <div class="node-main-txt" id="hud-proc-mech">Selective NanoMIP Cavity Binding</div>
-            <div class="node-sub-txt" id="hud-proc-details">Receptor binding modulates redox electron kinetics</div>
-          </div>
-          <div class="flow-arrow-indicator">&rarr;</div>
-          <div class="flow-node flow-node-out">
-            <div class="node-head"><i data-lucide="log-out"></i> EXACT OUTPUT</div>
-            <div class="node-main-txt" id="hud-out-type">8 Analog Redox Current Signals</div>
-            <div class="node-sub-txt" id="hud-out-target">10 pA to 10 µA nano-ampere curves to AFE</div>
-          </div>
-        </div>
 
-        <!-- Dynamic Part Breakthrough Innovation Callout -->
-        <div class="hud-innovation-bar">
-          <span class="inno-badge"><i data-lucide="sparkles"></i> INNOVATION</span>
-          <span class="inno-desc" id="hud-innovation-desc">Synthetic Molecularly Imprinted Polymer (NanoMIP) 8-channel
-            array delivering antibody-like sensitivity with 24-month room-temp shelf life.</span>
+          <div class="hud-flow-grid">
+            <div class="flow-node flow-node-in">
+              <div class="node-head"><i data-lucide="log-in"></i> INPUT STAGE</div>
+              <div class="node-main-txt" id="hud-in-type">40 µL Liquid Drug Sample</div>
+              <div class="node-sub-txt" id="hud-in-params">Electrolyte + Dissolved Bio-Analytes</div>
+            </div>
+            <div class="flow-arrow-indicator">&rarr;</div>
+            <div class="flow-node flow-node-proc">
+              <div class="node-head"><i data-lucide="cpu"></i> PHYSICAL PROCESS</div>
+              <div class="node-main-txt" id="hud-proc-mech">Selective NanoMIP Cavity Binding</div>
+              <div class="node-sub-txt" id="hud-proc-details">Receptor binding modulates redox electron kinetics</div>
+            </div>
+            <div class="flow-arrow-indicator">&rarr;</div>
+            <div class="flow-node flow-node-out">
+              <div class="node-head"><i data-lucide="log-out"></i> EXACT OUTPUT</div>
+              <div class="node-main-txt" id="hud-out-type">8 Analog Redox Current Signals</div>
+              <div class="node-sub-txt" id="hud-out-target">10 pA to 10 µA nano-ampere curves to AFE</div>
+            </div>
+          </div>
+
+          <!-- Dynamic Part Breakthrough Innovation Callout -->
+          <div class="hud-innovation-bar">
+            <span class="inno-badge"><i data-lucide="sparkles"></i> INNOVATION</span>
+            <span class="inno-desc" id="hud-innovation-desc">Synthetic Molecularly Imprinted Polymer (NanoMIP) 8-channel array delivering antibody-like sensitivity with 24-month room-temp shelf life.</span>
+          </div>
         </div>
       </div>
 

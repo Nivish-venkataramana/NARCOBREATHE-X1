@@ -1030,6 +1030,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (diagInno && part.innovation) diagInno.textContent = part.innovation;
 
     // Live Floating Process & Output & Innovation HUD on 3D Viewport
+    const hudTriggerLabel = document.getElementById('hud-trigger-label');
     const hudCompName = document.getElementById('hud-comp-name');
     const hudSubsystem = document.getElementById('hud-subsystem-pill');
     const hudInType = document.getElementById('hud-in-type');
@@ -1039,6 +1040,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const hudOutType = document.getElementById('hud-out-type');
     const hudOutTarget = document.getElementById('hud-out-target');
     const hudInnoDesc = document.getElementById('hud-innovation-desc');
+
+    if (hudTriggerLabel) {
+      hudTriggerLabel.textContent = part.name;
+    }
 
     if (hudCompName && part.inputData) {
       hudCompName.textContent = part.name;
@@ -1178,6 +1183,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // --- Event Listeners Setup ---
   function setupEventListeners() {
+    // Process & Working HUD Pop-up / Dropdown Toggle
+    const btnToggleHud = document.getElementById('btn-toggle-hud');
+    const liveProcessHud = document.getElementById('live-process-hud');
+    const btnCloseHud = document.getElementById('btn-close-hud');
+
+    if (btnToggleHud && liveProcessHud) {
+      btnToggleHud.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = liveProcessHud.classList.contains('active');
+        liveProcessHud.classList.toggle('active', !isOpen);
+        btnToggleHud.classList.toggle('active', !isOpen);
+      });
+    }
+
+    if (btnCloseHud && liveProcessHud) {
+      btnCloseHud.addEventListener('click', (e) => {
+        e.stopPropagation();
+        liveProcessHud.classList.remove('active');
+        if (btnToggleHud) btnToggleHud.classList.remove('active');
+      });
+    }
+
     explodedSlider.addEventListener('input', (e) => {
       const val = parseFloat(e.target.value);
       explodedVal.textContent = `${Math.round(val)}%`;
