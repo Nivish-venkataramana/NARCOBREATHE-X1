@@ -61,27 +61,27 @@ window.BOM_DATA = [
   },
   {
     id: 'part_03',
-    name: '5mm Spiral Cyclonic Saliva Separator & Wetted-Wall Trap',
+    name: '90° Gravitational Saliva Separator & Superabsorbent Polymer (SAP) Trap',
     subsystem: 'Sample Conditioning & Saliva Extraction',
-    material: 'Optically Clear Polycarbonate Housing + Hydrophilic Sintered Porous Lining + 0.22µm ePTFE',
-    dims: '28.0 × 24.0 × 18.0 mm (Channel ID: Ø 5.0 mm)',
-    tolerance: 'Spiral path length 65 mm • Breakthrough > 200 kPa',
-    principle: 'Tangential inlet accelerating breath into ~5 mm internal diameter spiral passage with hydrophilic porous wetted-wall capillary retention.',
-    desc: 'Tangential inlet forces exhalation into a tight ~5 mm spiral channel. Centrifugal radial acceleration impacts heavy saliva droplets (>10 µm) into a hydrophilic wetted-wall lining that locks liquid in place, while sub-micron drug aerosols stay centered in the vortex core.',
-    innovation: '~5 mm spiral airflow passage coupled with a hydrophilic porous wetted-wall lining achieving 99.8% oral saliva liquid extraction with zero aerosol attenuation.',
+    material: 'Optically Clear Polycarbonate Housing + Superabsorbent Polymer (SAP) Gel Lining + LSR Check Valve',
+    dims: '32.0 × 26.0 × 20.0 mm (90° Upward Chimney ID: Ø 5.0 mm)',
+    tolerance: '90° turn radius 2.5 mm • Anti-reflux nozzle Ø 1.2 mm • Breakthrough > 200 kPa',
+    principle: '90° upward inertial/gravitational bypass directs sub-micron drug aerosols up while dense saliva enters conical funnel with anti-backflow throat and solidifies in SAP lining.',
+    desc: 'Blown exhalation passes through a one-way check valve. The 90° upward bend separates sub-micron drug aerosols from saliva, as gravitational force and higher droplet mass prevent liquid saliva from turning upward. Liquid saliva continues horizontally into a conical funnel with a narrow anti-reflux throat, where it is instantly absorbed and solidified by a Superabsorbent Polymer (SAP) lining.',
+    innovation: '90° vertical gravitational bypass with narrow anti-reflux restriction nozzle and instant-solidification Superabsorbent Polymer (SAP) lining preventing sample dilution, sloshing, and regurgitation.',
     inputData: {
-      type: 'Tangential Saliva-Laden Exhalation Stream',
-      state: 'Two-Phase Mist (Aerosols 0.1–2.5 µm + Saliva Droplets >10 µm)',
-      params: 'Flow Velocity: 12–18 m/s • Inlet ID: Ø 5.0 mm'
+      type: 'Raw Blown Exhalation Stream (Air + Aerosol + Saliva)',
+      state: 'Two-Phase Flow (Aerosols 0.1–2.5 µm + Liquid Saliva Droplets >10 µm)',
+      params: 'Flow: 15–25 L/min • Cracking Pressure: ≥ 0.15 kPa • Temp: 34–37°C'
     },
     processData: {
-      mechanism: 'Centrifugal Spiral Droplet Impaction & Porous Wetted-Wall Capillary Locking',
-      details: 'Mouthpiece → Tangential Inlet → ~5 mm Spiral Passage → Centrifugal Inertial Impaction (>1200 g) → Hydrophilic Porous/Wetted Wall Captures Liquid Saliva → Sub-Micron Drug Aerosols continue downstream.'
+      mechanism: '90° Gravitational Inertial Bypass + Narrow Throat Anti-Backflow + SAP Instant Solidification',
+      details: 'Blown Air → One-Way Valve (prevents backflow) → 90° Upward Turn (gravity & low mass carry Aerosol + Air up) → Dense Saliva continues straight into Conical Funnel → Narrow Throat (fallback anti-reflux barrier) → Superabsorbent Polymer Lining instantly solidifies liquid saliva into a stable gel.'
     },
     outputData: {
-      type: 'Conditioned Alveolar Aerosol Stream (Saliva-Free)',
-      form: 'Clean Dry Sub-Micron Aerosol Core (0.1–2.5 µm)',
-      target: '2.4 MHz Ultrasonic Concentrator & AeroCapture Impactor'
+      type: 'Aerosol + Air (Upward to Sensors) + Solidified Saliva Gel (Locked in Reservoir)',
+      form: 'Clean Sub-Micron Aerosols (0.1–2.5 µm) sent upward; 100% of saliva permanently solidified',
+      target: 'Pneumatic Manifold, MEMS Sensors & Ultrasonic Concentrator'
     },
     explosionAxis: { x: -2.6, y: 1.2, z: 0.0 },
     meshId: 'saliva_trap'

@@ -190,48 +190,65 @@ document.addEventListener('DOMContentLoaded', () => {
         break;
       }
 
-      // 3. 5mm Spiral Cyclonic Saliva Separator & Wetted-Wall Trap
+      // 3. 90° Gravitational Saliva Separator & Superabsorbent Polymer (SAP) Trap
       case 'part_03': {
-        // Clear Polycarbonate Outer Cyclonic Chamber
-        const body = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 2.2, 24), materials.clearPolycarbonate);
-        body.position.set(-2.6, 1.2, 0);
-        g.add(body);
+        // Horizontal Intake Conduit (carrying raw blown breath)
+        const intakeTube = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 2.2, 24), materials.clearPolycarbonate);
+        intakeTube.rotation.z = Math.PI / 2;
+        intakeTube.position.set(-2.8, 1.2, 0);
+        g.add(intakeTube);
 
-        // Tangential Inlet Nozzle (5mm ID scale)
-        const tangInlet = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 1.0, 16), materials.darkAnodized);
-        tangInlet.rotation.z = Math.PI / 2;
-        tangInlet.position.set(-3.2, 1.9, 0.7);
-        g.add(tangInlet);
+        // Internal One-Way Anti-Backflow Check Flap
+        const checkValveFlap = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.65, 0.65), materials.glowAmber);
+        checkValveFlap.position.set(-3.4, 1.2, 0);
+        checkValveFlap.rotation.z = 0.25; // angled flapper
+        g.add(checkValveFlap);
 
-        // Internal ~5mm Spiral Airflow Passage (Toroidal spiral helix segments)
-        for (let i = 0; i < 3; i++) {
-          const spiralRing = new THREE.Mesh(
-            new THREE.TorusGeometry(0.75, 0.18, 12, 32, Math.PI * 1.5),
-            materials.glowCyan
-          );
-          spiralRing.rotation.x = Math.PI / 2;
-          spiralRing.rotation.z = (i * Math.PI) / 3;
-          spiralRing.position.set(-2.6, 1.8 - i * 0.5, 0);
-          g.add(spiralRing);
-        }
+        // 90° Upward Outlet Chimney (for Aerosol + Air climbing against gravity)
+        const upwardChimney = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 1.6, 24), materials.clearPolycarbonate);
+        upwardChimney.position.set(-2.6, 2.0, 0);
+        g.add(upwardChimney);
 
-        // Hydrophilic Porous / Sintered Wetted-Wall Capillary Capture Sleeve (Inner perimeter)
-        const wettedWall = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.95, 0.95, 1.8, 24, 1, true),
-          materials.titanium
+        // Glowing 90° Upward Aerosol Stream Core (sub-micron drug aerosol flow)
+        const aerosolStream = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 1.4, 16), materials.glowCyan);
+        aerosolStream.position.set(-2.6, 1.9, 0);
+        g.add(aerosolStream);
+
+        // 90° Elbow Connection Torus (smooth airflow turn)
+        const elbowTor = new THREE.Mesh(
+          new THREE.TorusGeometry(0.36, 0.18, 16, 24, Math.PI / 2),
+          materials.glowCyan
         );
-        wettedWall.position.set(-2.6, 1.2, 0);
-        g.add(wettedWall);
+        elbowTor.position.set(-2.6, 1.2, 0);
+        elbowTor.rotation.y = Math.PI / 2;
+        g.add(elbowTor);
 
-        // Sump & Liquid Retention Reservoir
-        const sump = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.35, 0.8, 16), materials.clearPolycarbonate);
-        sump.position.set(-2.6, -0.1, 0);
-        g.add(sump);
+        // Conical Saliva Collection Funnel (converging horizontally towards narrow throat)
+        const funnel = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.16, 1.0, 24), materials.clearPolycarbonate);
+        funnel.rotation.z = -Math.PI / 2;
+        funnel.position.set(-2.0, 1.2, 0);
+        g.add(funnel);
 
-        // Hydrophilic Sintered Sump Plug
-        const sumpPlug = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.25, 16), materials.glowTeal || materials.glowCyan);
-        sumpPlug.position.set(-2.6, -0.4, 0);
-        g.add(sumpPlug);
+        // Narrow Restriction Throat (Fallback Safe Plan to prevent saliva backflow)
+        const narrowThroat = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.6, 24), materials.darkAnodized);
+        narrowThroat.rotation.z = -Math.PI / 2;
+        narrowThroat.position.set(-1.3, 1.2, 0);
+        g.add(narrowThroat);
+
+        // Superabsorbent Polymer (SAP) Instant Solidification Reservoir Housing
+        const sapChamber = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.4, 1.3), materials.clearPolycarbonate);
+        sapChamber.position.set(-0.35, 1.2, 0);
+        g.add(sapChamber);
+
+        // Superabsorbent Polymer (SAP) Active Micro-Porous Lining (Lined on all inner walls)
+        const sapLining = new THREE.Mesh(new THREE.BoxGeometry(1.36, 1.26, 1.16), materials.glowTeal);
+        sapLining.position.set(-0.35, 1.2, 0);
+        g.add(sapLining);
+
+        // Solidified Saliva Gel Matrix Core (Locked liquid that cannot slosh or leak)
+        const gelCore = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.85, 0.75), materials.aluminaCeramic || materials.glowCyan);
+        gelCore.position.set(-0.35, 1.2, 0);
+        g.add(gelCore);
         break;
       }
 
@@ -960,10 +977,10 @@ document.addEventListener('DOMContentLoaded', () => {
     {
       partId: 'part_03',
       num: '2',
-      title: '5mm Spiral Cyclonic Saliva Separator & Wetted Wall',
-      subsystem: 'Sample Conditioning',
-      why: 'Extracts 99.8% of heavy oral saliva droplets without losing target sub-micron drug aerosols.',
-      how: 'Tangential inlet accelerates breath into tight ~5mm spiral channel (>1200g centrifugal acceleration), impacting saliva onto hydrophilic porous wetted-wall capillary lining while sub-micron drug aerosols stay centered in vortex core.',
+      title: '90° Gravitational Saliva Separator & SAP Trap',
+      subsystem: 'Sample Conditioning & Saliva Extraction',
+      why: 'Separates oral liquid saliva from sub-micron drug aerosols using a 90° gravitational turn and locks saliva instantly in a superabsorbent polymer (SAP) lining.',
+      how: 'Blown exhalation passes a one-way check valve; drug aerosols make a 90° upward turn against gravity while dense saliva continues into a conical funnel with an anti-reflux restriction throat and solidifies instantly in the SAP lining.',
       camPos: { x: -2.0, y: 3.2, z: 11 },
       targetLook: { x: -2.6, y: 1.2, z: 0 },
       dwell: 5400
@@ -1837,7 +1854,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const KEY_HOTSPOTS = [
     { id: 'part_01', num: '1', name: 'Mouthpiece & Valve' },
-    { id: 'part_03', num: '2', name: 'Cyclonic Saliva Trap' },
+    { id: 'part_03', num: '2', name: '90° Gravitational Saliva Separator & SAP Trap' },
     { id: 'part_10', num: '3', name: 'Pneumatic Manifold' },
     { id: 'part_05', num: '4', name: 'MEMS & NDIR Sensors' },
     { id: 'part_29', num: '5', name: 'Acoustic BAW Cell' },

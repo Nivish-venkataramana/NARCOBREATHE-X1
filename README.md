@@ -13,7 +13,7 @@ The **NARCOBREATHE X1** is a portable, research-grade breath-aerosol analyzer en
 - **Form Factor:** $220 \times 105 \times 65\text{ mm}$ ($685\text{ g}$)
 - **Chassis Skeleton:** CNC Machined Aerospace Aluminum 6061-T6
 - **Outer Shell:** IP54 Gasketed High-Impact PC-ABS with Ribbed TPE Grips
-- **Sample Conditioning:** Cyclonic Saliva Labyrinth Trap ($>10\ \mu\text{m}$) + $0.22\ \mu\text{m}$ Oleophobic ePTFE Membrane
+- **Sample Conditioning:** 90° Gravitational Saliva Separator ($>10\ \mu\text{m}$) + Anti-Backflow Nozzle + Superabsorbent Polymer (SAP) Instant Solidification Lining
 - **Quality Gating:** MEMS Mass Flow Anemometer ($15\text{--}25\text{ L/min}$) + Fast NDIR $\text{CO}_2$ ($>4.5\%$)
 - **Impaction Engine:** AeroCapture Micro-Inertial Impactor ($280\ \mu\text{m}$ EDM Nozzle, $d_{50} = 0.8\ \mu\text{m}$)
 - **Microfluidic Elution:** $120\ \mu\text{L}$ Puncture Blister + $5\text{--}50\ \mu\text{L}$ Serpentine Micromixer & Degassing Trap
