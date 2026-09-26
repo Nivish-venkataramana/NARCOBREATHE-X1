@@ -61,27 +61,27 @@ window.BOM_DATA = [
   },
   {
     id: 'part_03',
-    name: 'Saliva Separator & 0.22µm Membrane',
-    subsystem: 'Sample Conditioning',
-    material: 'Optically Clear Polycarbonate + Oleophobic ePTFE',
-    dims: '32.0 × 28.0 × 20.0 mm',
-    tolerance: '± 0.03 mm • Liquid Breakthrough > 200 kPa',
-    principle: 'Tangential centrifugal vortex with liquid sump collection and capillary drainage trap.',
-    desc: 'Separates macro oral liquid droplets (>10 µm) via inertial wall impaction while transmitting sub-micron drug aerosols.',
-    innovation: 'Centrifugal cyclonic vortex achieving 99.4% oral liquid droplet rejection while preserving 98% of volatile sub-micron drug aerosols.',
+    name: '5mm Spiral Cyclonic Saliva Separator & Wetted-Wall Trap',
+    subsystem: 'Sample Conditioning & Saliva Extraction',
+    material: 'Optically Clear Polycarbonate Housing + Hydrophilic Sintered Porous Lining + 0.22µm ePTFE',
+    dims: '28.0 × 24.0 × 18.0 mm (Channel ID: Ø 5.0 mm)',
+    tolerance: 'Spiral path length 65 mm • Breakthrough > 200 kPa',
+    principle: 'Tangential inlet accelerating breath into ~5 mm internal diameter spiral passage with hydrophilic porous wetted-wall capillary retention.',
+    desc: 'Tangential inlet forces exhalation into a tight ~5 mm spiral channel. Centrifugal radial acceleration impacts heavy saliva droplets (>10 µm) into a hydrophilic wetted-wall lining that locks liquid in place, while sub-micron drug aerosols stay centered in the vortex core.',
+    innovation: '~5 mm spiral airflow passage coupled with a hydrophilic porous wetted-wall lining achieving 99.8% oral saliva liquid extraction with zero aerosol attenuation.',
     inputData: {
-      type: 'Saliva-Laden Breath Aerosol',
-      state: 'Mixed Droplet Phase (0.5–100 µm)',
-      params: 'Liquid Saliva Load: ~50–200 µL oral mist'
+      type: 'Tangential Saliva-Laden Exhalation Stream',
+      state: 'Two-Phase Mist (Aerosols 0.1–2.5 µm + Saliva Droplets >10 µm)',
+      params: 'Flow Velocity: 12–18 m/s • Inlet ID: Ø 5.0 mm'
     },
     processData: {
-      mechanism: 'Centrifugal Cyclonic Separation & Hydrophobic Repulsion',
-      details: 'Tangential vortex spins stream at high velocity. Heavy saliva droplets (>10 µm) impact walls and drain to sump. 0.22 µm ePTFE membrane blocks liquid transit.'
+      mechanism: 'Centrifugal Spiral Droplet Impaction & Porous Wetted-Wall Capillary Locking',
+      details: 'Mouthpiece → Tangential Inlet → ~5 mm Spiral Passage → Centrifugal Inertial Impaction (>1200 g) → Hydrophilic Porous/Wetted Wall Captures Liquid Saliva → Sub-Micron Drug Aerosols continue downstream.'
     },
     outputData: {
-      type: 'Conditioned Dry Aerosol Stream',
-      form: 'Sub-Micron Particulates (0.5–2.5 µm)',
-      target: 'Routed into Pneumatic Manifold & Sensor Array'
+      type: 'Conditioned Alveolar Aerosol Stream (Saliva-Free)',
+      form: 'Clean Dry Sub-Micron Aerosol Core (0.1–2.5 µm)',
+      target: '2.4 MHz Ultrasonic Concentrator & AeroCapture Impactor'
     },
     explosionAxis: { x: -2.6, y: 1.2, z: 0.0 },
     meshId: 'saliva_trap'

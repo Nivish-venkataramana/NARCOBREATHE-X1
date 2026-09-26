@@ -166,21 +166,48 @@ document.addEventListener('DOMContentLoaded', () => {
         break;
       }
 
-      // 3. Saliva Separator
+      // 3. 5mm Spiral Cyclonic Saliva Separator & Wetted-Wall Trap
       case 'part_03': {
-        const body = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.6, 2.0), materials.clearPolycarbonate);
+        // Clear Polycarbonate Outer Cyclonic Chamber
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 2.2, 24), materials.clearPolycarbonate);
         body.position.set(-2.6, 1.2, 0);
         g.add(body);
 
-        for (let i = 0; i < 4; i++) {
-          const baffle = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.8, 0.8), materials.darkAnodized);
-          baffle.position.set(-3.2 + i * 0.4, 1.2, 0);
-          g.add(baffle);
+        // Tangential Inlet Nozzle (5mm ID scale)
+        const tangInlet = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 1.0, 16), materials.darkAnodized);
+        tangInlet.rotation.z = Math.PI / 2;
+        tangInlet.position.set(-3.2, 1.9, 0.7);
+        g.add(tangInlet);
+
+        // Internal ~5mm Spiral Airflow Passage (Toroidal spiral helix segments)
+        for (let i = 0; i < 3; i++) {
+          const spiralRing = new THREE.Mesh(
+            new THREE.TorusGeometry(0.75, 0.18, 12, 32, Math.PI * 1.5),
+            materials.glowCyan
+          );
+          spiralRing.rotation.x = Math.PI / 2;
+          spiralRing.rotation.z = (i * Math.PI) / 3;
+          spiralRing.position.set(-2.6, 1.8 - i * 0.5, 0);
+          g.add(spiralRing);
         }
 
-        const sump = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.25, 0.7, 16), materials.clearPolycarbonate);
-        sump.position.set(-2.6, -0.2, 0);
+        // Hydrophilic Porous / Sintered Wetted-Wall Capillary Capture Sleeve (Inner perimeter)
+        const wettedWall = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.95, 0.95, 1.8, 24, 1, true),
+          materials.titanium
+        );
+        wettedWall.position.set(-2.6, 1.2, 0);
+        g.add(wettedWall);
+
+        // Sump & Liquid Retention Reservoir
+        const sump = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.35, 0.8, 16), materials.clearPolycarbonate);
+        sump.position.set(-2.6, -0.1, 0);
         g.add(sump);
+
+        // Hydrophilic Sintered Sump Plug
+        const sumpPlug = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.25, 16), materials.glowTeal || materials.glowCyan);
+        sumpPlug.position.set(-2.6, -0.4, 0);
+        g.add(sumpPlug);
         break;
       }
 
