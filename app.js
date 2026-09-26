@@ -11,6 +11,8 @@ document.addEventListener('DOMContentLoaded', () => {
     cutawayMode: false,
     wireframeMode: false,
     particleSimActive: true,
+    autoOrbitExpand: false,
+    orbitAngle: 0.0,
     selectedPartId: 'part_16', // Default to NanoMIP-8
     activeResultState: 'positive'
   };
@@ -25,6 +27,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnFlowParticles = document.getElementById('btn-flow-particles');
   const btnCadWireframe = document.getElementById('btn-cad-wireframe');
   const btnResetCam = document.getElementById('btn-reset-cam');
+  const btnAutoRotateExplode = document.getElementById('btn-auto-rotate-explode');
+  const btnOrbitExpandPreset = document.getElementById('btn-orbit-expand-preset');
+  const menuToggleRotateExpand = document.getElementById('menu-toggle-rotate-expand');
+  const orbitBtnLabel = document.getElementById('orbit-btn-label');
 
   // Process & Output Matrix Modal Elements
   const matrixModal = document.getElementById('process-matrix-modal');
@@ -857,6 +863,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // --- Section Tab View Presets matching poster ---
   function applyViewPreset(viewId) {
+    if (state.autoOrbitExpand) {
+      toggleOrbitAndExpand(false);
+    }
     state.activeView = viewId;
 
     sectionNavButtons.forEach(btn => {
@@ -915,6 +924,52 @@ document.addEventListener('DOMContentLoaded', () => {
     explodedSlider.value = val;
     explodedVal.textContent = `${Math.round(val)}%`;
     updateExplodedPositions(val / 100);
+  }
+
+  // --- 3D Orbit & Open Up (Auto-Rotate & Expand) Logic ---
+  function toggleOrbitAndExpand(forcedVal) {
+    state.autoOrbitExpand = forcedVal !== undefined ? forcedVal : !state.autoOrbitExpand;
+
+    if (btnAutoRotateExplode) {
+      btnAutoRotateExplode.classList.toggle('active', state.autoOrbitExpand);
+    }
+    if (btnOrbitExpandPreset) {
+      btnOrbitExpandPreset.classList.toggle('active', state.autoOrbitExpand);
+    }
+    if (menuToggleRotateExpand) {
+      menuToggleRotateExpand.classList.toggle('active', state.autoOrbitExpand);
+    }
+    if (orbitBtnLabel) {
+      orbitBtnLabel.textContent = state.autoOrbitExpand ? 'Orbit & Open (Active)' : '3D Orbit & Open Up';
+    }
+
+    if (state.autoOrbitExpand) {
+      // Calculate current azimuth angle from camera position so rotation transitions seamlessly
+      state.orbitAngle = Math.atan2(camera.position.x, camera.position.z);
+    }
+  }
+
+  function updateOrbitAndExpand() {
+    if (!state.autoOrbitExpand) return;
+
+    // Smooth rotational speed (~0.012 rad/frame at 60fps)
+    state.orbitAngle += 0.012;
+
+    const orbitRadius = 36.0;
+    const camX = Math.sin(state.orbitAngle) * orbitRadius;
+    const camZ = Math.cos(state.orbitAngle) * orbitRadius;
+    const camY = 8.5 + Math.sin(state.orbitAngle * 0.5) * 4.0; // gentle vertical sweep
+
+    camera.position.set(camX, camY, camZ);
+    controls.target.set(0, 0, 0);
+    camera.lookAt(0, 0, 0);
+
+    // Dynamic continuous smooth breathing/expanding wave:
+    // Expands outward from 12% (close inspection) to 95% (full deconstructed internal view)
+    const wave = Math.sin(state.orbitAngle * 1.0) * 0.5 + 0.5; // 0.0 to 1.0
+    const targetPercent = 12 + wave * 83; // 12% -> 95%
+    
+    setExplodedSlider(targetPercent);
   }
 
   // Smooth Camera Animation
@@ -1104,9 +1159,31 @@ document.addEventListener('DOMContentLoaded', () => {
       updateExplodedPositions(val / 100);
     });
 
-    document.getElementById('btn-collapse').addEventListener('click', () => setExplodedSlider(0));
-    document.getElementById('btn-explode-50').addEventListener('click', () => setExplodedSlider(50));
-    document.getElementById('btn-explode-100').addEventListener('click', () => setExplodedSlider(100));
+    document.getElementById('btn-collapse').addEventListener('click', () => {
+      if (state.autoOrbitExpand) toggleOrbitAndExpand(false);
+      setExplodedSlider(0);
+    });
+    document.getElementById('btn-explode-50').addEventListener('click', () => {
+      if (state.autoOrbitExpand) toggleOrbitAndExpand(false);
+      setExplodedSlider(50);
+    });
+    document.getElementById('btn-explode-100').addEventListener('click', () => {
+      if (state.autoOrbitExpand) toggleOrbitAndExpand(false);
+      setExplodedSlider(100);
+    });
+
+    if (btnAutoRotateExplode) {
+      btnAutoRotateExplode.addEventListener('click', () => toggleOrbitAndExpand());
+    }
+    if (btnOrbitExpandPreset) {
+      btnOrbitExpandPreset.addEventListener('click', () => toggleOrbitAndExpand());
+    }
+    if (menuToggleRotateExpand) {
+      menuToggleRotateExpand.addEventListener('click', () => {
+        toggleOrbitAndExpand();
+        closeAllPopovers();
+      });
+    }
 
     sectionNavButtons.forEach(btn => {
       btn.addEventListener('click', () => {
@@ -1604,6 +1681,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function animate() {
     requestAnimationFrame(animate);
     controls.update();
+    updateOrbitAndExpand();
     updateParticlesAndBlowing();
     updateHotspotsPosition();
     renderer.render(scene, camera);

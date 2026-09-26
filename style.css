@@ -752,6 +752,39 @@ html, body {
 .tool-btn-icon svg { width: 12px; height: 12px; }
 .tool-btn-icon:hover { color: #fff; border-color: var(--accent-cyan); background: rgba(255, 255, 255, 0.12); }
 
+/* 3D Orbit & Open Up Interactive Button */
+.btn-orbit-explode {
+  background: linear-gradient(135deg, rgba(0, 210, 255, 0.15), rgba(168, 85, 247, 0.2));
+  border-color: rgba(0, 210, 255, 0.4);
+  color: #00d2ff;
+  font-weight: 800;
+}
+
+.btn-orbit-explode:hover {
+  background: linear-gradient(135deg, rgba(0, 210, 255, 0.28), rgba(168, 85, 247, 0.35));
+  border-color: #00d2ff;
+  box-shadow: 0 0 12px rgba(0, 210, 255, 0.35);
+  color: #ffffff;
+}
+
+.btn-orbit-explode.active {
+  background: linear-gradient(135deg, rgba(0, 210, 255, 0.35), rgba(168, 85, 247, 0.5));
+  border-color: #00d2ff;
+  color: #ffffff;
+  box-shadow: 0 0 16px rgba(0, 210, 255, 0.6), 0 0 24px rgba(168, 85, 247, 0.4);
+}
+
+.btn-orbit-explode.active .orbit-icon,
+.btn-pill-orbit.active svg {
+  animation: orbitIconSpin 2.4s linear infinite;
+  color: #00d2ff;
+}
+
+@keyframes orbitIconSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
 /* ==========================================================================
    Real Breath Blow Simulator & AeroSorb Absorption Dock
    ========================================================================== */
@@ -1016,6 +1049,36 @@ input[type="range"]#exploded-slider::-webkit-slider-thumb {
 }
 
 .btn-pill:hover { background: rgba(255, 255, 255, 0.15); color: #fff; }
+
+.btn-pill-orbit {
+  background: linear-gradient(135deg, rgba(0, 210, 255, 0.18), rgba(168, 85, 247, 0.22));
+  border: 1px solid rgba(0, 210, 255, 0.5);
+  color: #00d2ff;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+}
+
+.btn-pill-orbit:hover {
+  background: linear-gradient(135deg, rgba(0, 210, 255, 0.32), rgba(168, 85, 247, 0.4));
+  border-color: #00d2ff;
+  color: #ffffff;
+  box-shadow: 0 0 10px rgba(0, 210, 255, 0.35);
+}
+
+.btn-pill-orbit.active {
+  background: linear-gradient(135deg, #00d2ff, #a855f7);
+  color: #000000;
+  border-color: #ffffff;
+  font-weight: 800;
+  box-shadow: 0 0 14px rgba(0, 210, 255, 0.6);
+}
+
+.btn-pill-orbit svg {
+  width: 11px;
+  height: 11px;
+}
 
 /* ==========================================================================
    Slide-Out Drawers (Left & Right) - Clean & Uncluttered

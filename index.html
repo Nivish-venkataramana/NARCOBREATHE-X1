@@ -127,6 +127,10 @@
             </button>
             <div class="dropdown-divider"></div>
             <div class="dropdown-section-title"><i data-lucide="eye"></i> 3D CAD VISUALIZATIONS</div>
+            <button class="dropdown-item" id="menu-toggle-rotate-expand">
+              <i data-lucide="orbit"></i>
+              <span>3D Orbit & Open Up Mode</span>
+            </button>
             <button class="dropdown-item" id="menu-toggle-particles">
               <i data-lucide="wind"></i>
               <span>Toggle Physical Airflow Particles</span>
@@ -196,6 +200,10 @@
 
       <!-- Floating 3D Tool Controls -->
       <div class="canvas-floating-toggles">
+        <button id="btn-auto-rotate-explode" class="tool-btn btn-orbit-explode" title="Toggle 3D Cinematic Auto-Rotation & Smooth Expand / Open Up">
+          <i data-lucide="orbit" class="orbit-icon"></i>
+          <span id="orbit-btn-label">3D Orbit & Open Up</span>
+        </button>
         <button id="btn-flow-particles" class="tool-btn active" title="Toggle Physical Particle Airflow">
           <i data-lucide="wind"></i> Airflow
         </button>
@@ -263,6 +271,9 @@
           <button id="btn-collapse" class="btn-pill">0% Assembled</button>
           <button id="btn-explode-50" class="btn-pill">50% Semi</button>
           <button id="btn-explode-100" class="btn-pill">100% Exploded</button>
+          <button id="btn-orbit-expand-preset" class="btn-pill btn-pill-orbit" title="Cinematic 360° Orbit & Dynamic Expand / Open Up">
+            <i data-lucide="orbit"></i> <span>360° Orbit & Open</span>
+          </button>
         </div>
       </div>
 
