@@ -92,19 +92,19 @@ document.addEventListener('DOMContentLoaded', () => {
     controls.minDistance = 15.0;
     controls.target.set(12, 26, 0); // Center of unified hardware body including SFM3300 mouthpiece
 
-    // Studio Lighting
-    const ambientLight = new THREE.AmbientLight(0xffffff, 1.2);
+    // Studio Lighting - Balanced to eliminate over-exposure and blinding specular reflections
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.85);
     scene.add(ambientLight);
 
-    const topLeftKey = new THREE.DirectionalLight(0xffffff, 2.5);
+    const topLeftKey = new THREE.DirectionalLight(0xffffff, 1.6);
     topLeftKey.position.set(-30, 80, 80);
     scene.add(topLeftKey);
 
-    const rightRim = new THREE.DirectionalLight(0x00d2ff, 2.0);
+    const rightRim = new THREE.DirectionalLight(0x00d2ff, 1.4);
     rightRim.position.set(120, 40, -40);
     scene.add(rightRim);
 
-    const fillLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    const fillLight = new THREE.DirectionalLight(0xffffff, 0.6);
     fillLight.position.set(30, -60, 50);
     scene.add(fillLight);
 
@@ -357,35 +357,38 @@ document.addEventListener('DOMContentLoaded', () => {
     btnXray.classList.toggle('active', mode === 'xray');
 
     if (mode === 'solid') {
+      // Soft, non-glare, architectural matte slate-grey with zero clearcoat to prevent blinding reflections
       acrylicMat.transmission = 0.0;
       acrylicMat.transparent = false;
       acrylicMat.opacity = 1.0;
-      acrylicMat.roughness = 0.32;
-      acrylicMat.color.setHex(0xd0d7de);
+      acrylicMat.roughness = 0.65;
+      acrylicMat.metalness = 0.05;
+      acrylicMat.clearcoat = 0.0;
+      acrylicMat.color.setHex(0x94a3b8);
       acrylicMat.depthWrite = true;
       acrylicMat.needsUpdate = true;
 
       sfmClearBodyMat.transmission = 0.0;
       sfmClearBodyMat.transparent = false;
       sfmClearBodyMat.opacity = 1.0;
-      sfmClearBodyMat.roughness = 0.35;
-      sfmClearBodyMat.color.setHex(0xcfd8dc);
+      sfmClearBodyMat.roughness = 0.65;
+      sfmClearBodyMat.color.setHex(0x64748b);
       sfmClearBodyMat.depthWrite = true;
       sfmClearBodyMat.needsUpdate = true;
 
       siliconeTubeMat.transmission = 0.0;
       siliconeTubeMat.transparent = false;
       siliconeTubeMat.opacity = 1.0;
-      siliconeTubeMat.roughness = 0.45;
-      siliconeTubeMat.color.setHex(0x60a5fa);
+      siliconeTubeMat.roughness = 0.55;
+      siliconeTubeMat.color.setHex(0x475569);
       siliconeTubeMat.depthWrite = true;
       siliconeTubeMat.needsUpdate = true;
 
       chassisMat.transmission = 0.0;
       chassisMat.transparent = false;
       chassisMat.opacity = 0.95;
-      chassisMat.roughness = 0.45;
-      chassisMat.metalness = 0.25;
+      chassisMat.roughness = 0.50;
+      chassisMat.metalness = 0.20;
       chassisMat.color.setHex(0x1e293b);
       chassisMat.depthWrite = true;
       chassisMat.needsUpdate = true;
@@ -393,8 +396,10 @@ document.addEventListener('DOMContentLoaded', () => {
       acrylicMat.transmission = 0.90;
       acrylicMat.transparent = true;
       acrylicMat.opacity = 1.0;
-      acrylicMat.roughness = 0.10;
-      acrylicMat.color.setHex(0xe0e5ec);
+      acrylicMat.roughness = 0.12;
+      acrylicMat.metalness = 0.02;
+      acrylicMat.clearcoat = 0.15;
+      acrylicMat.color.setHex(0xe2e8f0);
       acrylicMat.depthWrite = false;
       acrylicMat.needsUpdate = true;
 
@@ -1279,6 +1284,37 @@ document.addEventListener('DOMContentLoaded', () => {
     airConnInner.position.set(38.5, 44.0, 4.8);
     fullAssemblyGroup.add(airConnInner);
 
+    // 3. Cleaning / Flush Pump: Centered at [48.0, 44.0, -15.5], Dims = [6, 5, 6] (Connected to AeroCapture behind it, SAME LEVEL Y = 44.0)
+    const cleanPump = new THREE.Mesh(new THREE.BoxGeometry(6.0, 5.0, 6.0), pumpMat);
+    cleanPump.position.set(48.0, 44.0, -15.5);
+    fullAssemblyGroup.add(cleanPump);
+
+    // Terminal pin ports for Cleaning Pump (Red + / Black -) on bottom face Y = 41.2
+    const cleanPinRed = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.8, 16), termRedMat);
+    cleanPinRed.position.set(46.5, 41.2, -15.5);
+    fullAssemblyGroup.add(cleanPinRed);
+
+    const cleanPinBlack = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.8, 16), termBlackMat);
+    cleanPinBlack.position.set(49.5, 41.2, -15.5);
+    fullAssemblyGroup.add(cleanPinBlack);
+
+    // Open Connector spanning from Z = -12.5 to Z = -10.0 (rear wall) at Y = 44.0, X = 48.0
+    const cleanConnOuter = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.3, 1.3, 2.5, 16, 1, true),
+      acrylicMat
+    );
+    cleanConnOuter.rotation.x = Math.PI / 2;
+    cleanConnOuter.position.set(48.0, 44.0, -11.25);
+    fullAssemblyGroup.add(cleanConnOuter);
+
+    const cleanConnInner = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.9, 0.9, 2.5, 16, 1, true),
+      acrylicMat
+    );
+    cleanConnInner.rotation.x = Math.PI / 2;
+    cleanConnInner.position.set(48.0, 44.0, -11.25);
+    fullAssemblyGroup.add(cleanConnInner);
+
     // =========================================================================
     // (H) PORTS, REAR CAPILLARY LINE & DROP PLUMBING (Situated Below Membrane at Y = 36.5)
     // =========================================================================
@@ -1717,7 +1753,229 @@ document.addEventListener('DOMContentLoaded', () => {
     fullAssemblyGroup.add(adgGroup);
 
     // =========================================================================
-    // (J) ANALOG DEVICES ADuCM355 EVALUATION MOTHERBOARD (EVAL-ADUCM355QSPZ)
+    // (J) 3-CARTRIDGE REAGENT RESERVOIR BAY & INTERCONNECTING FLUIDIC LINES (Below Intake Tube)
+    // 1. Fresh Solvent Reservoir -> Connected to Solvent Pump
+    // 2. Used Solvent / Effluent Waste Reservoir -> Connected to NanoMIP post-sense drain
+    // 3. Cleaning Liquid Reservoir -> Connected to Cleaning Pump
+    // =========================================================================
+    const reservoirRackGroup = new THREE.Group();
+    reservoirRackGroup.name = "Reagent_Reservoirs_Bay";
+
+    const rackMat = new THREE.MeshStandardMaterial({
+      color: 0x1e293b,
+      roughness: 0.85,
+      metalness: 0.25
+    });
+
+    const capPurpleMat = new THREE.MeshStandardMaterial({
+      color: 0x7e22ce, // Pure solvent anodized vibrant purple
+      roughness: 0.35,
+      metalness: 0.80
+    });
+
+    const capTealMat = new THREE.MeshStandardMaterial({
+      color: 0x0d9488, // Cleaning liquid emerald/teal
+      roughness: 0.35,
+      metalness: 0.80
+    });
+
+    const capWasteMat = new THREE.MeshStandardMaterial({
+      color: 0x4a1d48, // Dirty used waste solvent cap
+      roughness: 0.40,
+      metalness: 0.70
+    });
+
+    const luerFittingMat = new THREE.MeshStandardMaterial({
+      color: 0xd4d4d8,
+      metalness: 0.95,
+      roughness: 0.20
+    });
+
+    // Pure Vibrant Purple Fresh Solvent Fluid Material
+    const fluidSolventMat = new THREE.MeshStandardMaterial({
+      color: 0x9333ea, // Vibrant purple solvent
+      transparent: true,
+      opacity: 0.80,
+      roughness: 0.1
+    });
+
+    const fluidCleanMat = new THREE.MeshStandardMaterial({
+      color: 0x34d399,
+      transparent: true,
+      opacity: 0.75,
+      roughness: 0.1
+    });
+
+    // Dirty Turbid Murky Purple Used Waste Solvent Material
+    const fluidWasteMat = new THREE.MeshStandardMaterial({
+      color: 0x4c1d54, // Dirty murky dark purple
+      transparent: true,
+      opacity: 0.88,
+      roughness: 0.25
+    });
+
+    // Mounting Base Cradle at Y = -45.0 on the back-bottom side (Z = -26.0)
+    const rackBase = new THREE.Mesh(new THREE.BoxGeometry(36.0, 2.0, 16.0), rackMat);
+    rackBase.position.set(-19.0, -45.0, -26.0);
+    reservoirRackGroup.add(rackBase);
+
+    // 3 Recessed Circular Mounting Collars
+    [-30.0, -19.0, -8.0].forEach(rx => {
+      const collar = new THREE.Mesh(
+        new THREE.CylinderGeometry(5.8, 6.2, 3.0, 32),
+        rackMat
+      );
+      collar.position.set(rx, -43.0, -26.0);
+      reservoirRackGroup.add(collar);
+    });
+
+    // Dedicated Transparent Cartridge Vial Glass Material (Stays transparent in all modes)
+    const cartridgeGlassMat = new THREE.MeshPhysicalMaterial({
+      color: 0xf8fafc,
+      transmission: 0.88,
+      transparent: true,
+      opacity: 0.45,
+      roughness: 0.12,
+      ior: 1.45,
+      depthWrite: false
+    });
+
+    // Helper to create a Precision Cartridge Container at back-bottom side
+    function createCartridgeBottle(posX, capMat, fluidMat, fluidHeight) {
+      const bGroup = new THREE.Group();
+      bGroup.position.set(posX, -34.0, -26.0);
+
+      // Transparent Outer Glass / Acrylic Shell (Radius = 5.2mm, Height = 20.0mm)
+      const bottleOuter = new THREE.Mesh(
+        new THREE.CylinderGeometry(5.2, 5.2, 20.0, 32, 1, true),
+        cartridgeGlassMat
+      );
+      bGroup.add(bottleOuter);
+
+      const bottleBottom = new THREE.Mesh(
+        new THREE.CircleGeometry(5.2, 32),
+        cartridgeGlassMat
+      );
+      bottleBottom.rotation.x = Math.PI / 2;
+      bottleBottom.position.set(0, -10.0, 0);
+      bGroup.add(bottleBottom);
+
+      // Reagent Fluid Volume inside
+      const fluidMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(4.7, 4.7, fluidHeight, 32),
+        fluidMat
+      );
+      fluidMesh.position.set(0, -10.0 + fluidHeight / 2, 0);
+      bGroup.add(fluidMesh);
+
+      // Graduated Measurement Lines (White rings on glass front)
+      [-5.0, -2.0, 1.0, 4.0, 7.0].forEach(gy => {
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(5.22, 5.30, 24),
+          new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })
+        );
+        ring.rotation.x = Math.PI / 2;
+        ring.position.set(0, gy, 0);
+        bGroup.add(ring);
+      });
+
+      // Anodized Aluminum Top Threaded Cap (Radius = 5.4mm, Height = 3.5mm)
+      const capMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(5.4, 5.4, 3.5, 32),
+        capMat
+      );
+      capMesh.position.set(0, 11.5, 0);
+      bGroup.add(capMesh);
+
+      // Knurled grip band on cap
+      const knurl = new THREE.Mesh(
+        new THREE.CylinderGeometry(5.5, 5.5, 1.5, 24, 1, true),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.9 })
+      );
+      knurl.position.set(0, 11.5, 0);
+      bGroup.add(knurl);
+
+      // Stainless Luer Lock Fluid Connector Port at Top (Y = 14.25 -> World Y = -19.75)
+      const luerPort = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.2, 1.2, 2.5, 24),
+        luerFittingMat
+      );
+      luerPort.position.set(0, 14.25, 0);
+      bGroup.add(luerPort);
+
+      // Internal Stainless Pickup Dip Tube (down to bottom of bottle)
+      const dipTube = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.5, 0.5, 22.0, 16),
+        luerFittingMat
+      );
+      dipTube.position.set(0, 3.0, 0);
+      bGroup.add(dipTube);
+
+      return bGroup;
+    }
+
+    // 1. CONTAINER 1: Fresh Pure Purple Solvent Reservoir Cartridge at X = -30.0, Z = -26.0
+    const solventCartridge = createCartridgeBottle(-30.0, capPurpleMat, fluidSolventMat, 15.0);
+    reservoirRackGroup.add(solventCartridge);
+
+    // 2. CONTAINER 3: Cleaning / Flush Liquid Reservoir Cartridge at X = -19.0, Z = -26.0
+    const cleaningCartridge = createCartridgeBottle(-19.0, capTealMat, fluidCleanMat, 16.0);
+    reservoirRackGroup.add(cleaningCartridge);
+
+    // 3. CONTAINER 2: Used Waste Dirty Purple Solvent Reservoir Cartridge at X = -8.0, Z = -26.0
+    const wasteCartridge = createCartridgeBottle(-8.0, capWasteMat, fluidWasteMat, 8.0);
+    reservoirRackGroup.add(wasteCartridge);
+
+    fullAssemblyGroup.add(reservoirRackGroup);
+
+    // =========================================================================
+    // FLUIDIC TUBING NETWORK CONNECTING THE 3 CONTAINERS TO PUMPS & SENSOR:
+    // =========================================================================
+    function createFluidTube(pts, radius = 0.65, color = 0xe2e8f0) {
+      const vectors = pts.map(p => new THREE.Vector3(p[0], p[1], p[2]));
+      const curve = new THREE.CatmullRomCurve3(vectors, false, 'catmullrom', 0.15);
+      const geom = new THREE.TubeGeometry(curve, Math.max(36, pts.length * 8), radius, 16, false);
+      const mat = new THREE.MeshPhysicalMaterial({
+        color: color,
+        transmission: 0.85,
+        opacity: 0.85,
+        transparent: true,
+        roughness: 0.15,
+        metalness: 0.1
+      });
+      return new THREE.Mesh(geom, mat);
+    }
+
+    // (A) Feed Line 1: Fresh Purple Solvent Container (-30.0, -34.0, -26.0) -> Solvent Pump [31.0, 44.0, -4.8]
+    fullAssemblyGroup.add(createFluidTube([
+      [-30.0, -19.5, -26.0],
+      [-30.0, 5.0, -26.0],
+      [-20.0, 25.0, -18.0],
+      [5.0, 38.0, -8.0],
+      [31.0, 44.0, -4.8]
+    ], 0.65, 0x9333ea));
+
+    // (B) Feed Line 3: Cleaning Liquid Container (-19.0, -34.0, -26.0) -> Cleaning Pump [45.0, 44.0, -15.5]
+    fullAssemblyGroup.add(createFluidTube([
+      [-19.0, -19.5, -26.0],
+      [-19.0, 5.0, -26.0],
+      [0.0, 25.0, -20.0],
+      [25.0, 38.0, -17.0],
+      [45.0, 44.0, -15.5]
+    ], 0.65, 0x34d399));
+
+    // (C) Waste Drain Line 2: Sensor Effluent Drain [56.0, -1.0, -22.0] -> Waste Container [-8.0, -34.0, -26.0]
+    fullAssemblyGroup.add(createFluidTube([
+      [56.0, -1.0, -22.0],
+      [40.0, -6.0, -24.0],
+      [20.0, -12.0, -26.0],
+      [5.0, -15.0, -26.0],
+      [-8.0, -15.0, -26.0],
+      [-8.0, -19.5, -26.0]
+    ], 0.65, 0x4c1d54));
+
+    // =========================================================================
+    // (K) ANALOG DEVICES ADuCM355 EVALUATION MOTHERBOARD (EVAL-ADUCM355QSPZ)
     // Positioned below multiplexer at [56.0, -15.0, -22.0] (12mm clearance)
     // =========================================================================
     const mcuGroup = new THREE.Group();
@@ -2551,6 +2809,34 @@ document.addEventListener('DOMContentLoaded', () => {
       [80.0, -8.0, -27.5],
       [77.5, -10.5, -13.3],
       [75.0, -11.0, -13.3]
+    ], 0.28, 0x111827));
+
+    // -------------------------------------------------------------------------
+    // 8B. LATERAL CLEANING PUMP DC POWER PAIR (+12V Red & GND Black)
+    // Connects directly to (+) and (-) terminal ports on cleaning pump underside (Y = 41.2, Z = -15.5)
+    // Drops straight into elevated conduit spine (Y = 35.0, Z = -28.0)
+    // -------------------------------------------------------------------------
+    fullAssemblyGroup.add(createWireHarness([
+      [46.5, 41.2, -15.5],
+      [46.5, 35.0, -15.5],
+      [46.5, 35.0, -28.0],
+      [56.0, 35.0, -28.0],
+      [80.0, 35.0, -28.0],
+      [80.0, 15.0, -28.0],
+      [80.0, -8.0, -28.0],
+      [77.5, -10.5, -14.8],
+      [75.0, -11.0, -14.8]
+    ], 0.28, 0xdc2626));
+    fullAssemblyGroup.add(createWireHarness([
+      [49.5, 41.2, -15.5],
+      [49.5, 34.5, -15.5],
+      [49.5, 34.5, -27.5],
+      [56.0, 34.5, -27.5],
+      [80.0, 34.5, -27.5],
+      [80.0, 15.0, -27.5],
+      [80.0, -8.0, -27.5],
+      [77.5, -10.5, -14.4],
+      [75.0, -11.0, -14.4]
     ], 0.28, 0x111827));
 
     // -------------------------------------------------------------------------
