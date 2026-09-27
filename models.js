@@ -67,27 +67,27 @@ window.BOM_DATA = [
     id: 'part_03',
     stageNumber: 2,
     stageTitle: '2. Saliva and Aerosol Separator',
-    name: '90° Gravitational Separator with 1.0–5.0 µm PTFE/PVDF Membrane & SAP Trap',
+    name: '90° Gravitational Saliva/Aerosol Y-Separator & SAP Trap',
     subsystem: 'Sample Conditioning & Saliva Extraction',
-    material: 'Optically Clear Polycarbonate Housing + 1.0–5.0 µm Hydrophobic PTFE/PVDF Membrane + SAP Gel Lining + LSR Check Valve',
-    dims: '32.0 × 26.0 × 20.0 mm (90° Upward Chimney ID: Ø 5.0 mm • Membrane: Ø 6.5 mm)',
-    tolerance: 'Membrane pore size: 1.0–5.0 µm (PTFE/PVDF) • Water Entry Pressure > 180 kPa • Anti-reflux nozzle Ø 1.2 mm',
-    principle: '90° upward turn with 1.0–5.0 µm hydrophobic PTFE/PVDF membrane allows sub-micron drug aerosols to pass while liquid saliva is blocked, funneled through an anti-backflow throat, and solidified in SAP lining.',
-    desc: 'Exhaled breath passes a one-way check valve into the 90° junction. A highly hydrophobic PTFE (Teflon) / PVDF microporous membrane with 1.0–5.0 µm pore size is seated across the 90° upward port, allowing sub-micron drug aerosols (0.1–2.5 µm) and air to pass into the analytical line while repelling and blocking aqueous saliva. Gravitational momentum carries liquid saliva horizontally into a conical funnel with a narrow anti-reflux throat, where it is instantly absorbed and solidified in a Superabsorbent Polymer (SAP) matrix.',
-    innovation: '1.0–5.0 µm hydrophobic PTFE/PVDF membrane barrier combined with 90° gravitational bypass, narrow anti-reflux orifice, and instant-solidification SAP lining achieving 100% saliva isolation with zero aerosol loss.',
+    material: 'Medical Polycarbonate (USP Class VI) + Superabsorbent Polymer (SAP) Lining + Silicone Flap Valve',
+    dims: 'Intake: Ø15mm ID × 30mm L | Upward: Ø15mm ID × 35mm H | Funnel: 15→2mm ID × 15mm L | SAP Chamber: Ø20mm ID × 25mm L',
+    tolerance: 'Wall Thickness: 1.5 mm • Orifice: Ø 2.0 mm • SAP Lining: 2.0 mm thick • Backpressure < 0.1 kPa',
+    principle: '90° upward turn relies on gravity and low aerosol inertia to divert 100% of drug aerosols upward, while dense saliva droplets continue straight through a 2mm failsafe funnel into an instant-solidification SAP gel trap.',
+    desc: 'Raw exhalation enters the 15mm ID horizontal intake manifold past a one-way silicone flap valve. At X=30mm, a 90° upward branch (35mm height) conveys lightweight drug aerosols (0.1–2.5 µm) and air upward with zero obstruction. Trace dense saliva droplets (~5 ng in 5s) possess high linear momentum, bypassing the 90° turn and shooting into a 15mm-to-2mm conical funnel and 2mm narrow orifice. The saliva is trapped in a sealed 20mm ID chamber lined with a 2mm Superabsorbent Polymer (SAP) layer that instantly solidifies the liquid into a stable, non-sloshing gel matrix.',
+    innovation: 'Unobstructed 90° gravitational virtual impaction eliminating hydrophobic membrane backpressure entirely, paired with a 2mm anti-splash funnel throat and instant SAP solidification chamber.',
     inputData: {
       type: 'Raw Blown Exhalation Stream (Air + Aerosol + Saliva)',
       state: 'Two-Phase Flow (Aerosols 0.1–2.5 µm + Liquid Saliva Droplets >10 µm)',
-      params: 'Flow: 15–25 L/min • Cracking Pressure: ≥ 0.15 kPa • Temp: 34–37°C'
+      params: 'Flow: 10–20 L/min • Velocity: 1–5 m/s • Temp: 34–37°C'
     },
     processData: {
-      mechanism: '1.0–5.0 µm Hydrophobic PTFE/PVDF Barrier + 90° Gravitational Bypass + Anti-Reflux Throat + SAP Solidification',
-      details: 'Blown Air → One-Way Valve (prevents backflow) → 90° Turn with 1.0–5.0 µm Hydrophobic PTFE/PVDF Membrane (allows Aerosol + Air up, repels liquid saliva) → Dense Saliva continues straight into Conical Funnel → Narrow Throat (fallback anti-reflux barrier) → Superabsorbent Polymer Lining instantly solidifies liquid saliva into a stable gel.'
+      mechanism: '90° Upward Gravitational Diversion + Conical Failsafe Funnel + SAP Gel Solidification',
+      details: 'Breath enters Ø15mm tube → Flap valve deflects open → 90° upward turn routes 100% of air/aerosols upward → Heavy saliva continues straight into conical funnel (15mm → 2mm) → 2mm orifice locks liquid in SAP-lined chamber where it solidifies instantly.'
     },
     outputData: {
-      type: 'Aerosol + Air (Upward to Sensors via PTFE/PVDF Membrane) + Solidified Saliva Gel (Locked in Trap)',
-      form: 'Clean Sub-Micron Aerosols (0.1–2.5 µm) filtered upward; 100% of liquid saliva permanently solidified',
-      target: 'Pneumatic Manifold, MEMS Sensors & Ultrasonic Concentrator'
+      type: 'Pure Breath Aerosols (Upward to Logic Gate) + Solidified Saliva Gel (Trapped in SAP Bed)',
+      form: 'Clean sub-micron aerosols (0.1–2.5 µm) at zero pressure drop; 100% of liquid saliva permanently solidified',
+      target: 'Breath Authentication Gate, MEMS Sensors & AeroCapture Engine'
     },
     explosionAxis: { x: -2.6, y: 1.2, z: 0.0 },
     meshId: 'saliva_trap'
@@ -1001,6 +1001,14 @@ window.createCADMaterials = function() {
       roughness: 0.92,
       metalness: 0.02,
       name: 'Micro-Fibrous Aerosol Trapping Sponge'
+    }),
+    sapGel: new THREE.MeshStandardMaterial({
+      color: 0xf4f6d8,
+      roughness: 0.75,
+      metalness: 0.05,
+      transparent: true,
+      opacity: 0.92,
+      name: 'Superabsorbent Polymer (SAP) Gel Lining'
     }),
     pcbGreen: new THREE.MeshStandardMaterial({
       color: 0x0d331c,

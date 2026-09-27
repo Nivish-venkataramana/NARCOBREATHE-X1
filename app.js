@@ -1,2119 +1,3011 @@
 /**
- * NARCOBREATHE X1 — Core 3D CAD Engine, Interaction & Engineering Workstation Logic
- * Configured with Live Physical Process & Output Dynamic Visualizations
+ * NARCOBREATHE X1 — Unified Complete Microfluidic 3D Hardware Assembly
+ * Combines BOTH Lower Separator/SAP Trap AND Upper Sensor Manifold / AeroCapture / NanoMIP-8 Array
+ * 
+ * 1. LOWER PART (Saliva & Aerosol Separator & SAP Trap):
+ *    - Main Intake Tube: from [-35, -15, 0] to [0, -15, 0] (Radius = 5, ID = 4)
+ *    - Flap Valve: at X = -20 (10mm disc, hinged at top)
+ *    - 90° Upward Junction at [0, -15, 0] leading UP into vertical chimney
+ *    - Arrowhead Baffled Funnel: from [0, -15, 0] to [18, -15, 0] (flares to R=8 -> tapers to R=1)
+ *    - Narrow Orifice: from [18, -15, 0] to [22, -15, 0] (Radius = 1)
+ *    - Sealed SAP Waste Chamber: from [22, -15, 0] to [48, -15, 0] (Radius = 7) + 2mm SAP lining
+ * 
+ * 2. UPPER PART (Logic Gate, AeroCapture Engine, Pumps, Exhausts, NanoMIP-8):
+ *    - Upward Chimney: from [0, -15, 0] up to [0, 15, 0] (Radius = 5)
+ *    - Horizontal Feed: from [0, 15, 0] to [20, 15, 0] (Radius = 5)
+ *    - Logic Gate Box: Centered at [30, 15, 0], Dims = [20, 15, 15] (X: 20 -> 40)
+ *    - Bridge Pipe: from [40, 15, 0] to [65, 15, 0] (Radius = 5)
+ *    - Downward Drop Pipe: from [65, 15, 0] to [65, 5, 0] (Radius = 5, touches chamber roof at Y=5)
+ *    - AeroCapture Chamber: Centered at [65, -5, 0], Dims = [40, 20, 20] (X: 45->85, Y: -15->5, Z: -10->10)
+ *      • Micro-Nozzle Array: Inside at Y = 2 (Plate + 7 downward cones)
+ *      • Collection Membrane: Inside at Y = -2 (1mm plane)
+ *    - Lateral Pumps on Left Wall (X = 45):
+ *      • Solvent Pump: [40, 1, 0], Dims = [10, 6, 10] + 2mm inlet
+ *      • Air Pump: [40, -7, 0], Dims = [10, 6, 10] + 2mm inlet
+ *    - Exhausts & Delivery on Right Wall (X = 85):
+ *      • Upper Air Exhaust: [85, 2, 0] to [95, 2, 0] (Radius 3 + Red Valve)
+ *      • Lower Waste Exhaust: [85, -10, 0] to [95, -10, 0] (Radius 3 + Red Valve)
+ *      • Capillary Tube: [85, -2, 0] to [105, -2, 0] (Radius 1)
+ *    - NanoMIP-8 Array Box: Centered at [115, -2, 0], Dims = [20, 10, 15] (X: 105 -> 125)
  */
 
 document.addEventListener('DOMContentLoaded', () => {
-  // Global State
-  const state = {
-    explodedRatio: 0.0,
-    activeView: 1,
-    cutawayMode: false,
-    wireframeMode: false,
-    particleSimActive: true,
-    autoOrbitExpand: false,
-    orbitAngle: 0.0,
-    tourActive: false,
-    tourPhase: 'none', // 'orbit' | 'steps' | 'done'
-    tourStepIndex: 0,
-    tourPaused: false,
-    tourOrbitTraversed: 0.0,
-    tourStepStartTime: 0,
-    selectedPartId: 'part_16', // Default to NanoMIP-8
-    activeResultState: 'positive'
-  };
+  let scene, camera, renderer, controls;
+  let fullAssemblyGroup, flapDiscGroup;
+  let currentMode = 'xray';
+
+  // Materials
+  let acrylicMat, sapMat, logicGateMat, pumpMat, membraneMat, nanoMipMat, valveMat, goldMat, flapMat, chassisMat, accentMat;
+  let solarCellMat, solarBusbarMat, solarFrameMat, solarGlassMat;
+  let solventFluidMat, solventDropletMat, airWaveMat, detectionGlowMat;
+
+  // Animation State Machine Variables
+  const clock = new THREE.Clock();
+  let yellowSalivaMesh, cyanAerosolMesh;
+  let impactedClusterMesh, solventDropletsMesh, airWaveMesh;
+  let sensorSpotMeshes = [];
+  let capValveActuatorRef, outletValveActuatorRef, flapDiscMeshRef;
+  const SALIVA_COUNT = 45;
+  const AEROSOL_COUNT = 70;
+  const SOLVENT_DROPLET_COUNT = 160;
+  let solventParticlesData = [];
+  const dummy = new THREE.Object3D();
+
+  let isPlaying = true;
+  let simulationTime = 0.0;
 
   // DOM Elements
   const container = document.getElementById('canvas-container');
-  const explodedSlider = document.getElementById('exploded-slider');
-  const explodedVal = document.getElementById('exploded-val');
-  const sectionNavButtons = document.querySelectorAll('.section-tab-btn');
-  const topHighlights = document.querySelectorAll('.highlight-item');
-  const workflowSteps = document.querySelectorAll('.wf-step');
-  const btnFlowParticles = document.getElementById('btn-flow-particles');
-  const btnCadWireframe = document.getElementById('btn-cad-wireframe');
-  const btnResetCam = document.getElementById('btn-reset-cam');
-  const btnAutoRotateExplode = document.getElementById('btn-auto-rotate-explode');
-  const btnOrbitExpandPreset = document.getElementById('btn-orbit-expand-preset');
-  const menuToggleRotateExpand = document.getElementById('menu-toggle-rotate-expand');
-  const orbitBtnLabel = document.getElementById('orbit-btn-label');
+  const btnSolid = document.getElementById('btn-mode-solid');
+  const btnXray = document.getElementById('btn-mode-xray');
+  const btnFlowToggle = document.getElementById('btn-flow-toggle');
+  const flowLabel = document.getElementById('flow-label');
+  const flowIcon = document.getElementById('flow-icon');
 
-  // Tour Banner Elements
-  const tourBanner = document.getElementById('tour-controller-banner');
-  const tourPhaseLabel = document.getElementById('tour-phase-label');
-  const tourStepTitle = document.getElementById('tour-step-title');
-  const tourProgressFill = document.getElementById('tour-progress-fill');
-  const btnTourPrev = document.getElementById('btn-tour-prev');
-  const btnTourPause = document.getElementById('btn-tour-pause');
-  const btnTourNext = document.getElementById('btn-tour-next');
-  const btnTourExit = document.getElementById('btn-tour-exit');
-  const tourPauseIcon = document.getElementById('tour-pause-icon');
+  initThree();
+  initUI();
+  animate();
 
-  // Process & Output Matrix Modal Elements
-  const matrixModal = document.getElementById('process-matrix-modal');
-  const btnOpenMatrix = document.getElementById('btn-open-matrix');
-  const btnCloseMatrix = document.getElementById('btn-close-matrix');
-
-  // Key Innovations Modal Elements (4-Page PDF Specifications)
-  const innovationsModal = document.getElementById('innovations-modal');
-  const btnOpenInnovations = document.getElementById('btn-open-innovations');
-  const btnCloseInnovations = document.getElementById('btn-close-innovations');
-  const menuOpenInnovationsItem = document.getElementById('menu-open-innovations-item');
-
-  // --- Three.js Setup ---
-  let scene, camera, renderer, controls;
-  const partsMap = new Map();
-  const alignmentLines = [];
-  let particleSystem = null;
-  let selectionBox = null;
-  const materials = window.createCADMaterials();
+  if (window.lucide) {
+    window.lucide.createIcons();
+  }
 
   function initThree() {
     scene = new THREE.Scene();
-    scene.fog = null; // Removed heavy fog to keep internal parts super crisp and bright
 
     const aspect = container.clientWidth / container.clientHeight;
     camera = new THREE.PerspectiveCamera(40, aspect, 0.1, 1000);
-    camera.position.set(0, 10, 36);
+    camera.position.set(12, 28, 205);
 
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.55;
+    renderer.toneMappingExposure = 1.1;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(renderer.domElement);
 
     controls = new THREE.OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
-    controls.maxDistance = 90;
-    controls.minDistance = 3.0;
-    controls.target.set(0, 0, 0);
+    controls.maxDistance = 500;
+    controls.minDistance = 15.0;
+    controls.target.set(12, 26, 0); // Center of unified hardware body including SFM3300 mouthpiece
 
-    // High-Intensity Multi-Source Studio Lighting for Realistic CAD Rendering
-    const ambientLight = new THREE.AmbientLight(0xf0f6ff, 1.8);
+    // Studio Lighting
+    const ambientLight = new THREE.AmbientLight(0xffffff, 1.2);
     scene.add(ambientLight);
 
-    const mainKeyLight = new THREE.DirectionalLight(0xffffff, 2.5);
-    mainKeyLight.position.set(22, 32, 28);
-    mainKeyLight.castShadow = true;
-    mainKeyLight.shadow.mapSize.width = 2048;
-    mainKeyLight.shadow.mapSize.height = 2048;
-    mainKeyLight.shadow.camera.near = 0.5;
-    mainKeyLight.shadow.camera.far = 100;
-    mainKeyLight.shadow.bias = -0.0004;
-    scene.add(mainKeyLight);
+    const topLeftKey = new THREE.DirectionalLight(0xffffff, 2.5);
+    topLeftKey.position.set(-30, 80, 80);
+    scene.add(topLeftKey);
 
-    const cyanRimLight = new THREE.DirectionalLight(0x00d2ff, 2.0);
-    cyanRimLight.position.set(-25, 18, -15);
-    scene.add(cyanRimLight);
+    const rightRim = new THREE.DirectionalLight(0x00d2ff, 2.0);
+    rightRim.position.set(120, 40, -40);
+    scene.add(rightRim);
 
-    const tealRimLight = new THREE.DirectionalLight(0x00e699, 1.6);
-    tealRimLight.position.set(25, -12, -20);
-    scene.add(tealRimLight);
+    const fillLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    fillLight.position.set(30, -60, 50);
+    scene.add(fillLight);
 
-    const bottomFillLight = new THREE.DirectionalLight(0xffffff, 1.3);
-    bottomFillLight.position.set(0, -25, 20);
-    scene.add(bottomFillLight);
-
-    const topBackLight = new THREE.DirectionalLight(0x70a5ff, 1.5);
-    topBackLight.position.set(0, 30, -30);
-    scene.add(topBackLight);
-
-    // CAD Grid
-    const grid = new THREE.GridHelper(80, 80, 0x00d2ff, 0x112238);
-    grid.position.y = -12.0;
-    grid.material.opacity = 0.25;
+    // Floor Grid
+    const grid = new THREE.GridHelper(260, 52, 0x00d2ff, 0x112238);
+    grid.position.set(26, -62, 0);
+    grid.material.opacity = 0.15;
     grid.material.transparent = true;
     scene.add(grid);
 
-    // Build 3D CAD Geometry matching poster parts
-    buildCADModel();
-    setupParticleSimulation();
+    initMaterials();
+    buildUnifiedAssembly();
+    // buildAnimationSystems(); // Preserved for when demo simulation is requested
 
-    // Window Resize
+    setMode('xray');
+
     window.addEventListener('resize', onWindowResize);
   }
 
-  // --- Construct 3D Parametric CAD Assemblies ---
-  function buildCADModel() {
-    const rootAssembly = new THREE.Group();
-    rootAssembly.name = 'NARCOBREATHE_X1_ROOT';
-
-    window.BOM_DATA.forEach(part => {
-      const partGroup = new THREE.Group();
-      partGroup.name = part.id;
-      partGroup.userData = { ...part, basePos: new THREE.Vector3(0, 0, 0) };
-
-      const mesh = createDetailedPartMesh(part.id);
-      partGroup.add(mesh);
-      rootAssembly.add(partGroup);
-      partsMap.set(part.id, partGroup);
+  function initMaterials() {
+    // 1. Transparent Glass/Acrylic Polycarbonate
+    acrylicMat = new THREE.MeshPhysicalMaterial({
+      color: 0xe0e5ec,
+      transmission: 0.90,
+      opacity: 1.0,
+      transparent: true,
+      roughness: 0.10,
+      metalness: 0.02,
+      ior: 1.45,
+      thickness: 1.5,
+      clearcoat: 0.3,
+      side: THREE.DoubleSide,
+      depthWrite: false
     });
 
-    scene.add(rootAssembly);
-    buildAlignmentGuideLines();
-  }
-
-  function createDetailedPartMesh(partId) {
-    const g = new THREE.Group();
-
-    switch (partId) {
-      // 1. Mouthpiece
-      case 'part_01': {
-        const oval = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.9, 3.4, 32, 1, false), materials.clearPolycarbonate);
-        oval.scale.set(1.4, 1.0, 0.75);
-        oval.rotation.z = Math.PI / 2;
-        oval.position.set(-3.8, 1.2, 0);
-        g.add(oval);
-
-        const lip = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.14, 16, 32), materials.clearPolycarbonate);
-        lip.scale.set(1.3, 0.8, 1.0);
-        lip.rotation.y = Math.PI / 2;
-        lip.position.set(-5.4, 1.2, 0);
-        g.add(lip);
-
-        const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.92, 0.6, 24), materials.clearPolycarbonate);
-        collar.rotation.z = Math.PI / 2;
-        collar.position.set(-2.2, 1.2, 0);
-        g.add(collar);
-        break;
-      }
-
-      // 2. One-Way Valve
-      case 'part_02': {
-        const duck = new THREE.Mesh(new THREE.ConeGeometry(0.72, 1.3, 4), materials.duckbillSilicone);
-        duck.scale.set(1.2, 1.0, 0.25);
-        duck.rotation.z = -Math.PI / 2;
-        duck.position.set(-3.2, 1.2, 0);
-        g.add(duck);
-
-        const slit = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.85, 0.02), materials.glowTeal);
-        slit.position.set(-2.55, 1.2, 0);
-        g.add(slit);
-        break;
-      }
-
-      // 3. 90° Gravitational Separator with 1.0–5.0 µm PTFE/PVDF Membrane & SAP Trap
-      case 'part_03': {
-        // Horizontal Intake Conduit (carrying raw blown breath)
-        const intakeTube = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 2.2, 24), materials.clearPolycarbonate);
-        intakeTube.rotation.z = Math.PI / 2;
-        intakeTube.position.set(-2.8, 1.2, 0);
-        g.add(intakeTube);
-
-        // Internal One-Way Anti-Backflow Check Flap
-        const checkValveFlap = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.65, 0.65), materials.glowAmber);
-        checkValveFlap.position.set(-3.4, 1.2, 0);
-        checkValveFlap.rotation.z = 0.25; // angled flapper
-        g.add(checkValveFlap);
-
-        // 1.0–5.0 µm Hydrophobic PTFE (Teflon) / PVDF Membrane Barrier (positioned across 90° upward entrance)
-        const membraneRing = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.08, 24), materials.titanium);
-        membraneRing.position.set(-2.6, 1.45, 0);
-        g.add(membraneRing);
-
-        const hydroMembrane = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.04, 24), materials.glowTeal);
-        hydroMembrane.position.set(-2.6, 1.45, 0);
-        g.add(hydroMembrane);
-
-        // 90° Upward Outlet Chimney (for Aerosol + Air climbing through membrane against gravity)
-        const upwardChimney = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 1.6, 24), materials.clearPolycarbonate);
-        upwardChimney.position.set(-2.6, 2.0, 0);
-        g.add(upwardChimney);
-
-        // Glowing 90° Upward Aerosol Stream Core (filtered sub-micron drug aerosol flow)
-        const aerosolStream = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 1.4, 16), materials.glowCyan);
-        aerosolStream.position.set(-2.6, 2.0, 0);
-        g.add(aerosolStream);
-
-        // 90° Elbow Connection Torus (smooth airflow turn)
-        const elbowTor = new THREE.Mesh(
-          new THREE.TorusGeometry(0.36, 0.18, 16, 24, Math.PI / 2),
-          materials.glowCyan
-        );
-        elbowTor.position.set(-2.6, 1.2, 0);
-        elbowTor.rotation.y = Math.PI / 2;
-        g.add(elbowTor);
-
-        // Conical Saliva Collection Funnel (converging horizontally towards narrow throat)
-        const funnel = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.16, 1.0, 24), materials.clearPolycarbonate);
-        funnel.rotation.z = -Math.PI / 2;
-        funnel.position.set(-2.0, 1.2, 0);
-        g.add(funnel);
-
-        // Narrow Restriction Throat (Fallback Safe Plan to prevent saliva backflow)
-        const narrowThroat = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.6, 24), materials.darkAnodized);
-        narrowThroat.rotation.z = -Math.PI / 2;
-        narrowThroat.position.set(-1.3, 1.2, 0);
-        g.add(narrowThroat);
-
-        // Superabsorbent Polymer (SAP) Instant Solidification Reservoir Housing
-        const sapChamber = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.4, 1.3), materials.clearPolycarbonate);
-        sapChamber.position.set(-0.35, 1.2, 0);
-        g.add(sapChamber);
-
-        // Superabsorbent Polymer (SAP) Active Micro-Porous Lining (Lined on all inner walls)
-        const sapLining = new THREE.Mesh(new THREE.BoxGeometry(1.36, 1.26, 1.16), materials.glowTeal);
-        sapLining.position.set(-0.35, 1.2, 0);
-        g.add(sapLining);
-
-        // Solidified Saliva Gel Matrix Core (Locked liquid that cannot slosh or leak)
-        const gelCore = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.85, 0.75), materials.aluminaCeramic || materials.glowCyan);
-        gelCore.position.set(-0.35, 1.2, 0);
-        g.add(gelCore);
-        break;
-      }
-
-      // 4. Front Housing + Display
-      case 'part_27': {
-        const shell = new THREE.Mesh(new THREE.BoxGeometry(10.6, 22.2, 2.6), materials.outerPolymer);
-        shell.position.set(0, 0, 2.2);
-        g.add(shell);
-
-        const glass = new THREE.Mesh(new THREE.BoxGeometry(7.6, 12.8, 0.15), materials.glassDisplay);
-        glass.position.set(0, 2.2, 3.52);
-        g.add(glass);
-
-        const oled = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 12.4), materials.oledScreenOn);
-        oled.position.set(0, 2.2, 3.61);
-        g.add(oled);
-
-        const startBtn = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.1, 0.35), materials.glowCyan);
-        startBtn.position.set(-2.0, -5.6, 3.55);
-        g.add(startBtn);
-
-        const cancelBtn = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.1, 0.35), materials.glowRed);
-        cancelBtn.position.set(2.0, -5.6, 3.55);
-        g.add(cancelBtn);
-
-        const ledRing = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.08, 16, 24), materials.glowCyan);
-        ledRing.position.set(0, -5.6, 3.58);
-        g.add(ledRing);
-        break;
-      }
-
-      // 5. Pneumatic Manifold (with bright blue conduits)
-      case 'part_10': {
-        const block = new THREE.Mesh(new THREE.BoxGeometry(3.6, 4.2, 1.8), materials.aluminumCNC);
-        block.position.set(-1.6, 0.8, 0);
-        g.add(block);
-
-        const tube1 = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 4.4, 16), materials.pneumaticTubeBlue);
-        tube1.position.set(-1.6, 0.8, 0.4);
-        g.add(tube1);
-
-        const barb1 = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.6, 16), materials.brassInsert);
-        barb1.rotation.z = Math.PI / 2;
-        barb1.position.set(-3.2, 2.4, 0.4);
-        g.add(barb1);
-        break;
-      }
-
-      // 6. Flow Sensor (MEMS)
-      case 'part_05': {
-        const pcb = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.85, 0.2), materials.pcbGreen);
-        pcb.position.set(-1.2, 2.8, 0.2);
-        g.add(pcb);
-        const die = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.4, 0.1), materials.siliconIC);
-        die.position.set(-1.2, 2.8, 0.32);
-        g.add(die);
-        break;
-      }
-
-      // 7. CO2 Sensor (NDIR)
-      case 'part_07': {
-        const cavity = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.1, 0.9), materials.goldElectrode);
-        cavity.position.set(-0.8, 2.8, 0.2);
-        g.add(cavity);
-        const emitter = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.3, 16), materials.rfShield);
-        emitter.position.set(-1.4, 2.8, 0.7);
-        g.add(emitter);
-        const detector = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.3, 16), materials.stainlessFastener);
-        detector.position.set(-0.2, 2.8, 0.7);
-        g.add(detector);
-        break;
-      }
-
-      // 8. Pressure Sensor
-      case 'part_06': {
-        const body = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.8, 0.3), materials.pcbGreen);
-        body.position.set(-0.4, 2.8, 0.2);
-        g.add(body);
-        const port1 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.4), materials.brassInsert);
-        port1.position.set(-0.6, 2.8, 0.45);
-        g.add(port1);
-        const port2 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.4), materials.brassInsert);
-        port2.position.set(-0.2, 2.8, 0.45);
-        g.add(port2);
-        break;
-      }
-
-      // 9. RH/T Sensor
-      case 'part_08': {
-        const sht = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.15), materials.pcbGreen);
-        sht.position.set(0.0, 2.8, 0.2);
-        g.add(sht);
-        break;
-      }
-
-      // 10. Aerosol Optical Sensor
-      case 'part_09': {
-        const nephelometer = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.2, 0.8), materials.darkAnodized);
-        nephelometer.position.set(0.4, 2.8, 0.2);
-        g.add(nephelometer);
-        const laser = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.6, 16), materials.brassInsert);
-        laser.rotation.x = Math.PI / 2;
-        laser.position.set(0.4, 2.8, 0.6);
-        g.add(laser);
-        break;
-      }
-
-      // 11. AeroCapture Engine (Multi-Nozzle Acceleration Array & Inlet/Outlet Valves)
-      case 'part_11': {
-        // Main Transparent AeroCapture Chamber Body
-        const impactorBody = new THREE.Mesh(new THREE.BoxGeometry(3.6, 2.8, 2.0), materials.clearCartridge);
-        impactorBody.position.set(0.8, 0.4, 0);
-        g.add(impactorBody);
-
-        // Qualified Air Inlet Port & Inlet Isolation Valve
-        const inletPort = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.6, 16), materials.darkAnodized);
-        inletPort.position.set(0.2, 1.8, 0);
-        g.add(inletPort);
-
-        const inletValveFlap = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.06, 0.35), materials.glowAmber);
-        inletValveFlap.position.set(0.2, 1.55, 0);
-        g.add(inletValveFlap);
-
-        // Multi-Nozzle Acceleration Manifold Rail (Distributes flow to eliminate high backpressure)
-        const nozzleRail = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.2, 0.8), materials.aluminumCNC);
-        nozzleRail.position.set(0.8, 1.3, 0);
-        g.add(nozzleRail);
-
-        // Bank of 6 Parallel Micro-Nozzles (Accelerating stream from 1–5 m/s to 20–30 m/s)
-        for (let i = 0; i < 6; i++) {
-          const nx = -0.2 + i * 0.4;
-          const microNozzle = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.45, 12), materials.laserGold);
-          microNozzle.rotation.x = Math.PI;
-          microNozzle.position.set(nx, 1.0, 0);
-          g.add(microNozzle);
-
-          // High-velocity micro-jet line
-          const jetBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.45, 8), materials.glowCyan);
-          jetBeam.position.set(nx, 0.65, 0);
-          g.add(jetBeam);
-        }
-
-        // Clean Air Outlet Port & Outlet Exhaust Valve
-        const outletPort = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.6, 16), materials.darkAnodized);
-        outletPort.rotation.z = Math.PI / 2;
-        outletPort.position.set(2.4, -0.6, 0);
-        g.add(outletPort);
-
-        const outletValveFlap = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.32, 0.32), materials.glowAmber);
-        outletValveFlap.position.set(2.15, -0.6, 0);
-        g.add(outletValveFlap);
-
-        // Solvent Pump Module (Mounted on left chamber wall)
-        const solventPump = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.65, 0.5), materials.darkAnodized);
-        solventPump.position.set(-0.9, 0.9, 0.4);
-        g.add(solventPump);
-
-        const solventLabel = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.3, 12), materials.glowTeal);
-        solventLabel.position.set(-0.9, 0.9, 0.7);
-        g.add(solventLabel);
-
-        // Air Pump Module (Mounted on left chamber wall below solvent pump)
-        const airPump = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.65, 0.5), materials.darkAnodized);
-        airPump.position.set(-0.9, -0.1, 0.4);
-        g.add(airPump);
-
-        const airLabel = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.3, 12), materials.glowCyan);
-        airLabel.position.set(-0.9, -0.1, 0.7);
-        g.add(airLabel);
-        break;
-      }
-
-      // 12. Porous Trapping Membrane (Micro-Fibrous Sponge Depth Matrix)
-      case 'part_12': {
-        // Porous Sponge-Like Capture Membrane (Absorbs solvent like a sponge without leaking)
-        const membraneSponge = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.32, 1.2), materials.glowTeal);
-        membraneSponge.position.set(0.8, 0.35, 0);
-        g.add(membraneSponge);
-
-        // Micro-fibrous substrate support grid
-        const supportGrid = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.08, 1.3), materials.titanium);
-        supportGrid.position.set(0.8, 0.15, 0);
-        g.add(supportGrid);
-        break;
-      }
-
-      // 13. Solvent & Air Micro-Pumps Module
-      case 'part_15': {
-        const pumpBody = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.8, 0.8), materials.aluminaCeramic);
-        pumpBody.position.set(-0.9, 0.4, 0.5);
-        g.add(pumpBody);
-
-        const p1 = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.15, 16), materials.brassInsert);
-        p1.rotation.x = Math.PI / 2;
-        p1.position.set(-0.9, 0.9, 0.95);
-        g.add(p1);
-
-        const p2 = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.15, 16), materials.brassInsert);
-        p2.rotation.x = Math.PI / 2;
-        p2.position.set(-0.9, -0.1, 0.95);
-        g.add(p2);
-        break;
-      }
-
-      // 14. Micro-Elution & Sensor Tube Delivery Channel
-      case 'part_13': {
-        // Sensor Delivery Tube (Transports air-pumped solvent plug to NanoMIP-8 array)
-        const sensorTube = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.6, 16), materials.blueFluidicTubing);
-        sensorTube.rotation.z = Math.PI / 2;
-        sensorTube.position.set(1.6, -0.2, 0);
-        g.add(sensorTube);
-
-        // Sensor Tube Delivery Isolation Valve
-        const sensorTubeValve = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, 0.25), materials.glowAmber);
-        sensorTubeValve.position.set(1.0, -0.2, 0);
-        g.add(sensorTubeValve);
-
-        // Solvent plug traveling inside tube
-        const solventPlug = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.6, 12), materials.glowTeal);
-        solventPlug.rotation.z = Math.PI / 2;
-        solventPlug.position.set(1.8, -0.2, 0);
-        g.add(solventPlug);
-        break;
-      }
-
-      // 15. Microfluidic Channels
-      case 'part_14': {
-        const chip = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.0, 0.25), materials.clearPolycarbonate);
-        chip.position.set(2.0, 0.4, 0);
-        g.add(chip);
-
-        for (let i = 0; i < 4; i++) {
-          const ch = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.08, 0.08), materials.fluidReagent);
-          ch.position.set(2.0, 0.8 - i * 0.3, 0.15);
-          g.add(ch);
-        }
-        break;
-      }
-
-      // 16. NanoMIP-8 Sensor
-      case 'part_16': {
-        const sub = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.85, 0.14), materials.aluminumCNC);
-        sub.position.set(2.4, -0.2, 0);
-        g.add(sub);
-
-        const zoneColors = [0x00e699, 0xff4757, 0xffaa00, 0xff3838, 0xa855f7, 0x3b82f6, 0x06b6d4, 0xeab308];
-        for (let r = 0; r < 2; r++) {
-          for (let c = 0; c < 4; c++) {
-            const zx = 1.7 + c * 0.46;
-            const zy = 0.2 - r * 0.55;
-
-            const we = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, 0.03), materials.goldElectrode);
-            we.position.set(zx, zy, 0.1);
-            g.add(we);
-
-            const zMat = new THREE.MeshBasicMaterial({ color: zoneColors[r * 4 + c] });
-            const zDot = new THREE.Mesh(new THREE.CircleGeometry(0.11, 16), zMat);
-            zDot.position.set(zx, zy, 0.12);
-            g.add(zDot);
-          }
-        }
-        break;
-      }
-
-      // 17. Confirmation Archive Collector
-      case 'part_17': {
-        const vial = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 3.6, 24), materials.clearPolycarbonate);
-        vial.position.set(2.6, 0.4, 0);
-        g.add(vial);
-
-        const redCap = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.6, 24), materials.redTamperSeal);
-        redCap.position.set(2.6, 2.1, 0);
-        g.add(redCap);
-        break;
-      }
-
-      // 18. Electrochemical AFE PCB
-      case 'part_18': {
-        const pcb = new THREE.Mesh(new THREE.BoxGeometry(4.8, 4.0, 0.16), materials.pcbGreen);
-        pcb.position.set(3.0, -0.2, 0);
-        g.add(pcb);
-
-        for (let i = 0; i < 4; i++) {
-          const ic = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.75, 0.14), materials.siliconIC);
-          ic.position.set(2.0 + (i % 2) * 2.0, 0.8 - Math.floor(i / 2) * 1.8, 0.12);
-          g.add(ic);
-        }
-        break;
-      }
-
-      // 19. Main MCU PCB (STM32U5)
-      case 'part_19': {
-        const pcb = new THREE.Mesh(new THREE.BoxGeometry(6.4, 5.0, 0.18), materials.pcbBlack);
-        pcb.position.set(3.4, -0.2, 0);
-        g.add(pcb);
-
-        const mcu = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.8, 0.18), materials.siliconIC);
-        mcu.position.set(3.4, -0.2, 0.15);
-        g.add(mcu);
-        break;
-      }
-
-      // 20. Power Management
-      case 'part_24': {
-        const pmic = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.0, 0.16), materials.pcbGreen);
-        pmic.position.set(3.7, -0.8, 0);
-        g.add(pmic);
-        break;
-      }
-
-      // 21. Secure Element
-      case 'part_20': {
-        const sec = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.4, 0.16), materials.siliconIC);
-        sec.position.set(4.0, -0.2, 0);
-        g.add(sec);
-        break;
-      }
-
-      // 22. Thermal Management
-      case 'part_25': {
-        const cu = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.2, 0.14), materials.copperSpreader);
-        cu.position.set(4.3, -0.2, 0);
-        g.add(cu);
-        break;
-      }
-
-      // 23. Wireless Module
-      case 'part_21': {
-        const rf = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.4, 0.35), materials.rfShield);
-        rf.position.set(4.6, -0.2, 0);
-        g.add(rf);
-        break;
-      }
-
-      // 24. Battery (Blue Pack)
-      case 'part_23': {
-        const cell1 = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 6.5, 24), materials.batteryCellBlue);
-        cell1.rotation.z = Math.PI / 2;
-        cell1.position.set(5.0, -0.5, 0.8);
-        g.add(cell1);
-
-        const cell2 = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 6.5, 24), materials.batteryCellBlue);
-        cell2.rotation.z = Math.PI / 2;
-        cell2.position.set(5.0, -0.5, -0.8);
-        g.add(cell2);
-        break;
-      }
-
-      // 25. Internal Frame (Aluminum)
-      case 'part_26': {
-        const frame = new THREE.Mesh(new THREE.BoxGeometry(8.6, 18.0, 3.4), materials.aluminumCNC);
-        frame.position.set(5.4, 0, 0);
-        g.add(frame);
-        break;
-      }
-
-      // 26. Rear Housing
-      case 'part_28': {
-        const rear = new THREE.Mesh(new THREE.BoxGeometry(10.6, 21.6, 3.2), materials.outerPolymer);
-        rear.position.set(5.9, 0, -1.2);
-        g.add(rear);
-        break;
-      }
-
-      // 27. Ultrasonic Acoustic Concentrator (Acoustophoresis Cell)
-      case 'part_29': {
-        const pztHousing = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.4, 1.0), materials.darkAnodized);
-        pztHousing.position.set(0.5, 0.8, 0);
-        g.add(pztHousing);
-
-        const piezoPlate = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.15, 0.8), materials.glowCyan);
-        piezoPlate.position.set(0.5, 1.45, 0);
-        g.add(piezoPlate);
-
-        const waveCavity = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 1.6, 16), materials.clearPolycarbonate);
-        waveCavity.rotation.z = Math.PI / 2;
-        waveCavity.position.set(0.5, 0.8, 0);
-        g.add(waveCavity);
-        break;
-      }
-
-      // 28. Dual-Modal LSPR-Electrochemical Optical Engine
-      case 'part_30': {
-        const optBlock = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.2, 0.8), materials.darkAnodized);
-        optBlock.position.set(2.3, -0.8, 0);
-        g.add(optBlock);
-
-        const vcsel = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.4, 16), materials.laserGold);
-        vcsel.rotation.z = Math.PI / 2;
-        vcsel.position.set(1.4, -0.8, 0);
-        g.add(vcsel);
-
-        const lsprBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.8, 8), materials.glowTeal);
-        lsprBeam.rotation.z = Math.PI / 2;
-        lsprBeam.position.set(2.3, -0.8, 0);
-        g.add(lsprBeam);
-        break;
-      }
-
-      // 29. Active Micro-Peltier Specimen Quencher (TEC Module)
-      case 'part_31': {
-        const tecBase = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.4, 0.45), materials.aluminaCeramic);
-        tecBase.position.set(2.6, -0.8, 0);
-        g.add(tecBase);
-
-        const tecCouples = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.1, 0.25), materials.copperSpreader);
-        tecCouples.position.set(2.6, -0.8, 0.3);
-        g.add(tecCouples);
-
-        const coldPlate = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.3, 0.15), materials.aluminumCNC);
-        coldPlate.position.set(2.6, -0.8, 0.5);
-        g.add(coldPlate);
-        break;
-      }
-
-      // 30. Piezoelectric Micro-Diaphragm Metering Pump
-      case 'part_32': {
-        const pumpBody = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.45, 24), materials.darkAnodized);
-        pumpBody.rotation.x = Math.PI / 2;
-        pumpBody.position.set(1.7, -0.8, 0);
-        g.add(pumpBody);
-
-        const piezoDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.08, 24), materials.brassInsert);
-        piezoDisc.rotation.x = Math.PI / 2;
-        piezoDisc.position.set(1.7, -0.8, 0.25);
-        g.add(piezoDisc);
-
-        const portIn = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.4, 12), materials.blueFluidicTubing);
-        portIn.position.set(1.3, -0.8, 0);
-        g.add(portIn);
-        break;
-      }
-
-      // 31. Qi Inductive Fast-Charging Coil & Dock Port
-      case 'part_33': {
-        const ferriteShield = new THREE.Mesh(new THREE.BoxGeometry(3.6, 3.6, 0.12), materials.siliconIC);
-        ferriteShield.position.set(5.2, 0, -1.0);
-        g.add(ferriteShield);
-
-        const litzCoil = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.2, 16, 32), materials.copperSpreader);
-        litzCoil.position.set(5.2, 0, -0.9);
-        g.add(litzCoil);
-
-        const innerCoil = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.18, 16, 32), materials.copperSpreader);
-        innerCoil.position.set(5.2, 0, -0.9);
-        g.add(innerCoil);
-
-        const pogoPins = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.4, 8), materials.goldElectrode);
-        pogoPins.rotation.x = Math.PI / 2;
-        pogoPins.position.set(5.2, -1.6, -0.9);
-        g.add(pogoPins);
-        break;
-      }
-    }
-
-    return g;
-  }
-
-  // Draw Horizontal Longitudinal Assembly Laser Axis Line
-  function buildAlignmentGuideLines() {
-    const lineMat = new THREE.LineDashedMaterial({
+    // 2. Matte Translucent White SAP Polymer Lining
+    sapMat = new THREE.MeshStandardMaterial({
+      color: 0xfef9c3, // Soft pale yellow-white gel
+      roughness: 0.85,
+      metalness: 0.0,
+      transparent: true,
+      opacity: 0.85,
+      side: THREE.DoubleSide
+    });
+
+    // 3. Matte Solid Blue (Logic Gate & Lateral Pumps)
+    logicGateMat = new THREE.MeshStandardMaterial({
+      color: 0x4a90e2,
+      roughness: 0.65,
+      metalness: 0.05
+    });
+
+    pumpMat = new THREE.MeshStandardMaterial({
+      color: 0x4a90e2,
+      roughness: 0.65,
+      metalness: 0.05
+    });
+
+    // 4. Matte Solid White Collection Membrane
+    membraneMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.9,
+      metalness: 0.0,
+      side: THREE.DoubleSide
+    });
+
+    // 5. Metallic Gray NanoMIP Box
+    nanoMipMat = new THREE.MeshStandardMaterial({
+      color: 0x999999,
+      metalness: 0.80,
+      roughness: 0.30
+    });
+
+    // 6. Satin Black Mechanical & Solenoid Valves
+    valveMat = new THREE.MeshStandardMaterial({
+      color: 0x111827, // Matte / Satin Black
+      roughness: 0.35,
+      metalness: 0.65,
+      side: THREE.DoubleSide
+    });
+
+    // 7. Gold Sensing Electrodes
+    goldMat = new THREE.MeshStandardMaterial({
+      color: 0xf5c010,
+      roughness: 0.1,
+      metalness: 0.95
+    });
+
+    // 8. Black Silicone Check Flap Valve Disc
+    flapMat = new THREE.MeshPhysicalMaterial({
+      color: 0x18181b, // Black silicone
+      transmission: 0.25,
+      transparent: true,
+      opacity: 0.92,
+      roughness: 0.35,
+      ior: 1.4,
+      side: THREE.DoubleSide
+    });
+
+    // 9. Outer Rectangular Enclosure Chassis Material
+    chassisMat = new THREE.MeshPhysicalMaterial({
+      color: 0x1e293b,
+      roughness: 0.15,
+      metalness: 0.1,
+      transmission: 0.85,
+      transparent: true,
+      opacity: 0.22,
+      ior: 1.48,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+
+    // 10. Accent Bezel Material
+    accentMat = new THREE.MeshStandardMaterial({
       color: 0x00d2ff,
-      dashSize: 0.6,
-      gapSize: 0.3,
-      opacity: 0.45,
-      transparent: true
+      roughness: 0.25,
+      metalness: 0.85
     });
 
-    const axisPoints = [
-      new THREE.Vector3(-14, 1.2, 0),
-      new THREE.Vector3(0, 0, 0),
-      new THREE.Vector3(18, -0.5, 0)
-    ];
-    const geom = new THREE.BufferGeometry().setFromPoints(axisPoints);
-    const line = new THREE.Line(geom, lineMat);
-    line.computeLineDistances();
-    scene.add(line);
-    alignmentLines.push(line);
+    // 11. Monocrystalline Photovoltaic Solar Panel Materials
+    solarCellMat = new THREE.MeshPhysicalMaterial({
+      color: 0x0a1c38, // Deep monocrystalline photovoltaic blue
+      roughness: 0.15,
+      metalness: 0.85,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.05,
+      reflectivity: 0.95,
+      side: THREE.DoubleSide
+    });
+
+    solarBusbarMat = new THREE.MeshStandardMaterial({
+      color: 0xe2e8f0, // Silver metallic conductor grid lines
+      metalness: 0.95,
+      roughness: 0.2
+    });
+
+    solarFrameMat = new THREE.MeshStandardMaterial({
+      color: 0x0f172a, // Anodized dark aluminum chassis frame
+      metalness: 0.85,
+      roughness: 0.35
+    });
+
+    solarGlassMat = new THREE.MeshPhysicalMaterial({
+      color: 0xffffff,
+      transmission: 0.90,
+      transparent: true,
+      opacity: 0.88,
+      roughness: 0.08,
+      ior: 1.5,
+      thickness: 1.0,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+
+    // 12. Highly Visible Dark Purple Fluid Solvent Particle Material
+    solventDropletMat = new THREE.MeshStandardMaterial({
+      color: 0x581c87, // Deep saturated dark royal purple
+      emissive: 0x9333ea, // Glowing vivid violet-purple
+      emissiveIntensity: 0.95,
+      roughness: 0.20,
+      metalness: 0.35,
+      side: THREE.DoubleSide
+    });
+
+    airWaveMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.0,
+      wireframe: true
+    });
+
+    detectionGlowMat = new THREE.MeshStandardMaterial({
+      color: 0x00ff88,
+      emissive: 0x00ff88,
+      emissiveIntensity: 0.0,
+      roughness: 0.1,
+      metalness: 0.8
+    });
+
+    // 13. Sensirion Sensor Materials (SFM3300-AW & SDP31)
+    sensirionPcbMat = new THREE.MeshStandardMaterial({
+      color: 0x166534, // Sensirion Industrial Green FR4 PCB
+      roughness: 0.35,
+      metalness: 0.15
+    });
+
+    sensirionChipMat = new THREE.MeshStandardMaterial({
+      color: 0x18181b, // Matte Black Epoxy IC Molded Package
+      roughness: 0.45,
+      metalness: 0.35
+    });
+
+    sensorPinMat = new THREE.MeshStandardMaterial({
+      color: 0xe2e8f0, // Silver Solder Pins & Leads
+      roughness: 0.15,
+      metalness: 0.95
+    });
+
+    siliconeTubeMat = new THREE.MeshPhysicalMaterial({
+      color: 0x93c5fd, // Micro-differential pneumatic pressure tubing
+      transmission: 0.75,
+      transparent: true,
+      opacity: 0.70,
+      roughness: 0.30,
+      ior: 1.42,
+      side: THREE.DoubleSide
+    });
+
+    sfmClearBodyMat = new THREE.MeshPhysicalMaterial({
+      color: 0xdbeafe, // Medical Grade Transparent Polycarbonate (Sensor 1 Mouthpiece)
+      transmission: 0.88,
+      transparent: true,
+      opacity: 0.85,
+      roughness: 0.12,
+      ior: 1.48,
+      thickness: 1.2,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+
+    sfmBlackBodyMat = new THREE.MeshStandardMaterial({
+      color: 0x14171c, // Industrial Satin/Glossy Black Polymer Tube (Sensor 2 in Red Box)
+      roughness: 0.30,
+      metalness: 0.22,
+      side: THREE.DoubleSide
+    });
+
+    cableJacketMat = new THREE.MeshStandardMaterial({
+      color: 0x1a1e24, // Shielded Flexible Black PVC/Rubber Cable
+      roughness: 0.55,
+      metalness: 0.15
+    });
+
+    cableNutMat = new THREE.MeshStandardMaterial({
+      color: 0xd1d5db, // Anodized / Chrome Metallic Coupling Collar Nut
+      roughness: 0.20,
+      metalness: 0.92
+    });
+
+    cableInsertMat = new THREE.MeshStandardMaterial({
+      color: 0xd97706, // High-visibility Orange/Copper 4-Pin Dielectric Core
+      roughness: 0.45,
+      metalness: 0.10
+    });
   }
 
-  // --- Real Breath Blow Simulator & AeroSorb Absorption Engine ---
-  const blowState = {
-    isBlowing: false,
-    blowIntensity: 0.0,
-    breathDuration: 0.0,
-    accumulatedYield: 0.0,
-    currentFlow: 0.0,
-    currentCO2: 0.0,
-    micEnabled: false
-  };
+  function setMode(mode) {
+    currentMode = mode;
+    btnSolid.classList.toggle('active', mode === 'solid');
+    btnXray.classList.toggle('active', mode === 'xray');
 
-  let audioCtx = null;
-  let audioAnalyser = null;
-  let micDataArray = null;
-  let micStream = null;
+    if (mode === 'solid') {
+      acrylicMat.transmission = 0.0;
+      acrylicMat.transparent = false;
+      acrylicMat.opacity = 1.0;
+      acrylicMat.roughness = 0.32;
+      acrylicMat.color.setHex(0xd0d7de);
+      acrylicMat.depthWrite = true;
+      acrylicMat.needsUpdate = true;
 
-  function initMicDetection() {
-    if (blowState.micEnabled) {
-      if (micStream) {
-        micStream.getTracks().forEach(t => t.stop());
-        micStream = null;
-      }
-      if (audioCtx) {
-        audioCtx.close();
-        audioCtx = null;
-      }
-      blowState.micEnabled = false;
-      updateMicUI(false);
-      return;
+      sfmClearBodyMat.transmission = 0.0;
+      sfmClearBodyMat.transparent = false;
+      sfmClearBodyMat.opacity = 1.0;
+      sfmClearBodyMat.roughness = 0.35;
+      sfmClearBodyMat.color.setHex(0xcfd8dc);
+      sfmClearBodyMat.depthWrite = true;
+      sfmClearBodyMat.needsUpdate = true;
+
+      siliconeTubeMat.transmission = 0.0;
+      siliconeTubeMat.transparent = false;
+      siliconeTubeMat.opacity = 1.0;
+      siliconeTubeMat.roughness = 0.45;
+      siliconeTubeMat.color.setHex(0x60a5fa);
+      siliconeTubeMat.depthWrite = true;
+      siliconeTubeMat.needsUpdate = true;
+
+      chassisMat.transmission = 0.0;
+      chassisMat.transparent = false;
+      chassisMat.opacity = 0.95;
+      chassisMat.roughness = 0.45;
+      chassisMat.metalness = 0.25;
+      chassisMat.color.setHex(0x1e293b);
+      chassisMat.depthWrite = true;
+      chassisMat.needsUpdate = true;
+    } else {
+      acrylicMat.transmission = 0.90;
+      acrylicMat.transparent = true;
+      acrylicMat.opacity = 1.0;
+      acrylicMat.roughness = 0.10;
+      acrylicMat.color.setHex(0xe0e5ec);
+      acrylicMat.depthWrite = false;
+      acrylicMat.needsUpdate = true;
+
+      sfmClearBodyMat.transmission = 0.88;
+      sfmClearBodyMat.transparent = true;
+      sfmClearBodyMat.opacity = 0.85;
+      sfmClearBodyMat.roughness = 0.12;
+      sfmClearBodyMat.color.setHex(0xdbeafe);
+      sfmClearBodyMat.depthWrite = false;
+      sfmClearBodyMat.needsUpdate = true;
+
+      siliconeTubeMat.transmission = 0.75;
+      siliconeTubeMat.transparent = true;
+      siliconeTubeMat.opacity = 0.70;
+      siliconeTubeMat.roughness = 0.30;
+      siliconeTubeMat.color.setHex(0x93c5fd);
+      siliconeTubeMat.depthWrite = false;
+      siliconeTubeMat.needsUpdate = true;
+
+      chassisMat.transmission = 0.85;
+      chassisMat.transparent = true;
+      chassisMat.opacity = 0.22;
+      chassisMat.roughness = 0.15;
+      chassisMat.metalness = 0.1;
+      chassisMat.color.setHex(0x38bdf8);
+      chassisMat.depthWrite = false;
+      chassisMat.needsUpdate = true;
     }
+  }
 
-    try {
-      const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
-      audioCtx = new AudioCtxClass();
-      audioAnalyser = audioCtx.createAnalyser();
-      audioAnalyser.fftSize = 512;
-      audioAnalyser.smoothingTimeConstant = 0.4;
-      micDataArray = new Uint8Array(audioAnalyser.frequencyBinCount);
+  // --- Construct Complete Unified Assembly ---
+  function buildUnifiedAssembly() {
+    fullAssemblyGroup = new THREE.Group();
+    fullAssemblyGroup.name = "Complete_Unified_NarcoBreathe_Assembly";
 
-      navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
-        micStream = stream;
-        const source = audioCtx.createMediaStreamSource(stream);
-        source.connect(audioAnalyser);
-        blowState.micEnabled = true;
-        updateMicUI(true);
-      }).catch(err => {
-        console.warn('Microphone access unavailable or denied:', err);
-        alert('Microphone access was denied or not supported on this device. You can hold the "HOLD TO BLOW BREATH" button or hold Spacebar to test!');
-        blowState.micEnabled = false;
-        updateMicUI(false);
+    const r5 = 5.0;   // Outer pipe radius (10mm OD)
+    const r5In = 4.0; // Inner pipe radius (8mm ID)
+
+    // =========================================================================
+    // PART 0: SENSIRION SFM3300-AW RESPIRATORY MASS FLOW SENSOR MOUTHPIECE
+    // Spans X = -40.0 to X = 0.0 (Centered at Y = 17.0, Z = 0.0)
+    // Connects seamlessly to the intake entrance at X = 0.0
+    // =========================================================================
+    const sfmGroup = new THREE.Group();
+    sfmGroup.name = "Sensirion_SFM3300_Mouthpiece";
+    sfmGroup.position.set(0, 17.0, 0);
+
+    // 1. Outer Pneumatic Shell (Clear Tube: X = -40 to 0, R = 8mm, Center = -20)
+    const sfmClearMat = new THREE.MeshPhysicalMaterial({
+      color: 0xffffff,
+      transmission: 0.90,
+      opacity: 0.30,
+      roughness: 0.05,
+      metalness: 0.05,
+      ior: 1.50,
+      thickness: 1.5,
+      transparent: true,
+      depthWrite: false,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.05,
+      side: THREE.DoubleSide
+    });
+
+    const sfmSmokedMat = new THREE.MeshPhysicalMaterial({
+      color: 0x222222,
+      opacity: 0.75,
+      transmission: 0.50,
+      roughness: 0.25,
+      metalness: 0.10,
+      ior: 1.48,
+      transparent: true,
+      side: THREE.DoubleSide
+    });
+
+    const sfmSaddleMat = new THREE.MeshStandardMaterial({
+      color: 0x111111,
+      roughness: 0.90,
+      metalness: 0.10
+    });
+
+    const sfmPcbMat = new THREE.MeshStandardMaterial({
+      color: 0x8b9b42,
+      roughness: 0.60,
+      metalness: 0.20
+    });
+
+    const sfmGoldMat = new THREE.MeshStandardMaterial({
+      color: 0xffd700,
+      metalness: 1.0,
+      roughness: 0.20
+    });
+
+    const sfmChipMat = new THREE.MeshStandardMaterial({
+      color: 0x181818,
+      roughness: 0.40,
+      metalness: 0.30
+    });
+
+    const sfmSilverMat = new THREE.MeshStandardMaterial({
+      color: 0xe2e8f0,
+      metalness: 0.95,
+      roughness: 0.15
+    });
+
+    const sfmTraceMat = new THREE.MeshStandardMaterial({
+      color: 0xcaa225,
+      metalness: 0.80,
+      roughness: 0.30
+    });
+
+    // Outer clear cylinder (R = 8.0, Length = 40.0)
+    const sfmOuterShell = new THREE.Mesh(
+      new THREE.CylinderGeometry(8.0, 8.0, 40.0, 48, 1, true),
+      sfmClearMat
+    );
+    sfmOuterShell.rotation.z = Math.PI / 2;
+    sfmOuterShell.position.set(-20.0, 0, 0);
+    sfmGroup.add(sfmOuterShell);
+
+    // Mouthpiece Lip Rim at X = -40
+    const sfmLipRing = new THREE.Mesh(
+      new THREE.TorusGeometry(8.0, 0.7, 16, 48),
+      sfmClearMat
+    );
+    sfmLipRing.rotation.y = Math.PI / 2;
+    sfmLipRing.position.set(-40.0, 0, 0);
+    sfmGroup.add(sfmLipRing);
+
+    const sfmLipBand = new THREE.Mesh(
+      new THREE.CylinderGeometry(8.6, 8.6, 1.5, 48, 1, true),
+      sfmClearMat
+    );
+    sfmLipBand.rotation.z = Math.PI / 2;
+    sfmLipBand.position.set(-39.5, 0, 0);
+    sfmGroup.add(sfmLipBand);
+
+    // Downstream joint rim at X = 0
+    const sfmJointRing = new THREE.Mesh(
+      new THREE.TorusGeometry(8.0, 0.4, 16, 48),
+      sfmClearMat
+    );
+    sfmJointRing.rotation.y = Math.PI / 2;
+    sfmJointRing.position.set(0.0, 0, 0);
+    sfmGroup.add(sfmJointRing);
+
+    // 2. Inner Flow Channel (Dark Suspended Core: X = -40 to 0, R = 4.5mm, Hollow)
+    const sfmInnerCore = new THREE.Mesh(
+      new THREE.CylinderGeometry(4.5, 4.5, 40.0, 48, 1, true),
+      sfmSmokedMat
+    );
+    sfmInnerCore.rotation.z = Math.PI / 2;
+    sfmInnerCore.position.set(-20.0, 0, 0);
+    sfmGroup.add(sfmInnerCore);
+
+    // Centering spacers (between R=4.5 and R=8.0, leaving inner R=4.5 lumen 100% hollow)
+    [-32.0, -8.0].forEach(sx => {
+      [6.25, -6.25].forEach(pz => {
+        const spacer = new THREE.Mesh(
+          new THREE.BoxGeometry(1.2, 1.0, 3.5),
+          sfmSmokedMat
+        );
+        spacer.position.set(sx, 0, pz);
+        sfmGroup.add(spacer);
       });
-    } catch(e) {
-      console.warn('AudioContext error:', e);
-      blowState.micEnabled = false;
-      updateMicUI(false);
+    });
+
+    // 3. Central Saddle (Hollowed-Out Black Housing: 16x12x14mm with R=4.5mm cylindrical lumen through middle)
+    // Upper Saddle Bridge Block (Y = 4.5 to 12.0, height = 7.5mm, center Y = 8.25)
+    const saddleBridge = new THREE.Mesh(
+      new THREE.BoxGeometry(16.0, 7.5, 14.0),
+      sfmSaddleMat
+    );
+    saddleBridge.position.set(-20.0, 8.25, 0);
+    sfmGroup.add(saddleBridge);
+
+    // Left and Right Flanking Legs (Z = ±5.75, Y = 0 to 4.5, height = 4.5mm, center Y = 2.25)
+    const saddleLegL = new THREE.Mesh(
+      new THREE.BoxGeometry(16.0, 4.5, 2.5),
+      sfmSaddleMat
+    );
+    saddleLegL.position.set(-20.0, 2.25, -5.75);
+    sfmGroup.add(saddleLegL);
+
+    const saddleLegR = new THREE.Mesh(
+      new THREE.BoxGeometry(16.0, 4.5, 2.5),
+      sfmSaddleMat
+    );
+    saddleLegR.position.set(-20.0, 2.25, 5.75);
+    sfmGroup.add(saddleLegR);
+
+    // 4. PCB & Gold Contacts (On Top Face of Black Box at Y = 12.0)
+    const sfmPcb = new THREE.Mesh(
+      new THREE.BoxGeometry(12.0, 0.30, 10.0),
+      sfmPcbMat
+    );
+    sfmPcb.position.set(-20.0, 12.15, 0);
+    sfmGroup.add(sfmPcb);
+
+    const sfmPcbBorder = new THREE.Mesh(
+      new THREE.BoxGeometry(12.2, 0.08, 10.2),
+      sfmTraceMat
+    );
+    sfmPcbBorder.position.set(-20.0, 12.20, 0);
+    sfmGroup.add(sfmPcbBorder);
+
+    // 5 Distinct Metallic Gold Contact Pads along top edge (Z = -3.6)
+    [-4.0, -2.0, 0.0, 2.0, 4.0].forEach(gx => {
+      const pad = new THREE.Mesh(
+        new THREE.BoxGeometry(1.3, 0.12, 1.8),
+        sfmGoldMat
+      );
+      pad.position.set(-20.0 + gx, 12.35, -3.6);
+      sfmGroup.add(pad);
+    });
+
+    // Gold traces
+    [-3.0, -1.0, 1.0, 3.0].forEach(tx => {
+      const trace = new THREE.Mesh(
+        new THREE.BoxGeometry(0.25, 0.04, 2.8),
+        sfmTraceMat
+      );
+      trace.position.set(-20.0 + tx, 12.32, -1.2);
+      sfmGroup.add(trace);
+    });
+
+    // Flow Sensor Microchip IC (3 x 2 x 1 mm) centered on the green plane
+    const sfmChip = new THREE.Mesh(
+      new THREE.BoxGeometry(3.0, 1.0, 2.0),
+      sfmChipMat
+    );
+    sfmChip.position.set(-20.0, 12.8, 0.4);
+    sfmGroup.add(sfmChip);
+
+    // SMD component next to chip
+    const sfmSmdCap = new THREE.Mesh(
+      new THREE.BoxGeometry(1.2, 0.5, 0.8),
+      sfmSilverMat
+    );
+    sfmSmdCap.position.set(-17.2, 12.5, 0.4);
+    sfmGroup.add(sfmSmdCap);
+
+    // Silver Glue / Epoxy Dots (Radius 0.5mm) on left and right edges
+    const glueDot1 = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 16), sfmSilverMat);
+    glueDot1.position.set(-26.8, 12.2, 0);
+    sfmGroup.add(glueDot1);
+
+    const glueDot2 = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 16), sfmSilverMat);
+    glueDot2.position.set(-13.2, 12.2, 0);
+    sfmGroup.add(glueDot2);
+
+    fullAssemblyGroup.add(sfmGroup);
+
+    // =========================================================================
+    // PART 1: LOWER SALIVA & AEROSOL SEPARATOR & SAP TRAP (Y = 17)
+    // =========================================================================
+
+    // (A) Main Intake Tube ("blow in air ->"): 100% CLEAN, EMPTY & HOLLOW
+    // Spans from X = 0.0 to X = 0.0 (Seamless connection from SFM3300 at X = 0)
+
+    // (B) T-Junction Base Connector at [0, 17, 0]: Completely hollow, clean intersection (NO FLOATING SPHERE)
+
+    // (C) Horizontal Pipe Continuation: from X = 0 to X = 40 (Length = 40)
+    const horizContOuter = new THREE.Mesh(
+      new THREE.CylinderGeometry(r5, r5, 40.0, 32, 1, true),
+      acrylicMat
+    );
+    horizContOuter.rotation.z = -Math.PI / 2;
+    horizContOuter.position.set(20.0, 17.0, 0);
+    fullAssemblyGroup.add(horizContOuter);
+
+    const horizContInner = new THREE.Mesh(
+      new THREE.CylinderGeometry(r5In, r5In, 40.0, 32, 1, true),
+      acrylicMat
+    );
+    horizContInner.rotation.z = -Math.PI / 2;
+    horizContInner.position.set(20.0, 17.0, 0);
+    fullAssemblyGroup.add(horizContInner);
+
+    // =========================================================================
+    // SENSIRION SHT45: Microscopic Temperature & Humidity Sensor
+    // Mounted flush into front outer wall of horizontal intake at [10.0, 17, 5.25]
+    // =========================================================================
+    const shtGroup = new THREE.Group();
+    shtGroup.name = "Sensirion_SHT45_Sensor";
+    shtGroup.position.set(10.0, 17.0, 5.25);
+
+    const shtBodyMat = new THREE.MeshStandardMaterial({
+      color: 0x2e2e2e,
+      roughness: 0.70,
+      metalness: 0.25
+    });
+
+    const shtGoldMat = new THREE.MeshStandardMaterial({
+      color: 0xffd700,
+      metalness: 1.0,
+      roughness: 0.30
+    });
+
+    // 1. Main Square DFN Package (1.5 x 1.5 x 0.5 mm)
+    const shtBody = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.5, 0.5), shtBodyMat);
+    shtGroup.add(shtBody);
+
+    // 2. Circular Sensing Window Cavity & Gold Membrane in Center
+    const shtCavity = new THREE.Mesh(
+      new THREE.RingGeometry(0.26, 0.44, 24),
+      new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.85 })
+    );
+    shtCavity.position.set(0, 0, 0.26);
+    shtGroup.add(shtCavity);
+
+    const shtMembrane = new THREE.Mesh(new THREE.CircleGeometry(0.26, 24), shtGoldMat);
+    shtMembrane.position.set(0, 0, 0.24);
+    shtGroup.add(shtMembrane);
+
+    // 3. Gold Solder Pads (4 side pads)
+    [-0.74, 0.74].forEach(px => {
+      [-0.42, 0.42].forEach(py => {
+        const pad = new THREE.Mesh(
+          new THREE.BoxGeometry(0.08, 0.30, 0.48),
+          new THREE.MeshStandardMaterial({ color: 0xe6c200, metalness: 0.95, roughness: 0.35 })
+        );
+        pad.position.set(px, py, 0);
+        shtGroup.add(pad);
+      });
+    });
+
+    // 4. Pin 1 Dot
+    const shtPin1 = new THREE.Mesh(
+      new THREE.CircleGeometry(0.08, 12),
+      new THREE.MeshBasicMaterial({ color: 0x888888 })
+    );
+    shtPin1.position.set(0.52, 0.52, 0.26);
+    shtGroup.add(shtPin1);
+
+    fullAssemblyGroup.add(shtGroup);
+
+    // (D) Arrowhead Saliva Funnel: from X = 40 to X = 50 (Length = 10, positioned directly before SAP box)
+    const rArrowFlareOut = 9.0;
+    const rArrowFlareIn = 7.8;
+    const rOrificeOut = 2.0;
+    const rOrificeIn = 1.0;
+    const funnelLen = 10.0;
+
+    // Rear Baffle Step Face at X = 40
+    const arrowBackStep = new THREE.Mesh(new THREE.RingGeometry(r5, rArrowFlareOut, 32), acrylicMat);
+    arrowBackStep.rotation.y = Math.PI / 2;
+    arrowBackStep.position.set(40.0, 17.0, 0);
+    fullAssemblyGroup.add(arrowBackStep);
+
+    // Tapering Funnel Cone
+    const arrowConeOuter = new THREE.Mesh(
+      new THREE.CylinderGeometry(rOrificeOut, rArrowFlareOut, funnelLen, 32, 1, true),
+      acrylicMat
+    );
+    arrowConeOuter.rotation.z = -Math.PI / 2;
+    arrowConeOuter.position.set(45.0, 17.0, 0); // X: 40 -> 50
+    fullAssemblyGroup.add(arrowConeOuter);
+
+    const arrowConeInner = new THREE.Mesh(
+      new THREE.CylinderGeometry(rOrificeIn, rArrowFlareIn, funnelLen, 32, 1, true),
+      acrylicMat
+    );
+    arrowConeInner.rotation.z = -Math.PI / 2;
+    arrowConeInner.position.set(45.0, 17.0, 0);
+    fullAssemblyGroup.add(arrowConeInner);
+
+    // (E) Narrow Orifice Throat (Anti-Splash Lock): from X = 50 to X = 54 (Length = 4)
+    const throatOuter = new THREE.Mesh(
+      new THREE.CylinderGeometry(rOrificeOut, rOrificeOut, 4.0, 24, 1, true),
+      acrylicMat
+    );
+    throatOuter.rotation.z = -Math.PI / 2;
+    throatOuter.position.set(52.0, 17.0, 0);
+    fullAssemblyGroup.add(throatOuter);
+
+    const throatInner = new THREE.Mesh(
+      new THREE.CylinderGeometry(rOrificeIn, rOrificeIn, 4.0, 24, 1, true),
+      acrylicMat
+    );
+    throatInner.rotation.z = -Math.PI / 2;
+    throatInner.position.set(52.0, 17.0, 0);
+    fullAssemblyGroup.add(throatInner);
+
+    // (F) Replaceable Rectangular Sealed Waste Chamber with SAP Lining: from X = 54 to X = 72 (Flush with device end)
+    const wasteW = 18.0, wasteH = 15.0, wasteD = 15.0, wasteWall = 1.2;
+    
+    // Outer Transparent Chamber Box
+    const wasteBoxOuter = new THREE.Mesh(
+      new THREE.BoxGeometry(wasteW, wasteH, wasteD),
+      acrylicMat
+    );
+    wasteBoxOuter.position.set(63.0, 17.0, 0);
+    fullAssemblyGroup.add(wasteBoxOuter);
+
+    // Inner Cavity
+    const wasteBoxInner = new THREE.Mesh(
+      new THREE.BoxGeometry(wasteW - wasteWall * 2, wasteH - wasteWall * 2, wasteD - wasteWall * 2),
+      acrylicMat
+    );
+    wasteBoxInner.position.set(63.0, 17.0, 0);
+    fullAssemblyGroup.add(wasteBoxInner);
+
+    // Internal SAP Polymer Solidification Lining
+    const sapThickness = 1.8;
+    
+    // Top & Bottom SAP Layer
+    const sapTop = new THREE.Mesh(
+      new THREE.BoxGeometry(wasteW - wasteWall * 2 - 0.4, sapThickness, wasteD - wasteWall * 2 - 0.4),
+      sapMat
+    );
+    sapTop.position.set(63.0, 17.0 + (wasteH / 2) - wasteWall - (sapThickness / 2), 0);
+    fullAssemblyGroup.add(sapTop);
+
+    const sapBottom = new THREE.Mesh(
+      new THREE.BoxGeometry(wasteW - wasteWall * 2 - 0.4, sapThickness, wasteD - wasteWall * 2 - 0.4),
+      sapMat
+    );
+    sapBottom.position.set(63.0, 17.0 - (wasteH / 2) + wasteWall + (sapThickness / 2), 0);
+    fullAssemblyGroup.add(sapBottom);
+
+    // Rear SAP Layer
+    const sapRear = new THREE.Mesh(
+      new THREE.BoxGeometry(sapThickness, wasteH - wasteWall * 2 - sapThickness * 2, wasteD - wasteWall * 2 - 0.4),
+      sapMat
+    );
+    sapRear.position.set(63.0 + (wasteW / 2) - wasteWall - (sapThickness / 2), 17.0, 0);
+    fullAssemblyGroup.add(sapRear);
+
+    // Side SAP Layers (+Z and -Z)
+    const sapSide1 = new THREE.Mesh(
+      new THREE.BoxGeometry(wasteW - wasteWall * 2 - 0.4, wasteH - wasteWall * 2 - sapThickness * 2, sapThickness),
+      sapMat
+    );
+    sapSide1.position.set(63.0, 17.0, (wasteD / 2) - wasteWall - (sapThickness / 2));
+    fullAssemblyGroup.add(sapSide1);
+
+    const sapSide2 = new THREE.Mesh(
+      new THREE.BoxGeometry(wasteW - wasteWall * 2 - 0.4, wasteH - wasteWall * 2 - sapThickness * 2, sapThickness),
+      sapMat
+    );
+    sapSide2.position.set(63.0, 17.0, -(wasteD / 2) + wasteWall + (sapThickness / 2));
+    fullAssemblyGroup.add(sapSide2);
+
+
+    // =========================================================================
+    // PART 2: UPPER SENSOR MANIFOLD & AEROCAPTURE ASSEMBLY (Y: 17 -> +67)
+    // =========================================================================
+
+    // (A) Upward Chimney: 100% CLEAN, UNOBSTRUCTED TRANSPARENT CYLINDER
+    // from [20.0, 17, 0] up to [20.0, 55.0, 0] (Length = 38.0, Center = 36.0)
+    // Connects seamlessly from intake pipe at Y = 17.0 into bottom floor of Logic Gate at Y = 55.0
+    const vertIntakeOuter = new THREE.Mesh(
+      new THREE.CylinderGeometry(r5, r5, 38.0, 32, 1, true),
+      acrylicMat
+    );
+    vertIntakeOuter.position.set(20.0, 36.0, 0);
+    fullAssemblyGroup.add(vertIntakeOuter);
+
+    const vertIntakeInner = new THREE.Mesh(
+      new THREE.CylinderGeometry(r5In, r5In, 38.0, 32, 1, true),
+      acrylicMat
+    );
+    vertIntakeInner.position.set(20.0, 36.0, 0);
+    fullAssemblyGroup.add(vertIntakeInner);
+
+    // =========================================================================
+    // SENSIRION SDP31: Small Black Box (5x8x2mm) on outside front glass with 2 rear chimneys
+    // Positioned at X = 20.0, Y = 36.0, Z = 6.0
+    // =========================================================================
+    const sdpGroup = new THREE.Group();
+    sdpGroup.name = "Sensirion_SDP31_Sensor";
+    sdpGroup.position.set(20.0, 36.0, 6.0);
+
+    const sdpBodyMat = new THREE.MeshStandardMaterial({
+      color: 0x111111,
+      roughness: 0.85,
+      metalness: 0.15
+    });
+
+    const sdpChimneyMat = new THREE.MeshStandardMaterial({
+      color: 0x1a1a1a,
+      roughness: 0.70,
+      metalness: 0.20
+    });
+
+    // 1. Small Black Box (5 x 8 x 2 mm) flat against outside glass
+    const sdpBody = new THREE.Mesh(new THREE.BoxGeometry(5.0, 8.0, 2.0), sdpBodyMat);
+    sdpGroup.add(sdpBody);
+
+    // Left Side 4-Pin Wire Connector Socket (at X = -2.5)
+    const sdpSocket = new THREE.Mesh(
+      new THREE.BoxGeometry(0.8, 3.8, 1.4),
+      new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.85 })
+    );
+    sdpSocket.position.set(-2.5, 0, 0);
+    sdpGroup.add(sdpSocket);
+
+    // 2. Two Tiny Cylinders (Chimneys) protruding from back face, piercing backwards into glass
+    [2.0, -2.0].forEach(py => {
+      const chimney = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.9, 0.9, 1.0, 24),
+        sdpChimneyMat
+      );
+      chimney.rotation.x = Math.PI / 2;
+      chimney.position.set(0, py, -1.5);
+      sdpGroup.add(chimney);
+
+      const orifice = new THREE.Mesh(
+        new THREE.CircleGeometry(0.4, 16),
+        new THREE.MeshBasicMaterial({ color: 0x000000 })
+      );
+      orifice.position.set(0, py, -2.01);
+      sdpGroup.add(orifice);
+    });
+
+    fullAssemblyGroup.add(sdpGroup);
+
+    // (Clean 90-degree pipe intersection - NO JUNCTION SPHERES)
+
+    // (C) 1. COMPACT FORM-FITTING LOGIC GATE HOUSING: Form-fitted to snugly enclose SCD41 & LuminOx
+    // Outer: 35.5 x 12.4 x 14.4mm (X: 14.0 -> 49.5, Y: 54.8 -> 67.2) | Inner: 33.1 x 10.0 x 12.0mm
+    // Centered at [31.75, 61.0, 0] — perfectly covers Chimney inlet at X = 20 and connects to Bridge at X = 49.5
+    const logicHousingOuter = new THREE.Mesh(
+      new THREE.BoxGeometry(35.5, 12.4, 14.4),
+      acrylicMat
+    );
+    logicHousingOuter.position.set(31.75, 61.0, 0);
+    fullAssemblyGroup.add(logicHousingOuter);
+
+    const logicHousingInner = new THREE.Mesh(
+      new THREE.BoxGeometry(33.1, 10.0, 12.0),
+      acrylicMat
+    );
+    logicHousingInner.position.set(31.75, 61.0, 0);
+    fullAssemblyGroup.add(logicHousingInner);
+
+    // 2. SENSIRION SCD41 CO2 SENSOR (Left side of housing: X = 28.0, Y = 56.0 floor, Z = 0)
+    const scdGroup = new THREE.Group();
+    scdGroup.name = "Sensirion_SCD41_Sensor";
+    scdGroup.position.set(28.0, 56.0, 0); // Resting on interior floor
+
+    const scdPcbMat = new THREE.MeshStandardMaterial({
+      color: 0x2e7d32,
+      roughness: 0.90,
+      metalness: 0.15
+    });
+
+    const scdMetalMat = new THREE.MeshStandardMaterial({
+      color: 0xe0e0e0,
+      metalness: 0.90,
+      roughness: 0.30
+    });
+
+    const scdMembraneMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 1.0,
+      metalness: 0.0
+    });
+
+    // SCD41 PCB Base (10 x 0.5 x 10 mm)
+    const scdPcb = new THREE.Mesh(new THREE.BoxGeometry(10.0, 0.5, 10.0), scdPcbMat);
+    scdPcb.position.set(0, 0.25, 0);
+    scdGroup.add(scdPcb);
+
+    // Gold Pin 1 Dot
+    const scdPin1 = new THREE.Mesh(
+      new THREE.CircleGeometry(0.3, 16),
+      new THREE.MeshStandardMaterial({ color: 0xffd700, metalness: 1.0, roughness: 0.2 })
+    );
+    scdPin1.rotation.x = -Math.PI / 2;
+    scdPin1.position.set(-4.0, 0.51, 4.0);
+    scdGroup.add(scdPin1);
+
+    // 4 Rear Gold Solder Connection Pads for I2C Wiring Harness (VDD, GND, SCL, SDA)
+    [-2.5, -0.8, 0.8, 2.5].forEach(px => {
+      const pad = new THREE.Mesh(
+        new THREE.CircleGeometry(0.4, 16),
+        new THREE.MeshStandardMaterial({ color: 0xffd700, metalness: 1.0, roughness: 0.2 })
+      );
+      pad.rotation.x = -Math.PI / 2;
+      pad.position.set(px, 0.51, -4.2);
+      scdGroup.add(pad);
+    });
+
+    // Black Potting Collar
+    const scdCollar = new THREE.Mesh(
+      new THREE.BoxGeometry(8.6, 0.3, 8.6),
+      new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.6 })
+    );
+    scdCollar.position.set(0, 0.65, 0);
+    scdGroup.add(scdCollar);
+
+    // SCD41 Metallic Body (8 x 6 x 8 mm)
+    const scdCan = new THREE.Mesh(new THREE.BoxGeometry(8.0, 6.0, 8.0), scdMetalMat);
+    scdCan.position.set(0, 3.65, 0);
+    scdGroup.add(scdCan);
+
+    // White CO2 Diffusion Membrane (5 x 0.1 x 5 mm)
+    const scdMembrane = new THREE.Mesh(new THREE.BoxGeometry(5.0, 0.1, 5.0), scdMembraneMat);
+    scdMembrane.position.set(0, 6.72, 0);
+    scdGroup.add(scdMembrane);
+
+    // Laser Markings Decal
+    const scdDecal = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.8, 1.8),
+      new THREE.MeshBasicMaterial({ color: 0x333333 })
+    );
+    scdDecal.position.set(0, 3.6, 4.02);
+    scdGroup.add(scdDecal);
+
+    fullAssemblyGroup.add(scdGroup);
+
+    // 3. LUMINOX OPTICAL O2 SENSOR (Mounted flush on interior floor Y = 56.0 at X = 42.0)
+    const luminGroup = new THREE.Group();
+    luminGroup.name = "LuminOx_O2_Sensor";
+    luminGroup.position.set(42.0, 56.0, 0); // Grounded on interior floor Y = 56.0
+
+    const luminBlueMat = new THREE.MeshStandardMaterial({
+      color: 0x1565c0, // Vibrant blue polymer
+      roughness: 0.70,
+      metalness: 0.15
+    });
+
+    const luminLabelMat = new THREE.MeshStandardMaterial({
+      color: 0xf5f5f5,
+      roughness: 0.85,
+      metalness: 0.05,
+      side: THREE.DoubleSide
+    });
+
+    // LuminOx Body (Radius = 5mm, Height = 8mm, Base resting flush on floor Y = 0)
+    const luminBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(5.0, 5.0, 8.0, 48),
+      luminBlueMat
+    );
+    luminBody.position.set(0, 4.0, 0);
+    luminGroup.add(luminBody);
+
+    // White Diffusion Membrane (Radius = 4.7mm, Height = 0.4mm at top Y = 8.0)
+    const luminMembrane = new THREE.Mesh(
+      new THREE.CylinderGeometry(4.7, 4.7, 0.4, 48),
+      scdMembraneMat
+    );
+    luminMembrane.position.set(0, 8.0, 0);
+    luminGroup.add(luminMembrane);
+
+    // Wrap-around label (Radius = 5.1mm, Height = 4.5mm)
+    const luminLabel = new THREE.Mesh(
+      new THREE.CylinderGeometry(5.1, 5.1, 4.5, 48, 1, true),
+      luminLabelMat
+    );
+    luminLabel.position.set(0, 4.0, 0);
+    luminGroup.add(luminLabel);
+
+    // Gold Through-Hole Solder Pin Terminals resting on the floor
+    [-2.5, 2.5].forEach(px => {
+      [-2.5, 2.5].forEach(pz => {
+        // Gold Pin Collar
+        const pin = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.35, 0.35, 0.8, 16),
+          new THREE.MeshStandardMaterial({ color: 0xffd700, metalness: 1.0, roughness: 0.20 })
+        );
+        pin.position.set(px, 0.4, pz);
+        luminGroup.add(pin);
+
+        // Gold Contact Pad on floor
+        const pad = new THREE.Mesh(
+          new THREE.CircleGeometry(0.7, 16),
+          new THREE.MeshStandardMaterial({ color: 0xffd700, metalness: 1.0, roughness: 0.20 })
+        );
+        pad.rotation.x = -Math.PI / 2;
+        pad.position.set(px, 0.02, pz);
+        luminGroup.add(pad);
+      });
+    });
+
+    fullAssemblyGroup.add(luminGroup);
+
+    // (D & E) SMOOTH CURVED 90° BRIDGE-TO-DROP PIPE ELBOW (X: 49.5 -> 56.0, Y: 61.0 -> 52.0, Z = 0)
+    // Seamlessly transitions from Logic Gate right wall, curves smoothly 90° downward, and merges flush into AeroCapture roof
+    const bridgeCurve = new THREE.CurvePath();
+    bridgeCurve.add(new THREE.LineCurve3(
+      new THREE.Vector3(49.5, 61.0, 0),
+      new THREE.Vector3(51.0, 61.0, 0)
+    ));
+    const bridgeArcSteps = 24;
+    for (let i = 0; i < bridgeArcSteps; i++) {
+      const a1 = Math.PI / 2 - (i / bridgeArcSteps) * (Math.PI / 2);
+      const a2 = Math.PI / 2 - ((i + 1) / bridgeArcSteps) * (Math.PI / 2);
+      bridgeCurve.add(new THREE.LineCurve3(
+        new THREE.Vector3(51.0 + 5.0 * Math.cos(a1), 56.0 + 5.0 * Math.sin(a1), 0),
+        new THREE.Vector3(51.0 + 5.0 * Math.cos(a2), 56.0 + 5.0 * Math.sin(a2), 0)
+      ));
     }
-  }
+    bridgeCurve.add(new THREE.LineCurve3(
+      new THREE.Vector3(56.0, 56.0, 0),
+      new THREE.Vector3(56.0, 52.0, 0)
+    ));
 
-  function updateMicUI(enabled) {
-    const micBtn = document.getElementById('btn-toggle-mic');
-    const micIcon = document.getElementById('mic-status-icon');
-    const micLabel = document.getElementById('mic-btn-label');
-    const micDot = document.getElementById('mic-indicator-dot');
+    const bridgeOuter = new THREE.Mesh(
+      new THREE.TubeGeometry(bridgeCurve, 64, r5, 32, false),
+      acrylicMat
+    );
+    fullAssemblyGroup.add(bridgeOuter);
 
-    if (micBtn) micBtn.classList.toggle('active', enabled);
-    if (micLabel) micLabel.textContent = enabled ? 'Mic Active' : 'Enable Mic';
-    if (micIcon) micIcon.setAttribute('data-lucide', enabled ? 'mic' : 'mic-off');
-    if (micDot) micDot.classList.toggle('active-mic', enabled);
-    if (window.lucide) lucide.createIcons();
-  }
+    const bridgeInner = new THREE.Mesh(
+      new THREE.TubeGeometry(bridgeCurve, 64, r5In, 32, false),
+      acrylicMat
+    );
+    fullAssemblyGroup.add(bridgeInner);
 
-  function checkMicBlowing() {
-    if (!blowState.micEnabled || !audioAnalyser || !micDataArray) return 0.0;
-    audioAnalyser.getByteFrequencyData(micDataArray);
+    // (F) AeroCapture Main Chamber: Centered at [56.0, 42.0, 0], Dims = [32, 20, 20] (X: 40->72, Y: 32->52)
+    // Right wall at X = 72.0 aligns precisely and coincides with the SAP Chamber right edge at X = 72.0
+    const chW = 32.0, chH = 20.0, chD = 20.0, wall = 1.5;
 
-    // Breath exhalation produces high energy in the lower 80Hz - 450Hz frequencies
-    let lowEnergy = 0;
-    const bins = Math.min(20, micDataArray.length);
-    for (let i = 1; i < bins; i++) {
-      lowEnergy += micDataArray[i];
+    const chOuter = new THREE.Mesh(new THREE.BoxGeometry(chW, chH, chD), acrylicMat);
+    chOuter.position.set(56.0, 42.0, 0);
+    fullAssemblyGroup.add(chOuter);
+
+    const chInner = new THREE.Mesh(
+      new THREE.BoxGeometry(chW - wall * 2, chH - wall * 2, chD - wall * 2),
+      acrylicMat
+    );
+    chInner.position.set(56.0, 42.0, 0);
+    fullAssemblyGroup.add(chInner);
+
+    // 1. SOLID MULTI-NOZZLE MANIFOLD PLATE: Spans across chamber ceiling at Y = 49.0
+    const nozzlePlateMat = new THREE.MeshStandardMaterial({
+      color: 0x64748b,
+      metalness: 0.85,
+      roughness: 0.25,
+      side: THREE.DoubleSide
+    });
+    const nozzlePlate = new THREE.Mesh(
+      new THREE.BoxGeometry(chW - wall * 2, 1.2, chD - wall * 2),
+      nozzlePlateMat
+    );
+    nozzlePlate.position.set(56.0, 49.0, 0);
+    fullAssemblyGroup.add(nozzlePlate);
+
+    // 2. MULTI-LAYER 2D GRID OF OPEN-ENDED PRECISION MICRO-NOZZLES (3 Rows x 7 Columns = 21 Nozzles)
+    // Wide upward funnel mouth (Diameter 3.0mm) tapering down to narrow open jet orifice tip (Diameter 0.8mm)
+    const nozzleRowsZ = [-5.0, 0.0, 5.0];
+    const nozzleColsX = [44.0, 48.0, 52.0, 56.0, 60.0, 64.0, 68.0];
+
+    const bevelMat = new THREE.MeshStandardMaterial({
+      color: 0xf1f5f9,
+      metalness: 0.95,
+      roughness: 0.15,
+      side: THREE.DoubleSide
+    });
+
+    const boreDarkMat = new THREE.MeshBasicMaterial({
+      color: 0x030712,
+      side: THREE.DoubleSide
+    });
+
+    const nozzleConeMat = new THREE.MeshStandardMaterial({
+      color: 0x64748b,
+      metalness: 0.85,
+      roughness: 0.25,
+      side: THREE.DoubleSide
+    });
+
+    nozzleRowsZ.forEach((nz) => {
+      nozzleColsX.forEach((nx) => {
+        // Hollow, open-ended tapered micro-nozzle cone (wide top 1.50mm radius / 3.0mm diameter, narrow bottom 0.40mm radius / 0.80mm diameter)
+        const openNozzleCone = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.50, 0.40, 3.4, 24, 1, true),
+          nozzleConeMat
+        );
+        openNozzleCone.position.set(nx, 46.7, nz);
+        fullAssemblyGroup.add(openNozzleCone);
+
+        // Wide polished metallic chamfered intake bevel ring on plate top surface (R = 1.45 to 1.85mm)
+        const wideBevelRing = new THREE.Mesh(
+          new THREE.RingGeometry(1.45, 1.85, 32),
+          bevelMat
+        );
+        wideBevelRing.rotation.x = -Math.PI / 2;
+        wideBevelRing.position.set(nx, 49.61, nz);
+        fullAssemblyGroup.add(wideBevelRing);
+
+        // Wide open dark through-hole intake bore mouth (Radius 1.45mm / Diameter 2.9mm wide upward opening)
+        const wideThroughBore = new THREE.Mesh(
+          new THREE.CircleGeometry(1.45, 32),
+          boreDarkMat
+        );
+        wideThroughBore.rotation.x = -Math.PI / 2;
+        wideThroughBore.position.set(nx, 49.62, nz);
+        fullAssemblyGroup.add(wideThroughBore);
+
+        // Bottom open nozzle jet orifice tip ring (Y = 45.0)
+        const botOrificeRing = new THREE.Mesh(
+          new THREE.RingGeometry(0.25, 0.42, 24),
+          bevelMat
+        );
+        botOrificeRing.rotation.x = Math.PI / 2;
+        botOrificeRing.position.set(nx, 45.0, nz);
+        fullAssemblyGroup.add(botOrificeRing);
+      });
+    });
+
+    // 3. Porous Collection Membrane — Elevated to Y = 41.0 (Directly between upper pumps Y=44.0 and lower outlets Y=36.5)
+    const membrane = new THREE.Mesh(
+      new THREE.BoxGeometry(chW - wall * 2, 1.0, chD - wall * 2),
+      membraneMat
+    );
+    membrane.position.set(56.0, 41.0, 0);
+    fullAssemblyGroup.add(membrane);
+
+    // Porous grid mesh pattern on top of membrane
+    const membraneGrid = new THREE.GridHelper(17.0, 17, 0x0284c7, 0x94a3b8);
+    membraneGrid.position.set(56.0, 41.52, 0);
+    fullAssemblyGroup.add(membraneGrid);
+
+    // =========================================================================
+    // (G) LATERAL PUMPS ON LEFT WALL (X = 40.0) — BOTH OUTLETS AT THE SAME LEVEL (Y = 44.0)
+    // =========================================================================
+    // 1. Solvent Pump: Centered at [34.0, 44.0, -4.8], Dims = [6, 5, 6] (Above Membrane Y = 41.0)
+    const solventPump = new THREE.Mesh(new THREE.BoxGeometry(6.0, 5.0, 6.0), pumpMat);
+    solventPump.position.set(34.0, 44.0, -4.8);
+    fullAssemblyGroup.add(solventPump);
+
+    // Terminal pin ports for Solvent Pump (Red + / Black -) on bottom face Y = 41.2
+    const termRedMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, metalness: 0.8, roughness: 0.2 });
+    const termBlackMat = new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.8, roughness: 0.2 });
+
+    const solventPinRed = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.8, 16), termRedMat);
+    solventPinRed.position.set(32.5, 41.2, -5.4);
+    fullAssemblyGroup.add(solventPinRed);
+
+    const solventPinBlack = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.8, 16), termBlackMat);
+    solventPinBlack.position.set(32.5, 41.2, -4.2);
+    fullAssemblyGroup.add(solventPinBlack);
+
+    // Open Connector spanning from X = 37.0 to X = 40.0 at Y = 44.0
+    const solventConnOuter = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.3, 1.3, 3.0, 16, 1, true),
+      acrylicMat
+    );
+    solventConnOuter.rotation.z = Math.PI / 2;
+    solventConnOuter.position.set(38.5, 44.0, -4.8);
+    fullAssemblyGroup.add(solventConnOuter);
+
+    const solventConnInner = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.9, 0.9, 3.0, 16, 1, true),
+      acrylicMat
+    );
+    solventConnInner.rotation.z = Math.PI / 2;
+    solventConnInner.position.set(38.5, 44.0, -4.8);
+    fullAssemblyGroup.add(solventConnInner);
+
+    // 2. Air Pump: Centered at [34.0, 44.0, 4.8], Dims = [6, 5, 6] (Above Membrane Y = 41.0)
+    const airPump = new THREE.Mesh(new THREE.BoxGeometry(6.0, 5.0, 6.0), pumpMat);
+    airPump.position.set(34.0, 44.0, 4.8);
+    fullAssemblyGroup.add(airPump);
+
+    // Terminal pin ports for Air Pump (Red + / Black -) on bottom face Y = 41.2
+    const airPinRed = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.8, 16), termRedMat);
+    airPinRed.position.set(32.5, 41.2, 5.4);
+    fullAssemblyGroup.add(airPinRed);
+
+    const airPinBlack = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.8, 16), termBlackMat);
+    airPinBlack.position.set(32.5, 41.2, 4.2);
+    fullAssemblyGroup.add(airPinBlack);
+
+    // Open Connector spanning from X = 37.0 to X = 40.0 at Y = 44.0 (SAME LEVEL)
+    const airConnOuter = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.3, 1.3, 3.0, 16, 1, true),
+      acrylicMat
+    );
+    airConnOuter.rotation.z = Math.PI / 2;
+    airConnOuter.position.set(38.5, 44.0, 4.8);
+    fullAssemblyGroup.add(airConnOuter);
+
+    const airConnInner = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.9, 0.9, 3.0, 16, 1, true),
+      acrylicMat
+    );
+    airConnInner.rotation.z = Math.PI / 2;
+    airConnInner.position.set(38.5, 44.0, 4.8);
+    fullAssemblyGroup.add(airConnInner);
+
+    // =========================================================================
+    // (H) PORTS, REAR CAPILLARY LINE & DROP PLUMBING (Situated Below Membrane at Y = 36.5)
+    // =========================================================================
+    
+    // 1. REAR EXIT & SMOOTH CURVED CAPILLARY ELBOW INTO SLF3S (Z: -10.0 -> -22.0, Y: 36.5 -> 32.75)
+    const capRearCurve = new THREE.CurvePath();
+    capRearCurve.add(new THREE.LineCurve3(
+      new THREE.Vector3(56.0, 36.5, -10.0),
+      new THREE.Vector3(56.0, 36.5, -18.25)
+    ));
+    const capArcSteps = 24;
+    for (let i = 0; i < capArcSteps; i++) {
+      const a1 = Math.PI / 2 + (i / capArcSteps) * (Math.PI / 2);
+      const a2 = Math.PI / 2 + ((i + 1) / capArcSteps) * (Math.PI / 2);
+      capRearCurve.add(new THREE.LineCurve3(
+        new THREE.Vector3(56.0, 32.75 + 3.75 * Math.sin(a1), -18.25 + 3.75 * Math.cos(a1)),
+        new THREE.Vector3(56.0, 32.75 + 3.75 * Math.sin(a2), -18.25 + 3.75 * Math.cos(a2))
+      ));
     }
-    const avgLow = lowEnergy / bins;
 
-    // Threshold for breath blowing noise vs background room silence
-    if (avgLow > 38) {
-      return Math.min(1.0, (avgLow - 38) / 80);
+    const capTubeRearOuter = new THREE.Mesh(
+      new THREE.TubeGeometry(capRearCurve, 48, 1.0, 24, false),
+      acrylicMat
+    );
+    fullAssemblyGroup.add(capTubeRearOuter);
+
+    const capTubeRearInner = new THREE.Mesh(
+      new THREE.TubeGeometry(capRearCurve, 48, 0.75, 24, false),
+      acrylicMat
+    );
+    fullAssemblyGroup.add(capTubeRearInner);
+
+    // [VALVE 1] Sensor Capillary Microfluidic Solenoid Delivery Valve (at Rear Exit [56.0, 36.5, -10.0])
+    const capValveBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.2, 2.2, 1.5, 24),
+      valveMat
+    );
+    capValveBody.rotation.x = Math.PI / 2;
+    capValveBody.position.set(56.0, 36.5, -10.0);
+    fullAssemblyGroup.add(capValveBody);
+
+    const capValveActuator = new THREE.Mesh(
+      new THREE.BoxGeometry(2.2, 2.5, 1.8),
+      valveMat
+    );
+    capValveActuator.position.set(56.0, 38.3, -10.0);
+    capValveActuatorRef = capValveActuator;
+    fullAssemblyGroup.add(capValveActuator);
+
+    // (C) Middle Bridge Tube Segment: Drops from SLF3S outlet neck (Y = 19.25) down to Honeywell HSC port (Y = 12.0)
+    const capTubeDrop2 = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.0, 1.0, 7.25, 24, 1, true),
+      acrylicMat
+    );
+    capTubeDrop2.position.set(56.0, 15.625, -22.0);
+    fullAssemblyGroup.add(capTubeDrop2);
+
+    const capTubeDrop2Inner = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.75, 0.75, 7.25, 24, 1, true),
+      acrylicMat
+    );
+    capTubeDrop2Inner.position.set(56.0, 15.625, -22.0);
+    fullAssemblyGroup.add(capTubeDrop2Inner);
+
+    // (D) Lower Drop Tube Segment: Drops from Honeywell HSC (Y = 12.0) down into ADG704 Well (Y = -1.0)
+    const capTubeDrop3 = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.0, 1.0, 13.0, 24, 1, true),
+      acrylicMat
+    );
+    capTubeDrop3.position.set(56.0, 5.5, -22.0);
+    fullAssemblyGroup.add(capTubeDrop3);
+
+    const capTubeDrop3Inner = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.75, 0.75, 13.0, 24, 1, true),
+      acrylicMat
+    );
+    capTubeDrop3Inner.position.set(56.0, 5.5, -22.0);
+    fullAssemblyGroup.add(capTubeDrop3Inner);
+
+    // =========================================================================
+    // SENSIRION SLF3S-0600F MICRO-LIQUID FLOW SENSOR (Mounted vertically at [56.0, 26.0, -22.0])
+    // Fluid line passes PRECISELY through X = 56.0, Z = -22.0 between Y = 32.75 and Y = 19.25
+    // =========================================================================
+    const slfGroup = new THREE.Group();
+    slfGroup.name = "Sensirion_SLF3S_Sensor";
+    slfGroup.position.set(56.0, 26.0, -22.0);
+    slfGroup.rotation.z = -Math.PI / 2;
+
+    const slfBodyMat = new THREE.MeshStandardMaterial({
+      color: 0x888888, // Matte medium-grey plastic
+      roughness: 0.70,
+      metalness: 0.15
+    });
+
+    const slfHexMat = new THREE.MeshStandardMaterial({
+      color: 0x787878,
+      roughness: 0.65,
+      metalness: 0.20
+    });
+
+    const slfWhiteMat = new THREE.MeshStandardMaterial({
+      color: 0xf0f0f0,
+      roughness: 0.40,
+      metalness: 0.05
+    });
+
+    const slfTopShell = new THREE.Mesh(new THREE.BoxGeometry(12.0, 2.0, 4.0), slfBodyMat);
+    slfTopShell.position.set(0, 2.0, 0);
+    slfGroup.add(slfTopShell);
+
+    const slfBotShell = new THREE.Mesh(new THREE.BoxGeometry(12.0, 2.0, 4.0), slfBodyMat);
+    slfBotShell.position.set(0, -2.0, 0);
+    slfGroup.add(slfBotShell);
+
+    const slfFrontShell = new THREE.Mesh(new THREE.BoxGeometry(12.0, 2.0, 1.0), slfBodyMat);
+    slfFrontShell.position.set(0, 0, 1.5);
+    slfGroup.add(slfFrontShell);
+
+    const slfBackShell = new THREE.Mesh(new THREE.BoxGeometry(12.0, 2.0, 1.0), slfBodyMat);
+    slfBackShell.position.set(0, 0, -1.5);
+    slfGroup.add(slfBackShell);
+
+    const slfGrip1 = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 4.0, 16), slfBodyMat);
+    slfGrip1.rotation.x = Math.PI / 2;
+    slfGrip1.position.set(-2.5, -3.05, 0);
+    slfGroup.add(slfGrip1);
+
+    const slfGrip2 = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 4.0, 16), slfBodyMat);
+    slfGrip2.rotation.x = Math.PI / 2;
+    slfGrip2.position.set(2.5, -3.05, 0);
+    slfGroup.add(slfGrip2);
+
+    const slfLeftNeck = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 1.5, 24, 1, true), slfBodyMat);
+    slfLeftNeck.rotation.z = Math.PI / 2;
+    slfLeftNeck.position.set(-6.75, 0, 0);
+    slfGroup.add(slfLeftNeck);
+
+    const slfLeftHex = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.5, 3.0, 6, 1, true), slfHexMat);
+    slfLeftHex.rotation.z = Math.PI / 2;
+    slfLeftHex.position.set(-7.5, 0, 0);
+    slfGroup.add(slfLeftHex);
+
+    const slfLeftBezel = new THREE.Mesh(new THREE.RingGeometry(1.05, 2.45, 6), slfHexMat);
+    slfLeftBezel.rotation.y = Math.PI / 2;
+    slfLeftBezel.position.set(-9.0, 0, 0);
+    slfGroup.add(slfLeftBezel);
+
+    const slfRightNeck = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 1.5, 24, 1, true), slfBodyMat);
+    slfRightNeck.rotation.z = Math.PI / 2;
+    slfRightNeck.position.set(6.75, 0, 0);
+    slfGroup.add(slfRightNeck);
+
+    const slfRightHex = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.5, 3.0, 6, 1, true), slfHexMat);
+    slfRightHex.rotation.z = Math.PI / 2;
+    slfRightHex.position.set(7.5, 0, 0);
+    slfGroup.add(slfRightHex);
+
+    const slfRightBezel = new THREE.Mesh(new THREE.RingGeometry(1.05, 2.45, 6), slfHexMat);
+    slfRightBezel.rotation.y = Math.PI / 2;
+    slfRightBezel.position.set(9.0, 0, 0);
+    slfGroup.add(slfRightBezel);
+
+    const slfConnGroup = new THREE.Group();
+    slfConnGroup.position.set(-2.0, 2.5, 1.6);
+
+    const slfConnHousing = new THREE.Mesh(new THREE.BoxGeometry(4.0, 2.0, 1.0), slfWhiteMat);
+    slfConnGroup.add(slfConnHousing);
+
+    const slfConnCavity = new THREE.Mesh(
+      new THREE.BoxGeometry(3.4, 1.4, 0.5),
+      new THREE.MeshBasicMaterial({ color: 0xd6d6d6 })
+    );
+    slfConnCavity.position.set(0, 0, 0.3);
+    slfConnGroup.add(slfConnCavity);
+
+    [-1.2, -0.4, 0.4, 1.2].forEach(px => {
+      const pin = new THREE.Mesh(
+        new THREE.BoxGeometry(0.18, 1.0, 0.18),
+        new THREE.MeshStandardMaterial({ color: 0xffd700, metalness: 1.0, roughness: 0.20 })
+      );
+      pin.position.set(px, 0, 0.35);
+      slfConnGroup.add(pin);
+    });
+    slfGroup.add(slfConnGroup);
+
+    fullAssemblyGroup.add(slfGroup);
+
+    // =========================================================================
+    // HONEYWELL TRUSTABILITY HSC LIQUID PRESSURE SENSOR (Inline below at [51.0, 12.0, -22.0])
+    // T-tapped into downward drop line at X = 56.0
+    // =========================================================================
+    const hscGroup = new THREE.Group();
+    hscGroup.name = "Honeywell_HSC_Pressure_Sensor";
+    hscGroup.position.set(51.0, 12.0, -22.0);
+    hscGroup.rotation.z = Math.PI / 2;
+
+    const hscBodyMat = new THREE.MeshStandardMaterial({
+      color: 0x1a1a1a,
+      roughness: 0.90,
+      metalness: 0.10
+    });
+
+    const hscDiaphragmMat = new THREE.MeshStandardMaterial({
+      color: 0x111111,
+      roughness: 0.80,
+      metalness: 0.15
+    });
+
+    const hscPinMat = new THREE.MeshStandardMaterial({
+      color: 0xe0e0e0,
+      metalness: 1.0,
+      roughness: 0.20
+    });
+
+    const hscBody = new THREE.Mesh(new THREE.BoxGeometry(8.0, 5.0, 7.0), hscBodyMat);
+    hscGroup.add(hscBody);
+
+    const hscDiaphragm = new THREE.Mesh(new THREE.CylinderGeometry(3.0, 3.0, 0.5, 32), hscDiaphragmMat);
+    hscDiaphragm.position.set(0, 2.75, 0);
+    hscGroup.add(hscDiaphragm);
+
+    const hscBezel = new THREE.Mesh(new THREE.RingGeometry(2.2, 3.0, 32), hscBodyMat);
+    hscBezel.rotation.x = -Math.PI / 2;
+    hscBezel.position.set(0, 3.01, 0);
+    hscGroup.add(hscBezel);
+
+    // Liquid Port tapping horizontally into the drop tube at X = 56.0
+    const hscPort = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 5.0, 24), hscBodyMat);
+    hscPort.position.set(0, -4.5, 0);
+    hscGroup.add(hscPort);
+
+    [-3.0, -1.0, 1.0, 3.0].forEach(px => {
+      const pin = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 4.0), hscPinMat);
+      pin.position.set(px, 0, 5.5);
+      hscGroup.add(pin);
+    });
+
+    fullAssemblyGroup.add(hscGroup);
+
+    // 2. Lower Waste Outlet Pipe (Exits through Right Chamber Wall at X = 72.0, Y = 36.5)
+    // Situated directly below porous membrane Y = 41.0
+    const lowerOutletOuter = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.0, 2.0, 23.5, 24, 1, true),
+      acrylicMat
+    );
+    lowerOutletOuter.rotation.z = -Math.PI / 2;
+    lowerOutletOuter.position.set(82.25, 36.5, 0);
+    fullAssemblyGroup.add(lowerOutletOuter);
+
+    const lowerOutletInner = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.5, 1.5, 23.5, 24, 1, true),
+      acrylicMat
+    );
+    lowerOutletInner.rotation.z = -Math.PI / 2;
+    lowerOutletInner.position.set(82.25, 36.5, 0);
+    fullAssemblyGroup.add(lowerOutletInner);
+
+    // [VALVE 2] Lower Waste Drain / Purge Control Valve (at X = 73.5, Y = 36.5)
+    const outletValveBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.5, 2.5, 2.0, 24),
+      valveMat
+    );
+    outletValveBody.rotation.z = -Math.PI / 2;
+    outletValveBody.position.set(73.5, 36.5, 0);
+    fullAssemblyGroup.add(outletValveBody);
+
+    const outletValveActuator = new THREE.Mesh(
+      new THREE.BoxGeometry(2.2, 3.0, 2.6),
+      valveMat
+    );
+    outletValveActuator.position.set(73.5, 39.0, 0);
+    outletValveActuatorRef = outletValveActuator;
+    fullAssemblyGroup.add(outletValveActuator);
+
+    // =========================================================================
+    // (I) ANALOG DEVICES ADG704 MULTIPLEXER PCB & NANOMIP DETECTION WELL
+    // Situated horizontally below the drop tube at [56.0, -3.0, -22.0]
+    // =========================================================================
+    const adgGroup = new THREE.Group();
+    adgGroup.name = "ADG704_Multiplexer_PCB";
+    adgGroup.position.set(56.0, -3.0, -22.0);
+
+    const pcbGreenMat = new THREE.MeshStandardMaterial({
+      color: 0x006400,
+      roughness: 0.80,
+      metalness: 0.15
+    });
+
+    const pcbTraceMat = new THREE.MeshStandardMaterial({
+      color: 0x004d00,
+      roughness: 0.85,
+      metalness: 0.20
+    });
+
+    const wellWhiteMat = new THREE.MeshStandardMaterial({
+      color: 0xf0f0f0,
+      roughness: 0.35,
+      metalness: 0.05
+    });
+
+    const smaGoldMat = new THREE.MeshStandardMaterial({
+      color: 0xb5a642,
+      metalness: 1.0,
+      roughness: 0.30
+    });
+
+    const icBlackMat = new THREE.MeshStandardMaterial({
+      color: 0x111111,
+      roughness: 0.85,
+      metalness: 0.15
+    });
+
+    const pinSilverMat = new THREE.MeshStandardMaterial({
+      color: 0xd4d4d8,
+      metalness: 0.95,
+      roughness: 0.20
+    });
+
+    // 1. Main Green PCB Base (20 x 1 x 25 mm)
+    const pcbBase = new THREE.Mesh(new THREE.BoxGeometry(20.0, 1.0, 25.0), pcbGreenMat);
+    adgGroup.add(pcbBase);
+
+    const pcbTraces = new THREE.Mesh(new THREE.BoxGeometry(19.2, 0.02, 24.2), pcbTraceMat);
+    pcbTraces.position.set(0, 0.51, 0);
+    adgGroup.add(pcbTraces);
+
+    // 2. NanoMIP Detection Well (6 x 3 x 6 mm at Center Y = 2.0 -> Global Y = -1.0)
+    const wellGroup = new THREE.Group();
+    wellGroup.position.set(0, 2.0, 0);
+
+    const wellHousing = new THREE.Mesh(new THREE.BoxGeometry(6.0, 3.0, 6.0), wellWhiteMat);
+    wellGroup.add(wellHousing);
+
+    const wellCavity = new THREE.Mesh(
+      new THREE.BoxGeometry(4.2, 1.8, 4.2),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 })
+    );
+    wellCavity.position.set(0, 0.65, 0);
+    wellGroup.add(wellCavity);
+
+    // Gold Sensing Electrode at bottom of well
+    const wellElectrode = new THREE.Mesh(
+      new THREE.BoxGeometry(3.8, 0.1, 3.8),
+      new THREE.MeshStandardMaterial({ color: 0xffd700, metalness: 1.0, roughness: 0.25 })
+    );
+    wellElectrode.position.set(0, -0.22, 0);
+    wellGroup.add(wellElectrode);
+
+    // Top Intake Port Hole receiving the vertical drop tube
+    const wellPort = new THREE.Mesh(
+      new THREE.CircleGeometry(1.05, 16),
+      new THREE.MeshBasicMaterial({ color: 0x0a0a0a })
+    );
+    wellPort.rotation.x = -Math.PI / 2;
+    wellPort.position.set(0, 1.51, 0);
+    wellGroup.add(wellPort);
+
+    adgGroup.add(wellGroup);
+
+    // 3. Two ADG704 Multiplexer Chips
+    const chip1 = new THREE.Mesh(new THREE.BoxGeometry(3.0, 1.0, 4.0), icBlackMat);
+    chip1.position.set(-5.0, 1.0, 5.0);
+    adgGroup.add(chip1);
+
+    const chip2 = new THREE.Mesh(new THREE.BoxGeometry(3.0, 1.0, 4.0), icBlackMat);
+    chip2.position.set(5.0, 1.0, -5.0);
+    adgGroup.add(chip2);
+
+    // 4. Gold SMA Connectors at 4 Corners
+    [
+      { x: -7.5, z: 9.5 },
+      { x: 7.5, z: 9.5 },
+      { x: -7.5, z: -9.5 },
+      { x: 7.5, z: -9.5 }
+    ].forEach((sma) => {
+      const smaBarrel = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 4.0, 24), smaGoldMat);
+      smaBarrel.position.set(sma.x, 2.5, sma.z);
+      adgGroup.add(smaBarrel);
+
+      const smaBase = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, 1.0, 6), smaGoldMat);
+      smaBase.position.set(sma.x, 1.0, sma.z);
+      adgGroup.add(smaBase);
+
+      const smaCoax = new THREE.Mesh(new THREE.CircleGeometry(0.4, 16), new THREE.MeshBasicMaterial({ color: 0x0a0a0a }));
+      smaCoax.rotation.x = -Math.PI / 2;
+      smaCoax.position.set(sma.x, 4.52, sma.z);
+      adgGroup.add(smaCoax);
+    });
+
+    // 5. Jumpers & Test Points
+    [-7.2, 7.2].forEach(jx => {
+      [-6.0, -3.0, 0.0, 3.0, 6.0].forEach(jz => {
+        const jmp = new THREE.Mesh(
+          new THREE.BoxGeometry(1.5, 0.8, 1.8),
+          new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.85 })
+        );
+        jmp.position.set(jx, 0.8, jz);
+        adgGroup.add(jmp);
+      });
+    });
+
+    [-3.0, 3.0].forEach(tx => {
+      [-6.0, -3.0, 0.0, 3.0, 6.0].forEach(tz => {
+        const tp = new THREE.Mesh(
+          new THREE.SphereGeometry(0.3, 12, 12),
+          new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.5 })
+        );
+        tp.position.set(tx, 0.7, tz);
+        adgGroup.add(tp);
+      });
+    });
+
+    // 8 Sensing Zones inside well for emerald detection glow
+    sensorSpotMeshes = [];
+    const zoneColors = [0x00e699, 0xff4757, 0xffaa00, 0xff3838, 0xa855f7, 0x3b82f6, 0x06b6d4, 0xeab308];
+    for (let r = 0; r < 2; r++) {
+      for (let c = 0; c < 4; c++) {
+        const zx = -1.5 + c * 1.0;
+        const zz = -1.0 + r * 2.0;
+
+        const spotMat = new THREE.MeshStandardMaterial({
+          color: zoneColors[r * 4 + c],
+          emissive: zoneColors[r * 4 + c],
+          emissiveIntensity: 0.2,
+          roughness: 0.2
+        });
+
+        const spot = new THREE.Mesh(new THREE.CircleGeometry(0.35, 16), spotMat);
+        spot.rotation.x = -Math.PI / 2;
+        spot.position.set(zx, 2.78, zz);
+        sensorSpotMeshes.push(spot);
+        wellGroup.add(spot);
+      }
     }
-    return 0.0;
-  }
 
-  // --- Active Breath Particle Simulation ---
-  function setupParticleSimulation() {
-    const particleCount = 450;
-    const geom = new THREE.BufferGeometry();
-    const positions = new Float32Array(particleCount * 3);
-    const colors = new Float32Array(particleCount * 3);
+    fullAssemblyGroup.add(adgGroup);
 
-    for (let i = 0; i < particleCount; i++) {
-      positions[i * 3] = -5.5 + (i / particleCount) * 12.0;
-      positions[i * 3 + 1] = 1.2 + (Math.random() - 0.5) * 0.4;
-      positions[i * 3 + 2] = (Math.random() - 0.5) * 0.4;
+    // =========================================================================
+    // (J) ANALOG DEVICES ADuCM355 EVALUATION MOTHERBOARD (EVAL-ADUCM355QSPZ)
+    // Positioned below multiplexer at [56.0, -15.0, -22.0] (12mm clearance)
+    // =========================================================================
+    const mcuGroup = new THREE.Group();
+    mcuGroup.name = "ADuCM355_Evaluation_Motherboard";
+    mcuGroup.position.set(56.0, -15.0, -22.0);
 
-      colors[i * 3] = 0.0;
-      colors[i * 3 + 1] = 0.85 + Math.random() * 0.15;
-      colors[i * 3 + 2] = 1.0;
-    }
+    const mcuPcbMat = new THREE.MeshStandardMaterial({
+      color: 0x005f3c,
+      roughness: 0.90,
+      metalness: 0.10
+    });
 
-    geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    const mcuTraceMat = new THREE.MeshStandardMaterial({
+      color: 0x004229,
+      roughness: 0.85,
+      metalness: 0.15
+    });
 
-    const pMat = new THREE.PointsMaterial({
-      size: 0.32,
-      vertexColors: true,
+    const mcuChipMat = new THREE.MeshStandardMaterial({
+      color: 0x111111,
+      roughness: 0.85,
+      metalness: 0.20
+    });
+
+    const mcuCapMat = new THREE.MeshStandardMaterial({
+      color: 0xcccccc,
+      metalness: 0.85,
+      roughness: 0.25
+    });
+
+    const mcuHeaderMat = new THREE.MeshStandardMaterial({
+      color: 0x18181b,
+      roughness: 0.85
+    });
+
+    const mcuPinMat = new THREE.MeshStandardMaterial({
+      color: 0xe4e4e7,
+      metalness: 0.95,
+      roughness: 0.15
+    });
+
+    const mcuPcb = new THREE.Mesh(new THREE.BoxGeometry(45.0, 1.5, 35.0), mcuPcbMat);
+    mcuGroup.add(mcuPcb);
+
+    const mcuRelief = new THREE.Mesh(new THREE.BoxGeometry(43.8, 0.02, 33.8), mcuTraceMat);
+    mcuRelief.position.set(0, 0.76, 0);
+    mcuGroup.add(mcuRelief);
+
+    [-20.0, 20.0].forEach(mx => {
+      [-15.0, 15.0].forEach(mz => {
+        const ring = new THREE.Mesh(new THREE.RingGeometry(1.2, 1.8, 16), mcuPinMat);
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(mx, 0.78, mz);
+        mcuGroup.add(ring);
+      });
+    });
+
+    const mcuChip = new THREE.Mesh(new THREE.BoxGeometry(8.0, 1.5, 8.0), mcuChipMat);
+    mcuChip.position.set(0, 1.5, 0);
+    mcuGroup.add(mcuChip);
+
+    const mcuDot = new THREE.Mesh(new THREE.CircleGeometry(0.3, 12), new THREE.MeshBasicMaterial({ color: 0xcccccc }));
+    mcuDot.rotation.x = -Math.PI / 2;
+    mcuDot.position.set(-3.2, 2.26, 3.2);
+    mcuGroup.add(mcuDot);
+
+    [-3.0, -1.0, 1.0, 3.0].forEach(lp => {
+      const l1 = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 0.8), mcuPinMat);
+      l1.position.set(lp, 1.1, 4.4);
+      mcuGroup.add(l1);
+
+      const l2 = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 0.8), mcuPinMat);
+      l2.position.set(lp, 1.1, -4.4);
+      mcuGroup.add(l2);
+
+      const l3 = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.3, 0.4), mcuPinMat);
+      l3.position.set(4.4, 1.1, lp);
+      mcuGroup.add(l3);
+
+      const l4 = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.3, 0.4), mcuPinMat);
+      l4.position.set(-4.4, 1.1, lp);
+      mcuGroup.add(l4);
+    });
+
+    [8.0, -8.0].forEach(cz => {
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(4.0, 4.0, 4.0, 32), mcuCapMat);
+      cap.position.set(-19.0, 2.75, cz);
+      mcuGroup.add(cap);
+
+      const capTop = new THREE.Mesh(
+        new THREE.CircleGeometry(3.8, 32),
+        new THREE.MeshStandardMaterial({ color: 0x999999, roughness: 0.4, metalness: 0.6 })
+      );
+      capTop.rotation.x = -Math.PI / 2;
+      capTop.position.set(-19.0, 4.76, cz);
+      mcuGroup.add(capTop);
+    });
+
+    const mcuHeader = new THREE.Mesh(new THREE.BoxGeometry(3.0, 3.0, 25.0), mcuHeaderMat);
+    mcuHeader.position.set(19.0, 2.25, 0);
+    mcuGroup.add(mcuHeader);
+
+    [-0.6, 0.6].forEach(px => {
+      [-10.0, -8.0, -6.0, -4.0, -2.0, 0.0, 2.0, 4.0, 6.0, 8.0, 10.0].forEach(pz => {
+        const pin = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.6, 0.3), mcuPinMat);
+        pin.position.set(19.0 + px, 4.25, pz);
+        mcuGroup.add(pin);
+      });
+    });
+
+    [-4.0, 4.0].forEach(bx => {
+      const btn = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.0, 2.5), mcuHeaderMat);
+      btn.position.set(bx, 1.2, 13.0);
+      mcuGroup.add(btn);
+      const plunger = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.7, 0.7, 0.4, 16),
+        new THREE.MeshStandardMaterial({ color: 0xa1a1aa, metalness: 0.9, roughness: 0.2 })
+      );
+      plunger.position.set(bx, 1.8, 13.0);
+      mcuGroup.add(plunger);
+    });
+
+    const ledG = new THREE.Mesh(
+      new THREE.BoxGeometry(0.8, 0.6, 1.2),
+      new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x15803d, emissiveIntensity: 0.8, roughness: 0.2 })
+    );
+    ledG.position.set(-8.0, 1.0, 13.0);
+    mcuGroup.add(ledG);
+
+    const ledA = new THREE.Mesh(
+      new THREE.BoxGeometry(0.8, 0.6, 1.2),
+      new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xb45309, emissiveIntensity: 0.6, roughness: 0.2 })
+    );
+    ledA.position.set(-10.0, 1.0, 13.0);
+    mcuGroup.add(ledA);
+
+    const usb = new THREE.Mesh(new THREE.BoxGeometry(5.5, 2.2, 4.0), mcuPinMat);
+    usb.position.set(-10.0, 1.1, -17.0);
+    mcuGroup.add(usb);
+
+    fullAssemblyGroup.add(mcuGroup);
+
+    // =========================================================================
+    // (K) RASPBERRY PI COMPUTE MODULE 5 (CM5) - MASTER COMPUTING TIER
+    // Base tier positioned at [56.0, -26.0, -22.0] (11mm clearance below ADuCM355)
+    // =========================================================================
+    const cm5Group = new THREE.Group();
+    cm5Group.name = "Raspberry_Pi_CM5_Compute_Module";
+    cm5Group.position.set(56.0, -26.0, -22.0);
+
+    const cm5PcbMat = new THREE.MeshStandardMaterial({
+      color: 0x2e8b57,
+      roughness: 0.70,
+      metalness: 0.15
+    });
+
+    const cm5TraceMat = new THREE.MeshStandardMaterial({
+      color: 0x216d42,
+      roughness: 0.80,
+      metalness: 0.20
+    });
+
+    const cm5GoldMat = new THREE.MeshStandardMaterial({
+      color: 0xffd700,
+      metalness: 1.0,
+      roughness: 0.30
+    });
+
+    const cm5AluMat = new THREE.MeshStandardMaterial({
+      color: 0xcccccc,
+      metalness: 0.80,
+      roughness: 0.40
+    });
+
+    const cm5SocMat = new THREE.MeshStandardMaterial({
+      color: 0x1a1a1a,
+      roughness: 0.85,
+      metalness: 0.20
+    });
+
+    const cm5MemMat = new THREE.MeshStandardMaterial({
+      color: 0x141414,
+      roughness: 0.90,
+      metalness: 0.15
+    });
+
+    const kaptonMat = new THREE.MeshStandardMaterial({
+      color: 0xffb347, // Bright orange/gold flexible Kapton polyimide tape
+      roughness: 0.30,
+      metalness: 0.15,
       transparent: true,
       opacity: 0.95,
-      blending: THREE.AdditiveBlending
+      side: THREE.DoubleSide
     });
 
-    particleSystem = new THREE.Points(geom, pMat);
-    scene.add(particleSystem);
-  }
-
-  function updateParticlesAndBlowing() {
-    // 1. Check if user is blowing via microphone or holding manual blow button
-    const micIntensity = checkMicBlowing();
-    if (micIntensity > 0.05) {
-      blowState.isBlowing = true;
-      blowState.blowIntensity = micIntensity;
-    } else if (!blowState.manualHold) {
-      blowState.isBlowing = false;
-      blowState.blowIntensity = 0.0;
-    }
-
-    const blowDock = document.getElementById('live-blow-dock');
-    const btnBlow = document.getElementById('btn-blow-trigger');
-    if (blowDock) blowDock.classList.toggle('active-blowing', blowState.isBlowing);
-    if (btnBlow) btnBlow.classList.toggle('active-hold', blowState.isBlowing);
-
-    // 2. Dynamics & Meter updates
-    if (blowState.isBlowing) {
-      blowState.breathDuration += 0.035;
-      const targetFlow = 18.5 + blowState.blowIntensity * 5.5 + (Math.random() - 0.5) * 1.5;
-      blowState.currentFlow += (targetFlow - blowState.currentFlow) * 0.2;
-
-      // Capnography curve building up to alveolar plateau (>4.5%)
-      const targetCO2 = Math.min(5.2, blowState.breathDuration * 1.1);
-      blowState.currentCO2 += (targetCO2 - blowState.currentCO2) * 0.15;
-
-      // Aerosol accumulation onto 3D AeroSorb Electret Matrix (99.9% trapping yield)
-      blowState.accumulatedYield += (blowState.currentFlow / 20.0) * 0.022;
-
-      // Sync with Handheld Device Screen
-      const liveFlowTxt = document.getElementById('live-flow-text');
-      const liveFlowFill = document.getElementById('live-flow-fill');
-      const liveTimerTxt = document.getElementById('live-timer-text');
-      if (liveFlowTxt) liveFlowTxt.textContent = `${blowState.currentFlow.toFixed(1)} L/min`;
-      if (liveFlowFill) liveFlowFill.style.width = `${Math.min(100, (blowState.currentFlow / 25) * 100)}%`;
-      if (liveTimerTxt) liveTimerTxt.textContent = `00:0${Math.min(6.0, blowState.breathDuration).toFixed(1)} / 00:06.0`;
-
-      // Auto-finish screening if sustained for 5 seconds
-      if (blowState.breathDuration >= 5.0) {
-        const scrTesting = document.getElementById('scr-testing');
-        const scrResult = document.getElementById('scr-result');
-        if (scrTesting && scrResult) {
-          scrTesting.classList.remove('active');
-          scrResult.classList.add('active');
-        }
-      }
-    } else {
-      blowState.currentFlow += (0.0 - blowState.currentFlow) * 0.1;
-      blowState.currentCO2 += (0.0 - blowState.currentCO2) * 0.08;
-    }
-
-    // Update Live Blow Meters DOM
-    const mFlowVal = document.getElementById('m-flow-val');
-    const mFlowBar = document.getElementById('m-flow-bar');
-    const mCo2Val = document.getElementById('m-co2-val');
-    const mCo2Bar = document.getElementById('m-co2-bar');
-    const mYieldVal = document.getElementById('m-yield-val');
-    const mYieldBar = document.getElementById('m-yield-bar');
-
-    if (mFlowVal) mFlowVal.textContent = `${blowState.currentFlow.toFixed(1)} L/min`;
-    if (mFlowBar) mFlowBar.style.width = `${Math.min(100, (blowState.currentFlow / 25) * 100)}%`;
-    if (mCo2Val) mCo2Val.textContent = `${blowState.currentCO2.toFixed(1)} %`;
-    if (mCo2Bar) mCo2Bar.style.width = `${Math.min(100, (blowState.currentCO2 / 6.0) * 100)}%`;
-    if (mYieldVal) mYieldVal.textContent = `${blowState.accumulatedYield.toFixed(1)} ng (99.9%)`;
-    if (mYieldBar) mYieldBar.style.width = `${Math.min(100, (blowState.accumulatedYield / 4.0) * 100)}%`;
-
-    // 3. Three.js Particle System Animation
-    if (!particleSystem || !state.particleSimActive) {
-      if (particleSystem) particleSystem.visible = false;
-      return;
-    }
-    particleSystem.visible = true;
-
-    // Velocity increases from 0.08 (idle) up to 0.40 when user blows
-    const speed = 0.08 + (blowState.currentFlow / 25.0) * 0.35;
-    const positions = particleSystem.geometry.attributes.position.array;
-    const colors = particleSystem.geometry.attributes.color.array;
-
-    for (let i = 0; i < positions.length / 3; i++) {
-      positions[i * 3] += speed;
-
-      // Particle focus towards AeroSorb Matrix (x = 1.1)
-      if (positions[i * 3] > 0.4 && positions[i * 3] < 1.4) {
-        positions[i * 3 + 1] += (0.4 - positions[i * 3 + 1]) * 0.15; // funnel into matrix
-        positions[i * 3 + 2] += (0.0 - positions[i * 3 + 2]) * 0.15;
-        colors[i * 3] = 0.0;
-        colors[i * 3 + 1] = 0.95; // bright emerald green absorption
-        colors[i * 3 + 2] = 0.6;
-      } else {
-        colors[i * 3] = 0.0;
-        colors[i * 3 + 1] = 0.8;
-        colors[i * 3 + 2] = 1.0;
-      }
-
-      // Reset particles at intake
-      if (positions[i * 3] > 6.0) {
-        positions[i * 3] = -5.5 + Math.random() * 0.4;
-        positions[i * 3 + 1] = 1.2 + (Math.random() - 0.5) * 0.3;
-        positions[i * 3 + 2] = (Math.random() - 0.5) * 0.3;
-      }
-    }
-
-    particleSystem.geometry.attributes.position.needsUpdate = true;
-    particleSystem.geometry.attributes.color.needsUpdate = true;
-  }
-
-  // --- Exploded Assembly Translation Logic ---
-  function updateExplodedPositions(ratio) {
-    state.explodedRatio = ratio;
-    const factor = ratio * 4.2;
-
-    partsMap.forEach((group, id) => {
-      const part = window.BOM_DATA.find(p => p.id === id);
-      if (part && part.explosionAxis) {
-        group.position.x = part.explosionAxis.x * factor;
-        group.position.y = part.explosionAxis.y * factor;
-        group.position.z = part.explosionAxis.z * factor;
-      }
+    const kaptonTraceMat = new THREE.MeshStandardMaterial({
+      color: 0xd97706,
+      roughness: 0.40,
+      metalness: 0.60
     });
 
-    alignmentLines.forEach(l => {
-      l.material.opacity = 0.2 + ratio * 0.55;
-    });
-  }
+    const cm5Pcb = new THREE.Mesh(new THREE.BoxGeometry(55.0, 1.5, 40.0), cm5PcbMat);
+    cm5Group.add(cm5Pcb);
 
-  // --- Section Tab View Presets matching poster ---
-  function applyViewPreset(viewId) {
-    if (state.autoOrbitExpand) {
-      toggleOrbitAndExpand(false);
-    }
-    state.activeView = viewId;
+    const cm5Traces = new THREE.Mesh(new THREE.BoxGeometry(53.6, 0.02, 38.6), cm5TraceMat);
+    cm5Traces.position.set(0, 0.76, 0);
+    cm5Group.add(cm5Traces);
 
-    sectionNavButtons.forEach(btn => {
-      btn.classList.toggle('active', parseInt(btn.dataset.view) === viewId);
-    });
+    [-24.0, 24.0].forEach(mx => {
+      [-16.5, 16.5].forEach(mz => {
+        const ringTop = new THREE.Mesh(new THREE.RingGeometry(1.0, 2.0, 24), cm5GoldMat);
+        ringTop.rotation.x = -Math.PI / 2;
+        ringTop.position.set(mx, 0.77, mz);
+        cm5Group.add(ringTop);
 
-    materials.outerPolymer.transparent = false;
-    materials.outerPolymer.opacity = 1.0;
-    materials.aluminumCNC.transparent = false;
-    materials.aluminumCNC.opacity = 1.0;
+        const ringBot = new THREE.Mesh(new THREE.RingGeometry(1.0, 2.0, 24), cm5GoldMat);
+        ringBot.rotation.x = Math.PI / 2;
+        ringBot.position.set(mx, -0.77, mz);
+        cm5Group.add(ringBot);
 
-    switch (viewId) {
-      case 1: // 1. EXPLODED VIEW (COMPLETE DEVICE)
-        animateCamera({ x: 0, y: 10, z: 36 }, { x: 0, y: 0, z: 0 });
-        setExplodedSlider(75);
-        selectComponent('part_16');
-        break;
-
-      case 3: // 2. INTERNAL CUTAWAY VIEW (ASSEMBLED)
-        animateCamera({ x: -2, y: 4, z: 26 }, { x: 0, y: 0, z: 0 });
-        setExplodedSlider(0);
-        materials.outerPolymer.transparent = true;
-        materials.outerPolymer.opacity = 0.16;
-        materials.aluminumCNC.transparent = true;
-        materials.aluminumCNC.opacity = 0.32;
-        selectComponent('part_10');
-        break;
-
-      case 4: // 3. ANALYTICAL CARTRIDGE (EXPLODED)
-        animateCamera({ x: 3, y: 2, z: 16 }, { x: 1.8, y: 0.4, z: 0 });
-        setExplodedSlider(40);
-        selectComponent('part_11');
-        break;
-
-      case 6: // 4. AEROCAPTURE (CROSS-SECTION)
-        animateCamera({ x: 1.0, y: 2.0, z: 10 }, { x: 0.8, y: 0.4, z: 0 });
-        setExplodedSlider(20);
-        selectComponent('part_11');
-        break;
-
-      case 7: // 5. MICRO-ELUTION (CROSS-SECTION)
-        animateCamera({ x: 1.8, y: 1.5, z: 9 }, { x: 1.7, y: 0.4, z: 0 });
-        setExplodedSlider(20);
-        selectComponent('part_13');
-        break;
-
-      case 5: // 6 & 7. NanoMIP-8 SENSOR ARCHITECTURE
-        animateCamera({ x: 2.4, y: 1.2, z: 8 }, { x: 2.3, y: 0.4, z: 0 });
-        setExplodedSlider(15);
-        selectComponent('part_16');
-        break;
-    }
-  }
-
-  function setExplodedSlider(val) {
-    explodedSlider.value = val;
-    explodedVal.textContent = `${Math.round(val)}%`;
-    updateExplodedPositions(val / 100);
-  }
-
-  // --- Guided Tour 10-Step Architecture Definition ---
-  const GUIDED_TOUR_STEPS = [
-    {
-      partId: 'part_01',
-      num: '1',
-      title: 'Mouthpiece & One-Way Anti-Backflow Valve',
-      subsystem: 'Sample Intake',
-      why: 'Guarantees sterile one-way exhalation intake and completely prevents breath backflow contamination into donor mouth.',
-      how: 'Elastomeric flapper/slit opens under forward exhalation pressure and snaps closed (<10ms) when breath ceases.',
-      camPos: { x: -3.8, y: 3.5, z: 12 },
-      targetLook: { x: -3.8, y: 1.2, z: 0 },
-      dwell: 5000
-    },
-    {
-      partId: 'part_03',
-      num: '2',
-      title: '90° Gravitational Separator with PTFE/PVDF Membrane & SAP Trap',
-      subsystem: 'Sample Conditioning & Saliva Extraction',
-      why: 'Blocks 100% of liquid saliva using a 1.0–5.0 µm hydrophobic PTFE/PVDF membrane & 90° turn while instantly solidifying trapped saliva in SAP.',
-      how: 'Blown breath passes a one-way valve; 1.0–5.0 µm hydrophobic PTFE (Teflon)/PVDF membrane permits sub-micron drug aerosols upward while repelling saliva into an anti-reflux nozzle and SAP solidifying matrix.',
-      camPos: { x: -2.0, y: 3.2, z: 11 },
-      targetLook: { x: -2.6, y: 1.2, z: 0 },
-      dwell: 5400
-    },
-    {
-      partId: 'part_05',
-      num: '3',
-      title: 'Breath Authentication Logic Gate (Pressure, Vol, 4–5% CO2, Temp & Thermal Heating)',
-      subsystem: 'Breath Verification QC & Anti-Condensation',
-      why: 'Verifies human exhalation criteria (4–5% CO2, pressure/volume) and heats device to breath temperature to prevent moisture condensation from clogging filters.',
-      how: 'MEMS anemometer checks flow volume (re-blow if insufficient), NDIR confirms 4–5% CO2, and closed-loop PTC heater matches device temperature to breath temperature to eliminate water condensation.',
-      camPos: { x: -0.6, y: 3.8, z: 10 },
-      targetLook: { x: -1.2, y: 2.8, z: 0.2 },
-      dwell: 5400
-    },
-    {
-      partId: 'part_11',
-      num: '4',
-      title: 'AeroCapture Engine (Inlet/Outlet Valves & Multi-Nozzle Acceleration Array)',
-      subsystem: 'AeroCapture Aerodynamic Impaction',
-      why: 'Accelerates air stream from 1–5 m/s to 20–30 m/s across multiple parallel micro-nozzles to eliminate high backpressure so donor blowing remains effortless.',
-      how: 'Qualified air enters Inlet Valve; parallel nozzle array accelerates jet to 20–30 m/s so high-velocity drug aerosols cannot follow curved air streamlines and impact the porous membrane below.',
-      camPos: { x: 0.8, y: 2.6, z: 10 },
-      targetLook: { x: 0.8, y: 0.4, z: 0 },
-      dwell: 5400
-    },
-    {
-      partId: 'part_12',
-      num: '5',
-      title: 'Porous Trapping Membrane (Micro-Fibrous Sponge Depth Matrix)',
-      subsystem: 'Sample Collection & Sponge Absorption',
-      why: 'Captures accelerated drug aerosols via inertial impaction/diffusion (>99.9% yield) and absorbs elution solvent like a sponge without leaking.',
-      how: 'High-speed aerosol particles collide into micro-fibrous depth structure during blow; absorbs solvent released by solvent pump like a sponge during post-blow elution.',
-      camPos: { x: 1.5, y: 2.4, z: 9 },
-      targetLook: { x: 1.1, y: 0.4, z: 0 },
-      dwell: 5200
-    },
-    {
-      partId: 'part_15',
-      num: '6',
-      title: 'Micro-Elution (Solvent Pump, Sponge Diffusion, Air Pump & Sensor Tube)',
-      subsystem: 'Micro-Fluidics & Pneumatic Drive',
-      why: 'Extracts trapped drug molecules into a concentrated liquid plug and pneumatically drives it down the Sensor Tube without manual handling.',
-      how: 'Inlet/Outlet valves close; Solvent Pump dispenses 40 µL buffer onto membrane sponge; Air Pump pumps air behind solvent plug pushing it down Sensor Tube to sensor array.',
-      camPos: { x: 2.0, y: 2.0, z: 8 },
-      targetLook: { x: 1.6, y: 0.0, z: 0 },
-      dwell: 5400
-    },
-    {
-      partId: 'part_16',
-      num: '7',
-      title: 'NanoMIP-8 Multi-Target Electrochemical Sensor Array',
-      subsystem: 'Biosensing & Quantification',
-      why: 'Selectively recognizes 8 drug classes (THC, Cocaine, Opioids, Meth, Amphetamines, Benzodiazepines) from the air-pumped solvent plug.',
-      how: 'Synthetic molecularly imprinted polymers selectively bind target molecules, modulating redox electron transfer kinetics on graphene-FET electrodes.',
-      camPos: { x: 2.8, y: 1.8, z: 8 },
-      targetLook: { x: 2.3, y: 0.4, z: 0 },
-      dwell: 5400
-    },
-    {
-      partId: 'part_30',
-      num: '8',
-      title: 'Dual-Modal LSPR Surface Plasmon Engine',
-      subsystem: 'Optical Verification',
-      why: 'Cross-verifies electrochemical readings with optical localized surface plasmon resonance to eliminate false positives.',
-      how: '650 nm and 850 nm dual-wavelength LEDs measure refractive index nanometer shifts upon drug binding.',
-      camPos: { x: 3.2, y: 1.8, z: 8 },
-      targetLook: { x: 2.6, y: 0.2, z: 0 },
-      dwell: 5000
-    },
-    {
-      partId: 'part_31',
-      num: '9',
-      title: 'Micro-Peltier 4°C Quencher Cold Trap',
-      subsystem: 'Sample Preservation',
-      why: 'Prevents thermal degradation of labile drug metabolites during roadside temperature extremes.',
-      how: 'Rapid solid-state thermoelectric cooling chills the microfluidic channel to 4°C in <8 seconds.',
-      camPos: { x: 3.6, y: 1.5, z: 8 },
-      targetLook: { x: 2.9, y: 0.0, z: 0 },
-      dwell: 4800
-    },
-    {
-      partId: 'part_19',
-      num: '10',
-      title: 'Edge ML MCU Board & ATECC608B Crypto Element',
-      subsystem: 'Diagnostics & Security',
-      why: 'Executes real-time AI drug classification and cryptographically signs tamper-proof forensic court records.',
-      how: '480 MHz Cortex-M7 runs quantized neural network classifier while ATECC608B hardware signs ECDSA P-256 digital certificate.',
-      camPos: { x: 4.4, y: 1.2, z: 9 },
-      targetLook: { x: 3.5, y: -0.2, z: 0 },
-      dwell: 5200
-    }
-  ];
-
-  // --- 3D 360 Intro Orbit + Sequential Guided Tour Engine ---
-  function toggleOrbitAndExpand(forcedVal) {
-    if (state.tourActive) {
-      exitTour();
-      return;
-    }
-    startGuidedTour();
-  }
-
-  function startGuidedTour() {
-    state.tourActive = true;
-    state.tourPhase = 'orbit';
-    state.tourStepIndex = 0;
-    state.tourPaused = false;
-    state.tourOrbitTraversed = 0.0;
-    state.orbitAngle = Math.atan2(camera.position.x, camera.position.z);
-    state.tourStepStartTime = performance.now();
-
-    if (btnAutoRotateExplode) btnAutoRotateExplode.classList.add('active');
-    if (btnOrbitExpandPreset) btnOrbitExpandPreset.classList.add('active');
-    if (menuToggleRotateExpand) menuToggleRotateExpand.classList.add('active');
-    if (orbitBtnLabel) orbitBtnLabel.textContent = 'Tour Active (Stop)';
-
-    if (tourBanner) tourBanner.classList.add('active');
-    if (tourPhaseLabel) tourPhaseLabel.textContent = 'PHASE 1: 360° OVERVIEW ORBIT';
-    if (tourStepTitle) tourStepTitle.textContent = 'Opening & Revolving Full 33-Part Architecture';
-    if (tourProgressFill) tourProgressFill.style.width = '0%';
-  }
-
-  function executeTourStep(index) {
-    if (index < 0 || index >= GUIDED_TOUR_STEPS.length) {
-      finishTour();
-      return;
-    }
-
-    state.tourPhase = 'steps';
-    state.tourStepIndex = index;
-    state.tourStepStartTime = performance.now();
-    const step = GUIDED_TOUR_STEPS[index];
-
-    if (tourPhaseLabel) tourPhaseLabel.textContent = `STEP ${index + 1} OF 10: ${step.subsystem.toUpperCase()}`;
-    if (tourStepTitle) tourStepTitle.textContent = `${step.num}. ${step.title}`;
-    if (tourProgressFill) tourProgressFill.style.width = '0%';
-
-    selectComponent(step.partId);
-
-    animateCamera(step.camPos, step.targetLook, 750);
-  }
-
-  function nextTourStep() {
-    if (state.tourPhase === 'orbit') {
-      state.tourOrbitTraversed = Math.PI * 2;
-      executeTourStep(0);
-      return;
-    }
-    executeTourStep(state.tourStepIndex + 1);
-  }
-
-  function prevTourStep() {
-    if (state.tourPhase === 'steps') {
-      if (state.tourStepIndex > 0) {
-        executeTourStep(state.tourStepIndex - 1);
-      } else {
-        startGuidedTour();
-      }
-    }
-  }
-
-  function togglePauseTour() {
-    state.tourPaused = !state.tourPaused;
-    if (tourPauseIcon) {
-      tourPauseIcon.setAttribute('data-lucide', state.tourPaused ? 'play' : 'pause');
-      if (window.lucide) lucide.createIcons();
-    }
-  }
-
-  function finishTour() {
-    state.tourPhase = 'done';
-    if (tourPhaseLabel) tourPhaseLabel.textContent = '✅ GUIDED TOUR COMPLETE';
-    if (tourStepTitle) tourStepTitle.textContent = 'All 10 Subsystems Inspected • Explore Freely';
-    if (tourProgressFill) tourProgressFill.style.width = '100%';
-
-    setTimeout(() => {
-      if (state.tourPhase === 'done') {
-        exitTour();
-      }
-    }, 3500);
-  }
-
-  function exitTour() {
-    state.tourActive = false;
-    state.tourPhase = 'none';
-    state.autoOrbitExpand = false;
-
-    if (btnAutoRotateExplode) btnAutoRotateExplode.classList.remove('active');
-    if (btnOrbitExpandPreset) btnOrbitExpandPreset.classList.remove('active');
-    if (menuToggleRotateExpand) menuToggleRotateExpand.classList.remove('active');
-    if (orbitBtnLabel) orbitBtnLabel.textContent = '3D Orbit & Open Up';
-
-    if (tourBanner) tourBanner.classList.remove('active');
-  }
-
-  function updateTourInRenderLoop(now) {
-    if (!state.tourActive || state.tourPaused) return;
-
-    if (state.tourPhase === 'orbit') {
-      const speed = 0.014;
-      state.orbitAngle += speed;
-      state.tourOrbitTraversed += speed;
-
-      const orbitRadius = 36.0;
-      camera.position.x = Math.sin(state.orbitAngle) * orbitRadius;
-      camera.position.z = Math.cos(state.orbitAngle) * orbitRadius;
-      camera.position.y = 8.5 + Math.sin(state.orbitAngle * 0.5) * 4.0;
-      controls.target.set(0, 0, 0);
-      camera.lookAt(0, 0, 0);
-
-      // Smoothly expand from 0% -> 80% during the 360 degree spin
-      const progress360 = Math.min(1.0, state.tourOrbitTraversed / (Math.PI * 2));
-      const targetPercent = 10 + progress360 * 75; // 10% to 85%
-      setExplodedSlider(targetPercent);
-
-      if (tourProgressFill) {
-        tourProgressFill.style.width = `${progress360 * 100}%`;
-      }
-
-      // Once full 360 rotation is complete, start step 1
-      if (state.tourOrbitTraversed >= Math.PI * 2) {
-        executeTourStep(0);
-      }
-    } else if (state.tourPhase === 'steps') {
-      const step = GUIDED_TOUR_STEPS[state.tourStepIndex];
-      if (!step) return;
-
-      const elapsed = now - state.tourStepStartTime;
-      const progress = Math.min(1.0, elapsed / step.dwell);
-
-      if (tourProgressFill) {
-        tourProgressFill.style.width = `${progress * 100}%`;
-      }
-
-      if (elapsed >= step.dwell) {
-        executeTourStep(state.tourStepIndex + 1);
-      }
-    }
-  }
-
-  // Smooth Camera Animation
-  function animateCamera(targetPos, targetLookAt, duration = 750) {
-    const startPos = { ...camera.position };
-    const startTarget = { ...controls.target };
-    const startTime = performance.now();
-
-    function updateCam(now) {
-      const elapsed = now - startTime;
-      const progress = Math.min(elapsed / duration, 1);
-      const ease = easeOutCubic(progress);
-
-      camera.position.x = startPos.x + (targetPos.x - startPos.x) * ease;
-      camera.position.y = startPos.y + (targetPos.y - startPos.y) * ease;
-      camera.position.z = startPos.z + (targetPos.z - startPos.z) * ease;
-
-      controls.target.x = startTarget.x + (targetLookAt.x - startTarget.x) * ease;
-      controls.target.y = startTarget.y + (targetLookAt.y - startTarget.y) * ease;
-      controls.target.z = startTarget.z + (targetLookAt.z - startTarget.z) * ease;
-      controls.update();
-
-      if (progress < 1) {
-        requestAnimationFrame(updateCam);
-      }
-    }
-    requestAnimationFrame(updateCam);
-  }
-
-  function easeOutCubic(t) {
-    return --t * t * t + 1;
-  }
-
-  // --- Select & Inspect Component with Live Process, Output & Innovation Update ---
-  function selectComponent(partId) {
-    state.selectedPartId = partId;
-    const part = window.BOM_DATA.find(p => p.id === partId);
-    if (!part) return;
-
-    // Right Panel Specs & Telemetry
-    const tagEl = document.getElementById('comp-subsystem-tag');
-    const nameEl = document.getElementById('comp-name');
-    const refEl = document.getElementById('comp-ref');
-    const matEl = document.getElementById('comp-material');
-    const dimEl = document.getElementById('comp-dims');
-    const tolEl = document.getElementById('comp-tolerance');
-    const priEl = document.getElementById('comp-principle');
-    const diagInno = document.getElementById('diag-inno-text');
-
-    if (tagEl) tagEl.textContent = `Subsystem: ${part.subsystem}`;
-    if (nameEl) nameEl.textContent = part.name;
-    if (refEl) refEl.textContent = `PART ID: ${part.id.toUpperCase()} • REV C • ISO 13485`;
-    if (matEl) matEl.textContent = part.material;
-    if (dimEl) dimEl.textContent = part.dims;
-    if (tolEl) tolEl.textContent = part.tolerance;
-    if (priEl) priEl.textContent = part.principle;
-    if (diagInno && part.innovation) diagInno.textContent = part.innovation;
-
-    // Side-Docked Inspection Card (Unobtrusive & Keeps 3D Center Completely Visible)
-    const dockCard = document.getElementById('part-inspection-dock');
-    const dockPartNum = document.getElementById('dock-part-num');
-    const dockPartName = document.getElementById('dock-part-name');
-    const dockSubsystemTag = document.getElementById('dock-subsystem-tag');
-    const dockWhyText = document.getElementById('dock-why-text');
-    const dockHowText = document.getElementById('dock-how-text');
-    const dockInnoText = document.getElementById('dock-inno-text');
-    const dockInnoRow = document.getElementById('dock-inno-row');
-
-    if (dockCard) {
-      const hotspotItem = KEY_HOTSPOTS.find(h => h.id === partId);
-      const partIndex = hotspotItem ? hotspotItem.num : (part.id.replace('part_', '') || '•');
-
-      if (dockPartNum) dockPartNum.textContent = partIndex;
-      if (dockPartName) dockPartName.textContent = part.name;
-      if (dockSubsystemTag) dockSubsystemTag.textContent = part.subsystem;
-
-      if (dockWhyText) {
-        dockWhyText.textContent = part.desc || part.principle;
-      }
-      if (dockHowText) {
-        dockHowText.textContent = (part.processData && part.processData.details) ? part.processData.details : part.principle;
-      }
-      if (dockInnoText && dockInnoRow) {
-        if (part.innovation) {
-          dockInnoRow.style.display = 'flex';
-          dockInnoText.textContent = part.innovation;
-        } else {
-          dockInnoRow.style.display = 'none';
-        }
-      }
-
-      dockCard.classList.add('active');
-    }
-
-    // Right Diagnostics Process I/O Box
-    const diagIn = document.getElementById('diag-in-text');
-    const diagProc = document.getElementById('diag-proc-text');
-    const diagOut = document.getElementById('diag-out-text');
-
-    if (diagIn && part.inputData) {
-      diagIn.textContent = `${part.inputData.type}: ${part.inputData.params}`;
-      diagProc.textContent = part.processData.details;
-      diagOut.textContent = `${part.outputData.type} (${part.outputData.form})`;
-    }
-
-    // Highlight Active 3D Hotspot Pin
-    document.querySelectorAll('.hotspot-pin').forEach(pin => {
-      pin.classList.toggle('active', pin.dataset.partId === partId);
+        const hole = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.0, 1.0, 1.6, 24),
+          new THREE.MeshBasicMaterial({ color: 0x050505 })
+        );
+        hole.position.set(mx, 0, mz);
+        cm5Group.add(hole);
+      });
     });
 
-    // 3D Visual Pointer: Bounding Highlight Box around exact physical CAD mesh
-    const group = partsMap.get(partId);
-    if (group && scene) {
-      if (!selectionBox) {
-        selectionBox = new THREE.BoxHelper(group, 0x00d2ff);
-        selectionBox.material.depthTest = false;
-        selectionBox.material.transparent = true;
-        selectionBox.material.opacity = 0.9;
-        scene.add(selectionBox);
-      } else {
-        selectionBox.setFromObject(group);
-        selectionBox.visible = true;
-      }
+    const heatSpreader = new THREE.Mesh(new THREE.BoxGeometry(15.0, 2.0, 15.0), cm5AluMat);
+    heatSpreader.position.set(-2.0, 1.75, 0);
+    cm5Group.add(heatSpreader);
 
-      // Smoothly point and glide camera to focus on this part
-      const worldPos = new THREE.Vector3();
-      group.getWorldPosition(worldPos);
-      animateCamera(
-        { x: worldPos.x + 2.5, y: worldPos.y + 4.5, z: worldPos.z + 14 },
-        { x: worldPos.x, y: worldPos.y, z: worldPos.z },
-        650
+    const heatBezel = new THREE.Mesh(new THREE.BoxGeometry(13.8, 0.05, 13.8), cm5AluMat);
+    heatBezel.position.set(-2.0, 2.76, 0);
+    cm5Group.add(heatBezel);
+
+    const rfShield = new THREE.Mesh(new THREE.BoxGeometry(10.0, 2.0, 12.0), cm5AluMat);
+    rfShield.position.set(-20.0, 1.75, 12.0);
+    cm5Group.add(rfShield);
+
+    const soc = new THREE.Mesh(new THREE.BoxGeometry(12.0, 1.5, 12.0), cm5SocMat);
+    soc.position.set(15.0, 1.5, -10.0);
+    cm5Group.add(soc);
+
+    const piWhiteDecal = new THREE.Mesh(
+      new THREE.CircleGeometry(2.5, 32),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, opacity: 0.85, transparent: true })
+    );
+    piWhiteDecal.rotation.x = -Math.PI / 2;
+    piWhiteDecal.position.set(15.0, 2.26, -8.5);
+    cm5Group.add(piWhiteDecal);
+
+    const piRedDecal = new THREE.Mesh(
+      new THREE.CircleGeometry(1.8, 32),
+      new THREE.MeshBasicMaterial({ color: 0xc51a4a })
+    );
+    piRedDecal.rotation.x = -Math.PI / 2;
+    piRedDecal.position.set(15.0, 2.27, -8.5);
+    cm5Group.add(piRedDecal);
+
+    const mem1 = new THREE.Mesh(new THREE.BoxGeometry(8.0, 1.0, 10.0), cm5MemMat);
+    mem1.position.set(8.0, 1.25, 5.0);
+    cm5Group.add(mem1);
+
+    const mem2 = new THREE.Mesh(new THREE.BoxGeometry(8.0, 1.0, 10.0), cm5MemMat);
+    mem2.position.set(-10.0, 1.25, -8.0);
+    cm5Group.add(mem2);
+
+    const pmic = new THREE.Mesh(new THREE.BoxGeometry(5.0, 0.8, 5.0), cm5MemMat);
+    pmic.position.set(-10.0, 1.15, 6.0);
+    cm5Group.add(pmic);
+
+    [-12.0, 12.0].forEach(cx => {
+      const conn = new THREE.Mesh(
+        new THREE.BoxGeometry(12.0, 0.8, 2.5),
+        new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.85 })
       );
+      conn.position.set(cx, 1.1, 15.0);
+      cm5Group.add(conn);
+
+      const connPins = new THREE.Mesh(
+        new THREE.BoxGeometry(11.0, 0.15, 1.5),
+        new THREE.MeshStandardMaterial({ color: 0xe4e4e7, metalness: 0.95, roughness: 0.20 })
+      );
+      connPins.position.set(cx, 1.55, 15.0);
+      cm5Group.add(connPins);
+    });
+
+    fullAssemblyGroup.add(cm5Group);
+
+    // =========================================================================
+    // (L) RASPBERRY PI TOUCH DISPLAY - FRONT-FACING DASHBOARD UI
+    // Mounted in front at [56.0, -20.0, 15.0] tilted -25 deg (-Math.PI / 7)
+    // =========================================================================
+    const displayGroup = new THREE.Group();
+    displayGroup.name = "Raspberry_Pi_Touch_Display";
+    displayGroup.position.set(56.0, -20.0, 15.0);
+    displayGroup.rotation.x = -Math.PI / 7;
+
+    const bezelMat = new THREE.MeshStandardMaterial({
+      color: 0x050505,
+      roughness: 0.08,
+      metalness: 0.85
+    });
+
+    const screenMat = new THREE.MeshStandardMaterial({
+      color: 0x0f172a,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.65,
+      roughness: 0.35
+    });
+
+    const driverMat = new THREE.MeshStandardMaterial({
+      color: 0x2e8b57,
+      roughness: 0.70,
+      metalness: 0.15
+    });
+
+    const bezel = new THREE.Mesh(new THREE.BoxGeometry(60.0, 40.0, 2.0), bezelMat);
+    displayGroup.add(bezel);
+
+    const bezelBevel = new THREE.Mesh(
+      new THREE.BoxGeometry(52.0, 32.0, 0.05),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 })
+    );
+    bezelBevel.position.set(0, 0, 1.01);
+    displayGroup.add(bezelBevel);
+
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(50.0, 30.0), screenMat);
+    screen.position.set(0, 0, 1.03);
+    displayGroup.add(screen);
+
+    const uiHeader = new THREE.Mesh(
+      new THREE.PlaneGeometry(48.0, 3.5),
+      new THREE.MeshBasicMaterial({ color: 0x0369a1 })
+    );
+    uiHeader.position.set(0, 12.5, 1.04);
+    displayGroup.add(uiHeader);
+
+    const chartGrid = new THREE.Mesh(
+      new THREE.PlaneGeometry(46.0, 12.0),
+      new THREE.MeshBasicMaterial({ color: 0x031c38 })
+    );
+    chartGrid.position.set(0, -4.5, 1.035);
+    displayGroup.add(chartGrid);
+
+    const wavePts = [];
+    for (let i = 0; i <= 30; i++) {
+      const wx = -20 + (i / 30) * 40;
+      const wy = Math.sin(i * 0.45) * 3.2 + Math.sin(i * 0.9) * 1.5 - 4.5;
+      wavePts.push(new THREE.Vector3(wx, wy, 1.04));
     }
+    const waveGeom = new THREE.BufferGeometry().setFromPoints(wavePts);
+    const waveLine = new THREE.Line(waveGeom, new THREE.LineBasicMaterial({ color: 0x00ffcc, linewidth: 2 }));
+    displayGroup.add(waveLine);
+
+    const dotColors = [0x00e699, 0x00e699, 0x00e699, 0x00e699, 0x00e699, 0x00e699, 0xf59e0b, 0x38bdf8];
+    [-18, -13, -8, -3, 2, 7, 12, 17].forEach((chX, ci) => {
+      const dot = new THREE.Mesh(
+        new THREE.CircleGeometry(1.1, 16),
+        new THREE.MeshBasicMaterial({ color: dotColors[ci] })
+      );
+      dot.position.set(chX, 3.2, 1.04);
+      displayGroup.add(dot);
+    });
+
+    const driverBoard = new THREE.Mesh(new THREE.BoxGeometry(25.0, 15.0, 4.0), driverMat);
+    driverBoard.position.set(0, 0, -3.0);
+    displayGroup.add(driverBoard);
+
+    const driverIc = new THREE.Mesh(
+      new THREE.BoxGeometry(8.0, 8.0, 0.8),
+      new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.85 })
+    );
+    driverIc.position.set(0, 0, -5.1);
+    displayGroup.add(driverIc);
+
+    const fpcConn = new THREE.Mesh(
+      new THREE.BoxGeometry(16.0, 2.5, 1.2),
+      new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.80 })
+    );
+    fpcConn.position.set(0, -5.5, -5.2);
+    displayGroup.add(fpcConn);
+
+    fullAssemblyGroup.add(displayGroup);
+
+    // =========================================================================
+    // =========================================================================
+    // (M) THE 3 FLEXIBLE ORANGE KAPTON RIBBON CABLES (System Interconnects)
+    // =========================================================================
+    // LINK 1: Flexible Orange Kapton Ribbon connecting ADG704 (Y = -3.0) down to ADuCM355 (Y = -14.25)
+    const ribbon1Group = new THREE.Group();
+    ribbon1Group.position.set(65.0, -8.625, -22.0);
+
+    const ribbon1 = new THREE.Mesh(new THREE.BoxGeometry(0.5, 11.25, 15.0), kaptonMat);
+    ribbon1Group.add(ribbon1);
+
+    [-6.0, -4.0, -2.0, 0.0, 2.0, 4.0, 6.0].forEach(tz => {
+      const trace = new THREE.Mesh(new THREE.BoxGeometry(0.05, 11.25, 0.8), kaptonTraceMat);
+      trace.position.set(0.26, 0, tz);
+      ribbon1Group.add(trace);
+    });
+
+    const conn1Top = new THREE.Mesh(
+      new THREE.BoxGeometry(1.2, 1.0, 16.0),
+      new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.85 })
+    );
+    conn1Top.position.set(0, 5.625, 0);
+    ribbon1Group.add(conn1Top);
+
+    const conn1Bot = new THREE.Mesh(
+      new THREE.BoxGeometry(1.2, 1.0, 16.0),
+      new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.85 })
+    );
+    conn1Bot.position.set(0, -5.625, 0);
+    ribbon1Group.add(conn1Bot);
+
+    fullAssemblyGroup.add(ribbon1Group);
+
+    // LINK 2: Flexible Orange Kapton Ribbon connecting ADuCM355 (Y = -15.0) down to CM5 (Y = -25.25)
+    const ribbon2Group = new THREE.Group();
+    ribbon2Group.position.set(56.0, -20.125, -35.0);
+
+    const ribbon2 = new THREE.Mesh(new THREE.BoxGeometry(15.0, 10.25, 0.5), kaptonMat);
+    ribbon2Group.add(ribbon2);
+
+    [-6.0, -4.0, -2.0, 0.0, 2.0, 4.0, 6.0].forEach(tx => {
+      const trace = new THREE.Mesh(new THREE.BoxGeometry(0.8, 10.25, 0.05), kaptonTraceMat);
+      trace.position.set(tx, 0, 0.26);
+      ribbon2Group.add(trace);
+    });
+
+    const conn2Top = new THREE.Mesh(
+      new THREE.BoxGeometry(16.0, 1.0, 1.2),
+      new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.85 })
+    );
+    conn2Top.position.set(0, 5.125, 0);
+    ribbon2Group.add(conn2Top);
+
+    const conn2Bot = new THREE.Mesh(
+      new THREE.BoxGeometry(16.0, 1.0, 1.2),
+      new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.85 })
+    );
+    conn2Bot.position.set(0, -5.125, 0);
+    ribbon2Group.add(conn2Bot);
+
+    fullAssemblyGroup.add(ribbon2Group);
+
+    // LINK 3: Procedural Smooth Curved DSI Ribbon Cable from Touchscreen Connector to CM5
+    const ribbon3Group = new THREE.Group();
+    const ribbon3Spine = [
+      new THREE.Vector3(56.0, -27.0, 12.5),
+      new THREE.Vector3(56.0, -28.2, 8.5),
+      new THREE.Vector3(56.0, -28.5, 3.5),
+      new THREE.Vector3(56.0, -26.8, -0.5),
+      new THREE.Vector3(56.0, -25.25, -2.5)
+    ];
+    const ribbon3Curve = new THREE.CatmullRomCurve3(ribbon3Spine);
+    const ribbon3Samples = ribbon3Curve.getPoints(24);
+
+    // Build curved flat ribbon mesh (15mm wide along X)
+    const ribbon3Geom = new THREE.BufferGeometry();
+    const r3Pos = [];
+    const r3Indices = [];
+    const rWidth = 7.5; // Half width (total width 15mm)
+
+    ribbon3Samples.forEach((pt, i) => {
+      r3Pos.push(pt.x - rWidth, pt.y, pt.z);
+      r3Pos.push(pt.x + rWidth, pt.y, pt.z);
+      if (i < ribbon3Samples.length - 1) {
+        const base = i * 2;
+        r3Indices.push(base, base + 1, base + 2);
+        r3Indices.push(base + 1, base + 3, base + 2);
+      }
+    });
+
+    ribbon3Geom.setAttribute('position', new THREE.Float32BufferAttribute(r3Pos, 3));
+    ribbon3Geom.setIndex(r3Indices);
+    ribbon3Geom.computeVertexNormals();
+
+    const ribbon3Mesh = new THREE.Mesh(ribbon3Geom, kaptonMat);
+    ribbon3Group.add(ribbon3Mesh);
+
+    // Gold Signal Traces along the curved ribbon
+    [-5.5, -3.5, -1.5, 0.5, 2.5, 4.5].forEach(txOff => {
+      const tracePts = ribbon3Samples.map(pt => new THREE.Vector3(pt.x + txOff, pt.y + 0.08, pt.z));
+      const traceCurve = new THREE.CatmullRomCurve3(tracePts);
+      const traceTube = new THREE.TubeGeometry(traceCurve, 24, 0.15, 6, false);
+      ribbon3Group.add(new THREE.Mesh(traceTube, kaptonTraceMat));
+    });
+
+    // FPC Locking Connector Heads at both ends
+    const fpcTerm1 = new THREE.Mesh(
+      new THREE.BoxGeometry(16.0, 1.8, 1.2),
+      new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.8 })
+    );
+    fpcTerm1.position.set(56.0, -27.0, 12.5);
+    ribbon3Group.add(fpcTerm1);
+
+    const fpcTerm2 = new THREE.Mesh(
+      new THREE.BoxGeometry(16.0, 1.8, 1.2),
+      new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.8 })
+    );
+    fpcTerm2.position.set(56.0, -25.25, -2.5);
+    ribbon3Group.add(fpcTerm2);
+
+    fullAssemblyGroup.add(ribbon3Group);
+
+    // =========================================================================
+    // =========================================================================
+    // (N) ZERO-PENETRATION PRECISION SENSOR WIRING HARNESS NETWORK
+    // Every single pin, pad, and terminal has exact individual wire connections
+    // with strain-relief boots, multi-pin sockets, and zero component penetration.
+    // =========================================================================
+    function createWireHarness(pts, radius, color, roughness = 0.5, metalness = 0.2) {
+      const vectors = pts.map(p => new THREE.Vector3(p[0], p[1], p[2]));
+      const curve = new THREE.CatmullRomCurve3(vectors, false, 'catmullrom', 0.12);
+      const geom = new THREE.TubeGeometry(curve, Math.max(36, pts.length * 8), radius, 8, false);
+      const mat = new THREE.MeshStandardMaterial({ color, roughness, metalness });
+      return new THREE.Mesh(geom, mat);
+    }
+
+    // Structural Cable Clamps / Zip-Ties (Anchoring conduit spine to chassis framework)
+    function createCableClamp(pos, rot = [0, 0, 0], radius = 2.4, length = 1.2) {
+      const clampMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85, metalness: 0.2 });
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, length, 16), clampMat);
+      mesh.position.set(pos[0], pos[1], pos[2]);
+      mesh.rotation.set(rot[0], rot[1], rot[2]);
+      return mesh;
+    }
+
+    const clampGroup = new THREE.Group();
+    clampGroup.add(createCableClamp([-6.0, 35.0, -28.0], [0, 0, Math.PI / 2]));
+    clampGroup.add(createCableClamp([8.5, 35.0, -28.0], [0, 0, Math.PI / 2]));
+    clampGroup.add(createCableClamp([32.0, 35.0, -28.0], [0, 0, Math.PI / 2]));
+    clampGroup.add(createCableClamp([56.0, 35.0, -28.0], [0, 0, Math.PI / 2]));
+    clampGroup.add(createCableClamp([80.0, 35.0, -28.0], [0, 0, 0]));
+    clampGroup.add(createCableClamp([80.0, -8.0, -28.0], [0, 0, 0], 3.2, 1.8));
+    fullAssemblyGroup.add(clampGroup);
+
+    // -------------------------------------------------------------------------
+    // 1. SENSIRION SFM3300-AW: 4 INDIVIDUAL WIRES SOLDERED TO THE 4 GOLD PADS
+    // Pads are at X = -24.0 (VDD), -22.0 (GND), -20.0 (SDA), -18.0 (SCL) at Y = 29.35, Z = -3.6
+    // -------------------------------------------------------------------------
+    const sfmWireColors = [0xef4444, 0x111827, 0x3b82f6, 0xeab308];
+    const sfmPadX = [-24.0, -22.0, -20.0, -18.0];
+    
+    // Molded silicone cable entry strain-relief boot at edge of PCB
+    const sfmBoot = new THREE.Mesh(
+      new THREE.BoxGeometry(8.5, 1.6, 3.2),
+      new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.85 })
+    );
+    sfmBoot.position.set(-21.0, 29.45, -5.6);
+    fullAssemblyGroup.add(sfmBoot);
+
+    // Individual fanout leads from each gold pad through boot into conduit
+    sfmPadX.forEach((px, i) => {
+      // Solder fillet blob on the pad
+      const solderDot = new THREE.Mesh(
+        new THREE.SphereGeometry(0.35, 12, 12),
+        new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.95, roughness: 0.15 })
+      );
+      solderDot.position.set(px, 29.45, -3.6);
+      fullAssemblyGroup.add(solderDot);
+
+      // Front entry grommet collar on boot
+      const frontGrommet = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.3, 0.3, 0.4, 12),
+        new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.7 })
+      );
+      frontGrommet.rotation.x = Math.PI / 2;
+      frontGrommet.position.set(px, 29.45, -4.0);
+      fullAssemblyGroup.add(frontGrommet);
+
+      // Dedicated lead wire: enters boot horizontally, emerges from rear, then routes into conduit spine
+      const oz = (i - 1.5) * 0.35;
+      fullAssemblyGroup.add(createWireHarness([
+        [px, 29.45, -3.6],
+        [px, 29.45, -4.0],
+        [px, 29.45, -7.2],
+        [-21.0 + (i - 1.5) * 0.6, 35.0, -14.0],
+        [-10.0, 35.0, -20.0 + oz],
+        [-6.0, 35.0, -28.0 + oz],
+        [10.0, 35.0, -28.0 + oz],
+        [35.0, 35.0, -28.0 + oz],
+        [56.0, 35.0, -28.0 + oz],
+        [80.0, 35.0, -28.0 + oz],
+        [80.0, 15.0, -28.0 + oz],
+        [80.0, -8.0, -28.0 + oz],
+        [77.5, -10.5, -31.0 + (i - 1.5) * 0.4],
+        [75.0, -11.0, -31.0 + (i - 1.5) * 0.4]
+      ], 0.20, sfmWireColors[i]));
+    });
+
+    // -------------------------------------------------------------------------
+    // 2. SENSIRION SDP31 DIFFERENTIAL PRESSURE SENSOR: 4-PIN CONNECTOR HARNESS
+    // Emerges from left side of sensor socket (X = 17.5) and drops down along side of column
+    // -------------------------------------------------------------------------
+    const sdpWireColors = [0x10b981, 0x6366f1, 0xf97316, 0x1e293b];
+    [1.2, 0.4, -0.4, -1.2].forEach((pyOff, i) => {
+      const oz = (i - 1.5) * 0.35;
+      fullAssemblyGroup.add(createWireHarness([
+        [17.1, 36.0 + pyOff, 6.0],
+        [14.5, 36.0 + pyOff, 4.8 + oz * 0.4],
+        [13.2, 36.0 + pyOff, 0.0 + oz],
+        [13.2, 35.0, 0.0 + oz],
+        [13.2, 35.0, -28.0 + oz],
+        [35.0, 35.0, -28.0 + oz],
+        [56.0, 35.0, -28.0 + oz],
+        [80.0, 35.0, -28.0 + oz],
+        [80.0, 15.0, -28.0 + oz],
+        [80.0, -8.0, -28.0 + oz],
+        [77.5, -10.5, -28.5 + (i - 1.5) * 0.4],
+        [75.0, -11.0, -28.5 + (i - 1.5) * 0.4]
+      ], 0.18, sdpWireColors[i]));
+    });
+
+    // -------------------------------------------------------------------------
+    // 3. SENSIRION SHT45 TEMPERATURE & HUMIDITY SENSOR: DUAL LEAD HARNESS
+    // -------------------------------------------------------------------------
+    fullAssemblyGroup.add(createWireHarness([
+      [10.0, 16.5, 5.0],
+      [10.0, 35.0, 5.0],
+      [10.0, 35.0, -28.0],
+      [56.0, 35.0, -28.0],
+      [80.0, 35.0, -28.0],
+      [80.0, 15.0, -28.0],
+      [80.0, -8.0, -28.0],
+      [77.5, -10.5, -26.0],
+      [75.0, -11.0, -26.0]
+    ], 0.22, 0x06b6d4));
+
+    // -------------------------------------------------------------------------
+    // 4. TOP LOGIC GATE SENSOR HARNESS (LUMINOX 4 FLOOR PADS & SCD41 4-WIRE LEADS)
+    // -------------------------------------------------------------------------
+    // (A) LuminOx Optical O2 Sensor: 4 flexible wires solder directly onto floor base pins
+    const luminWireColors = [0xef4444, 0x111827, 0x06b6d4, 0xa855f7];
+    const luminPinCoords = [
+      { x: 39.5, z: -2.5 },
+      { x: 44.5, z: -2.5 },
+      { x: 39.5, z: 2.5 },
+      { x: 44.5, z: 2.5 }
+    ];
+
+    luminPinCoords.forEach((pin, i) => {
+      // Solder joint bead at the pin base on floor
+      const solderJoint = new THREE.Mesh(
+        new THREE.SphereGeometry(0.4, 12, 12),
+        new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.95, roughness: 0.15 })
+      );
+      solderJoint.position.set(pin.x, 56.15, pin.z);
+      fullAssemblyGroup.add(solderJoint);
+
+      const oz = (i - 1.5) * 0.35;
+      fullAssemblyGroup.add(createWireHarness([
+        [pin.x, 56.15, pin.z],
+        [pin.x, 56.15, -11.0],
+        [pin.x, 56.15, -16.0],
+        [pin.x, 52.0, -28.0 + oz],
+        [42.0, 35.0, -28.0 + oz],
+        [56.0, 35.0, -28.0 + oz],
+        [80.0, 35.0, -28.0 + oz],
+        [80.0, 15.0, -28.0 + oz],
+        [80.0, -8.0, -28.0 + oz],
+        [77.5, -10.5, -23.5 + (i - 1.5) * 0.4],
+        [75.0, -11.0, -23.5 + (i - 1.5) * 0.4]
+      ], 0.20, luminWireColors[i]));
+    });
+
+    // (B) Sensirion SCD41 CO2 Sensor: 4 individual I2C wires soldered to PCB rear pads
+    // Pads are at X = 25.5 (VDD), 27.2 (GND), 28.8 (SCL), 30.5 (SDA) at Y = 56.51, Z = -4.2
+    const scdWireColors = [0xef4444, 0x111827, 0xeab308, 0x3b82f6];
+    const scdPadPositions = [25.5, 27.2, 28.8, 30.5];
+
+    scdPadPositions.forEach((px, i) => {
+      // Solder fillet bead on the PCB pad
+      const solderBead = new THREE.Mesh(
+        new THREE.SphereGeometry(0.35, 12, 12),
+        new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.95, roughness: 0.15 })
+      );
+      solderBead.position.set(px, 56.51, -4.2);
+      fullAssemblyGroup.add(solderBead);
+
+      const oz = (i - 1.5) * 0.35;
+      fullAssemblyGroup.add(createWireHarness([
+        [px, 56.51, -4.2],
+        [px, 56.25, -6.5],
+        [px, 56.25, -11.0],
+        [px, 52.0, -28.0 + oz],
+        [28.0, 35.0, -28.0 + oz],
+        [56.0, 35.0, -28.0 + oz],
+        [80.0, 35.0, -28.0 + oz],
+        [80.0, 15.0, -28.0 + oz],
+        [80.0, -8.0, -28.0 + oz],
+        [77.5, -10.5, -25.0 + (i - 1.5) * 0.4],
+        [75.0, -11.0, -25.0 + (i - 1.5) * 0.4]
+      ], 0.20, scdWireColors[i]));
+    });
+
+    // -------------------------------------------------------------------------
+    // 5. SENSIRION SLF3S MICRO-LIQUID FLOW SENSOR (4-PIN PLUG CONNECTOR HARNESS)
+    // 4 individual wires connect directly to the connector pins inside the socket at [58.5, 28.0 - px, -20.05]
+    // -------------------------------------------------------------------------
+    // Wire colors top-to-bottom: Yellow, Cyan, Dark Blue, Pink
+    const slfWireColors = [0xf59e0b, 0x06b6d4, 0x1d4ed8, 0xf43f5e];
+    const slfPinOffsets = [-1.2, -0.4, 0.4, 1.2]; // Global Y = 28.0 - px -> [29.2, 28.4, 27.6, 26.8]
+
+    // White connector plug head inserted into the socket
+    const slfPlugHead = new THREE.Mesh(
+      new THREE.BoxGeometry(1.4, 3.8, 1.2),
+      new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 })
+    );
+    slfPlugHead.position.set(58.8, 28.0, -20.05);
+    fullAssemblyGroup.add(slfPlugHead);
+
+    slfPinOffsets.forEach((px, i) => {
+      const py = 28.0 - px;
+      const oz = (i - 1.5) * 0.35;
+
+      // Solder / terminal contact sleeve on pin
+      const pinTerminal = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.2, 0.2, 0.6, 12),
+        new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.95, roughness: 0.15 })
+      );
+      pinTerminal.rotation.z = Math.PI / 2;
+      pinTerminal.position.set(58.8, py, -20.05);
+      fullAssemblyGroup.add(pinTerminal);
+
+      fullAssemblyGroup.add(createWireHarness([
+        [58.5, py, -20.05],
+        [59.6, py, -20.05],
+        [62.0, py, -22.5 + oz],
+        [62.0, 22.0, -28.0 + oz],
+        [80.0, 15.0, -28.0 + oz],
+        [80.0, -8.0, -28.0 + oz],
+        [77.5, -10.5, -21.0 + (i - 1.5) * 0.4],
+        [75.0, -11.0, -21.0 + (i - 1.5) * 0.4]
+      ], 0.18, slfWireColors[i]));
+    });
+
+    // -------------------------------------------------------------------------
+    // 6. HONEYWELL HSC PRESSURE SENSOR: 4-PIN SIP CONNECTOR SOCKET & FRONT-SIDE WIRES
+    // -------------------------------------------------------------------------
+    const hscWireColors = [0xec4899, 0x1e1e1e, 0x38bdf8, 0x84cc16];
+    const hscPinY = [15.0, 13.0, 11.0, 9.0];
+
+    // Black 4-pin female SIP connector socket block plugged onto all 4 pins
+    const hscConnectorSocket = new THREE.Mesh(
+      new THREE.BoxGeometry(1.6, 8.5, 2.5),
+      new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85 })
+    );
+    hscConnectorSocket.position.set(51.0, 12.0, -14.0);
+    fullAssemblyGroup.add(hscConnectorSocket);
+
+    hscPinY.forEach((py, i) => {
+      // Solder sleeve collar on pin tip entering socket
+      const pinCollar = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.35, 0.35, 0.8, 12),
+        new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.95, roughness: 0.2 })
+      );
+      pinCollar.rotation.x = Math.PI / 2;
+      pinCollar.position.set(51.0, py, -14.5);
+      fullAssemblyGroup.add(pinCollar);
+
+      // All 4 wires emerge from socket, route directly to the right (+X) towards rear conduit spine at Z = -28.0,
+      // completely avoiding crossing the sensor body, and drop down at X = 80.0 into header
+      const oz = (i - 1.5) * 0.35;
+      fullAssemblyGroup.add(createWireHarness([
+        [51.0, py, -13.5],
+        [56.0, py, -13.5],
+        [62.0, py, -28.0 + oz],
+        [80.0, py, -28.0 + oz],
+        [80.0, -8.0, -28.0 + oz],
+        [77.5, -10.5, -18.5 + (i - 1.5) * 0.4],
+        [75.0, -11.0, -18.5 + (i - 1.5) * 0.4]
+      ], 0.18, hscWireColors[i]));
+    });
+
+    // -------------------------------------------------------------------------
+    // 7. LATERAL SOLVENT PUMP DC POWER PAIR (+12V Red & GND Black)
+    // Connects directly to (+) and (-) terminal ports on pump underside (Y = 41.2)
+    // Drops straight into elevated conduit spine (Y = 35.0) safely above all pipes
+    // -------------------------------------------------------------------------
+    fullAssemblyGroup.add(createWireHarness([
+      [32.5, 41.2, -5.4],
+      [32.5, 35.0, -5.4],
+      [32.5, 35.0, -28.0],
+      [56.0, 35.0, -28.0],
+      [80.0, 35.0, -28.0],
+      [80.0, 15.0, -28.0],
+      [80.0, -8.0, -28.0],
+      [77.5, -10.5, -16.2],
+      [75.0, -11.0, -16.2]
+    ], 0.28, 0xdc2626));
+    fullAssemblyGroup.add(createWireHarness([
+      [32.5, 41.2, -4.2],
+      [32.5, 34.5, -4.2],
+      [32.5, 34.5, -27.5],
+      [56.0, 34.5, -27.5],
+      [80.0, 34.5, -27.5],
+      [80.0, 15.0, -27.5],
+      [80.0, -8.0, -27.5],
+      [77.5, -10.5, -15.8],
+      [75.0, -11.0, -15.8]
+    ], 0.28, 0x111827));
+
+    // -------------------------------------------------------------------------
+    // 8. LATERAL AIR PUMP DC POWER PAIR (+12V Red & GND Black)
+    // Connects directly to (+) and (-) terminal ports on pump underside (Y = 41.2)
+    // Drops straight into elevated conduit spine (Y = 35.0) safely above all pipes
+    // -------------------------------------------------------------------------
+    fullAssemblyGroup.add(createWireHarness([
+      [32.5, 41.2, 5.4],
+      [32.5, 35.0, 5.4],
+      [32.5, 35.0, -28.0],
+      [56.0, 35.0, -28.0],
+      [80.0, 35.0, -28.0],
+      [80.0, 15.0, -28.0],
+      [80.0, -8.0, -28.0],
+      [77.5, -10.5, -13.7],
+      [75.0, -11.0, -13.7]
+    ], 0.28, 0xdc2626));
+    fullAssemblyGroup.add(createWireHarness([
+      [32.5, 41.2, 4.2],
+      [32.5, 34.5, 4.2],
+      [32.5, 34.5, -27.5],
+      [56.0, 34.5, -27.5],
+      [80.0, 34.5, -27.5],
+      [80.0, 15.0, -27.5],
+      [80.0, -8.0, -27.5],
+      [77.5, -10.5, -13.3],
+      [75.0, -11.0, -13.3]
+    ], 0.28, 0x111827));
+
+    // -------------------------------------------------------------------------
+    // 9. SOLENOID ACTUATOR VALVES CONTROL HARNESSES
+    // -------------------------------------------------------------------------
+    // Valve 1 (Rear Capillary Valve at [56.0, 36.5, -10.0])
+    // Offsets laterally to X = 60.5 to bypass the drop tube at [56.0, -22.0] with zero collision
+    fullAssemblyGroup.add(createWireHarness([
+      [56.0, 39.5, -10.0],
+      [60.5, 40.0, -12.0],
+      [60.5, 40.0, -28.0],
+      [68.0, 25.0, -28.0],
+      [80.0, 15.0, -28.0],
+      [80.0, -8.0, -28.0],
+      [77.5, -10.5, -11.5],
+      [75.0, -11.0, -11.0]
+    ], 0.25, 0xeab308));
+
+    // Valve 2 (Lower Waste Drain Valve at [73.5, 36.5, 0.0])
+    fullAssemblyGroup.add(createWireHarness([
+      [73.5, 40.5, 0.0],
+      [73.5, 40.5, -16.0],
+      [73.5, 30.0, -28.0],
+      [80.0, 15.0, -28.0],
+      [80.0, -8.0, -28.0],
+      [77.5, -10.5, -10.5],
+      [75.0, -11.0, -10.5]
+    ], 0.25, 0x3b82f6));
+
+    // -------------------------------------------------------------------------
+    // 10. RASPBERRY PI CM5 MASTER POWER & GROUND HEAVY-GAUGE LOOM
+    // -------------------------------------------------------------------------
+    fullAssemblyGroup.add(createWireHarness([
+      [-15.0, -26.0, -22.0],
+      [0.0, -26.0, -22.0],
+      [8.0, -25.5, -22.0]
+    ], 0.50, 0xb91c1c));
+    fullAssemblyGroup.add(createWireHarness([
+      [-15.0, -26.0, -20.5],
+      [0.0, -26.0, -20.5],
+      [8.0, -25.5, -20.5]
+    ], 0.50, 0x020617));
+
+    scene.add(fullAssemblyGroup);
   }
 
-  // --- Handheld Device UI Simulator Logic ---
-  function setupDeviceUISimulator() {
-    const btnStart = document.getElementById('btn-scr-start');
-    const btnReset = document.getElementById('btn-scr-reset');
-    const hwStart = document.getElementById('hw-btn-start');
-    const hwCancel = document.getElementById('hw-btn-cancel');
-    const scrReady = document.getElementById('scr-ready');
-    const scrTesting = document.getElementById('scr-testing');
-    const scrResult = document.getElementById('scr-result');
-    const liveTimer = document.getElementById('live-timer-text');
-    const flowFill = document.getElementById('live-flow-fill');
-    const flowText = document.getElementById('live-flow-text');
+  // =========================================================================
+  // ANIMATION SYSTEMS: Instanced Particles, Solvent Mesh, Detection Waves
+  // =========================================================================
+  function buildAnimationSystems() {
+    // 1. Saliva Droplets (Yellow Instanced Particles)
+    const salivaGeo = new THREE.SphereGeometry(0.55, 14, 14);
+    const salivaMat = new THREE.MeshStandardMaterial({
+      color: 0xfacc15,
+      emissive: 0xca8a04,
+      emissiveIntensity: 0.4,
+      roughness: 0.2
+    });
+    yellowSalivaMesh = new THREE.InstancedMesh(salivaGeo, salivaMat, SALIVA_COUNT);
+    yellowSalivaMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    scene.add(yellowSalivaMesh);
 
-    function startTest() {
-      scrReady.classList.remove('active');
-      scrResult.classList.remove('active');
-      scrTesting.classList.add('active');
+    // 2. Aerosol Particles (Cyan Instanced Particles)
+    const aerosolGeo = new THREE.SphereGeometry(0.42, 14, 14);
+    const aerosolMat = new THREE.MeshStandardMaterial({
+      color: 0x00f0ff,
+      emissive: 0x00a8cc,
+      emissiveIntensity: 0.6,
+      roughness: 0.1
+    });
+    cyanAerosolMesh = new THREE.InstancedMesh(aerosolGeo, aerosolMat, AEROSOL_COUNT);
+    cyanAerosolMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    scene.add(cyanAerosolMesh);
 
-      let elapsed = 0;
-      const interval = setInterval(() => {
-        elapsed += 0.2;
-        const rem = Math.min(elapsed, 6.0);
-        liveTimer.textContent = `00:0${rem.toFixed(1)} / 00:06.0`;
+    // 3. Impacted Drug Analyte Cluster on Membrane (Phase 2 -> 4)
+    impactedClusterMesh = new THREE.Group();
+    for (let i = 0; i < 35; i++) {
+      const dot = new THREE.Mesh(
+        new THREE.SphereGeometry(0.35 + Math.random() * 0.25, 10, 10),
+        new THREE.MeshStandardMaterial({
+          color: 0x00f0ff,
+          emissive: 0x00d2ff,
+          emissiveIntensity: 0.8,
+          transparent: true,
+          opacity: 0.0
+        })
+      );
+      dot.position.set(
+        22.0 + Math.random() * 20.0,
+        39.6,
+        (Math.random() - 0.5) * 12.0
+      );
+      impactedClusterMesh.add(dot);
+    }
+    scene.add(impactedClusterMesh);
 
-        const flow = 18.2 + Math.sin(elapsed * 2) * 2.2;
-        flowText.textContent = `${flow.toFixed(1)} L/min`;
-        flowFill.style.width = `${(flow / 25) * 100}%`;
-
-        if (elapsed >= 6.0) {
-          clearInterval(interval);
-          scrTesting.classList.remove('active');
-          scrResult.classList.add('active');
-        }
-      }, 200);
+    // 4. Dark Purple Fluid Solvent Particle System (160 Dynamic Fluid Droplets)
+    solventParticlesData = [];
+    for (let i = 0; i < SOLVENT_DROPLET_COUNT; i++) {
+      solventParticlesData.push({
+        spreadTargetX: 18.0 + (i / SOLVENT_DROPLET_COUNT) * 28.0 + (Math.random() - 0.5) * 2.0,
+        spreadTargetZ: (Math.random() - 0.5) * 12.0,
+        speedJitter: 0.85 + Math.random() * 0.35,
+        delay: (i / SOLVENT_DROPLET_COUNT) * 0.85,
+        radialPos: Math.random(), // 0 = centerline (fastest), 1 = wall boundary
+        capillaryY: (Math.random() - 0.5) * 0.9,
+        capillaryZ: (Math.random() - 0.5) * 0.9,
+        scale: 0.55 + Math.random() * 0.25,
+        phaseOffset: Math.random() * Math.PI * 2
+      });
     }
 
-    function resetTest() {
-      scrTesting.classList.remove('active');
-      scrResult.classList.remove('active');
-      scrReady.classList.add('active');
-    }
+    // Instanced Mesh for 160 High-Visibility Dark Purple Fluid Particles
+    const dropletGeo = new THREE.SphereGeometry(0.65, 14, 14);
+    solventDropletsMesh = new THREE.InstancedMesh(dropletGeo, solventDropletMat, SOLVENT_DROPLET_COUNT);
+    solventDropletsMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    scene.add(solventDropletsMesh);
 
-    if (btnStart) btnStart.addEventListener('click', startTest);
-    if (hwStart) hwStart.addEventListener('click', startTest);
-    if (btnReset) btnReset.addEventListener('click', resetTest);
-    if (hwCancel) hwCancel.addEventListener('click', resetTest);
+    // 5. Air Purge Pulse Wave (Phase 5)
+    const airGeo = new THREE.CylinderGeometry(2.2, 2.2, 1.0, 20);
+    airWaveMesh = new THREE.Mesh(airGeo, airWaveMat);
+    airWaveMesh.rotation.z = -Math.PI / 2;
+    airWaveMesh.position.set(17.5, 41.7, 0);
+    airWaveMesh.visible = false;
+    scene.add(airWaveMesh);
+  }
 
-    document.querySelectorAll('.p-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.p-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        const res = btn.dataset.res;
-        const resTitle = document.getElementById('res-badge-title');
-        const hwLed = document.getElementById('hw-status-led');
+  // =========================================================================
+  // 10-SECOND RECURRING ANIMATION STATE MACHINE
+  // =========================================================================
+  function updateSimulationState(time) {
+    const t = time % 10.0;
 
-        if (res === 'positive') {
-          resTitle.textContent = 'PRESUMPTIVE POSITIVE';
-          resTitle.style.background = '#ef4444';
-          hwLed.style.background = '#ef4444';
-          hwLed.style.boxShadow = '0 0 10px #ef4444';
-        } else if (res === 'negative') {
-          resTitle.textContent = 'SCREEN NEGATIVE';
-          resTitle.style.background = '#10b981';
-          hwLed.style.background = '#10b981';
-          hwLed.style.boxShadow = '0 0 10px #10b981';
-        } else if (res === 'inconclusive') {
-          resTitle.textContent = 'INCONCLUSIVE';
-          resTitle.style.background = '#f59e0b';
-          hwLed.style.background = '#f59e0b';
-          hwLed.style.boxShadow = '0 0 10px #f59e0b';
+    // -----------------------------------------------------------------------
+    // PHASE 1: Saliva Separation & Aerosol Routing (0.0s to 3.0s)
+    // -----------------------------------------------------------------------
+    if (t < 3.0) {
+      // Flap valve is OPEN
+      if (flapDiscMeshRef) flapDiscMeshRef.rotation.y = -Math.PI / 2 + 0.32;
+      if (capValveActuatorRef) capValveActuatorRef.position.y = 43.8;
+      if (outletValveActuatorRef) outletValveActuatorRef.position.y = 37.6;
+
+      // Hide solvent & detection waves
+      hideSolventFluids();
+      if (airWaveMesh) airWaveMesh.visible = false;
+      setImpactedClusterOpacity(0.0);
+      setSensorSpotGlow(0.0);
+
+      // (A) Animate Yellow Saliva Particles (0.0s to 3.0s)
+      // Spawns at X = -45 through SFM3300 inner core to SAP chamber
+      for (let i = 0; i < SALIVA_COUNT; i++) {
+        const offset = (i / SALIVA_COUNT) * 2.2;
+        const particleTime = (t - offset + 10.0) % 10.0;
+
+        if (particleTime >= 0.0 && particleTime <= 2.2) {
+          const p = particleTime / 2.2; // 0 to 1
+          const px = -45.0 + p * 109.0; // from X = -45 to X = 64 (inside SAP chamber)
+          const py = 17.0 + Math.sin(i * 3.7 + t * 4) * 0.4;
+          const pz = Math.cos(i * 5.1 + t * 4) * 1.4 * (1.0 - p * 0.5);
+
+          dummy.position.set(px, py, pz);
+          const s = (p > 0.85 ? (1.0 - (p - 0.85) / 0.15) : 1.0) * 1.0;
+          dummy.scale.set(s, s, s);
         } else {
-          resTitle.textContent = 'INVALID SAMPLE';
-          resTitle.style.background = '#64748b';
-          hwLed.style.background = '#64748b';
-          hwLed.style.boxShadow = '0 0 10px #64748b';
+          dummy.scale.set(0, 0, 0);
         }
-      });
-    });
-  }
+        dummy.updateMatrix();
+        yellowSalivaMesh.setMatrixAt(i, dummy.matrix);
+      }
+      yellowSalivaMesh.instanceMatrix.needsUpdate = true;
 
-  // --- Event Listeners Setup ---
-  function setupEventListeners() {
-    // Side Inspection Dock Close Button
-    const btnCloseInspection = document.getElementById('btn-close-inspection');
-    const partInspectionDock = document.getElementById('part-inspection-dock');
+      // (B) Animate Cyan Aerosol Particles (Phase 1 trajectory: -45 -> 0 -> Chimney -> Bridge -> Drop)
+      for (let j = 0; j < AEROSOL_COUNT; j++) {
+        const offset = (j / AEROSOL_COUNT) * 2.4;
+        const particleTime = (t - offset + 10.0) % 10.0;
 
-    if (btnCloseInspection && partInspectionDock) {
-      btnCloseInspection.addEventListener('click', (e) => {
-        e.stopPropagation();
-        partInspectionDock.classList.remove('active');
-        if (selectionBox) selectionBox.visible = false;
-        document.querySelectorAll('.hotspot-pin').forEach(pin => pin.classList.remove('active'));
-      });
-    }
+        if (particleTime >= 0.0 && particleTime <= 2.8) {
+          const p = particleTime / 2.8;
+          let px = 0, py = 17.0, pz = (Math.sin(j * 2.1) * 1.0);
 
-    explodedSlider.addEventListener('input', (e) => {
-      const val = parseFloat(e.target.value);
-      explodedVal.textContent = `${Math.round(val)}%`;
-      updateExplodedPositions(val / 100);
-    });
-
-    document.getElementById('btn-collapse').addEventListener('click', () => {
-      if (state.autoOrbitExpand) toggleOrbitAndExpand(false);
-      setExplodedSlider(0);
-    });
-    document.getElementById('btn-explode-50').addEventListener('click', () => {
-      if (state.autoOrbitExpand) toggleOrbitAndExpand(false);
-      setExplodedSlider(50);
-    });
-    document.getElementById('btn-explode-100').addEventListener('click', () => {
-      if (state.autoOrbitExpand) toggleOrbitAndExpand(false);
-      setExplodedSlider(100);
-    });
-
-    if (btnAutoRotateExplode) {
-      btnAutoRotateExplode.addEventListener('click', () => toggleOrbitAndExpand());
-    }
-    if (btnOrbitExpandPreset) {
-      btnOrbitExpandPreset.addEventListener('click', () => toggleOrbitAndExpand());
-    }
-    if (menuToggleRotateExpand) {
-      menuToggleRotateExpand.addEventListener('click', () => {
-        toggleOrbitAndExpand();
-        closeAllPopovers();
-      });
-    }
-
-    // Tour Controller Buttons
-    if (btnTourPrev) btnTourPrev.addEventListener('click', prevTourStep);
-    if (btnTourPause) btnTourPause.addEventListener('click', togglePauseTour);
-    if (btnTourNext) btnTourNext.addEventListener('click', nextTourStep);
-    if (btnTourExit) btnTourExit.addEventListener('click', exitTour);
-
-    sectionNavButtons.forEach(btn => {
-      btn.addEventListener('click', () => {
-        applyViewPreset(parseInt(btn.dataset.view));
-      });
-    });
-
-    topHighlights.forEach(hl => {
-      hl.addEventListener('click', () => {
-        const v = parseInt(hl.dataset.view);
-        if (v) applyViewPreset(v);
-      });
-    });
-
-    btnFlowParticles.addEventListener('click', () => {
-      state.particleSimActive = !state.particleSimActive;
-      btnFlowParticles.classList.toggle('active', state.particleSimActive);
-    });
-
-    btnCadWireframe.addEventListener('click', () => {
-      state.wireframeMode = !state.wireframeMode;
-      btnCadWireframe.classList.toggle('active', state.wireframeMode);
-      scene.traverse(child => {
-        if (child.isMesh && child.material) {
-          if (Array.isArray(child.material)) {
-            child.material.forEach(m => m.wireframe = state.wireframeMode);
+          if (p < 0.28) {
+            // SFM3300 and Intake tube: X = -40 -> 20, Y = 17
+            const sub = p / 0.28;
+            px = -40.0 + sub * 60.0;
+            py = 17.0;
+          } else if (p < 0.60) {
+            // Upward Chimney: X = 20, Y = 17 -> 61
+            const sub = (p - 0.28) / 0.32;
+            px = 20.0;
+            py = 17.0 + sub * 44.0;
+          } else if (p < 0.80) {
+            // Horizontal Bridge through Logic Gate: X = 20 -> 51, Y = 61
+            const sub = (p - 0.60) / 0.20;
+            px = 20.0 + sub * 31.0;
+            py = 61.0;
+          } else if (p < 0.90) {
+            // 90-degree Smooth Curved Elbow: from (51, 61) to (56, 56)
+            const sub = (p - 0.80) / 0.10;
+            const ang = Math.PI / 2 - sub * (Math.PI / 2);
+            px = 51.0 + 5.0 * Math.cos(ang);
+            py = 56.0 + 5.0 * Math.sin(ang);
           } else {
-            child.material.wireframe = state.wireframeMode;
+            // Vertical Drop into AeroCapture: X = 56, Y = 56 -> 52
+            const sub = (p - 0.90) / 0.10;
+            px = 56.0;
+            py = 56.0 - sub * 4.0;
           }
+
+          dummy.position.set(px, py, pz);
+          dummy.scale.set(1.0, 1.0, 1.0);
+        } else {
+          dummy.scale.set(0, 0, 0);
         }
-      });
-    });
-
-    btnResetCam.addEventListener('click', () => {
-      applyViewPreset(1);
-    });
-
-    // 10-Step Workflow Interactive Controller
-    workflowSteps.forEach(step => {
-      step.addEventListener('click', () => {
-        workflowSteps.forEach(s => s.classList.remove('active'));
-        step.classList.add('active');
-        const num = parseInt(step.dataset.step);
-
-        switch (num) {
-          case 1:
-            selectComponent('part_01');
-            animateCamera({ x: -4, y: 3, z: 12 }, { x: -3.8, y: 1.2, z: 0 });
-            break;
-          case 2:
-            selectComponent('part_07');
-            animateCamera({ x: -1, y: 4, z: 10 }, { x: -0.8, y: 2.8, z: 0.2 });
-            break;
-          case 3:
-            selectComponent('part_05');
-            animateCamera({ x: -1.5, y: 4, z: 10 }, { x: -1.2, y: 2.8, z: 0.2 });
-            break;
-          case 4:
-            selectComponent('part_11');
-            animateCamera({ x: 1.0, y: 2.0, z: 10 }, { x: 0.8, y: 0.4, z: 0 });
-            break;
-          case 5:
-            selectComponent('part_13');
-            animateCamera({ x: 1.8, y: 1.5, z: 9 }, { x: 1.7, y: 0.4, z: 0 });
-            break;
-          case 6:
-            selectComponent('part_16');
-            animateCamera({ x: 2.4, y: 1.2, z: 8 }, { x: 2.3, y: 0.4, z: 0 });
-            break;
-          case 7:
-            selectComponent('part_19');
-            animateCamera({ x: 3.5, y: 1.0, z: 10 }, { x: 3.4, y: -0.2, z: 0 });
-            break;
-          case 8:
-            selectComponent('part_27');
-            animateCamera({ x: 0, y: 2, z: 14 }, { x: 0, y: 0, z: 2.2 });
-            break;
-          case 9:
-            selectComponent('part_20');
-            animateCamera({ x: 4.0, y: 0.5, z: 8 }, { x: 4.0, y: -0.2, z: 0 });
-            break;
-          case 10:
-            selectComponent('part_17');
-            animateCamera({ x: 3.0, y: 1.5, z: 9 }, { x: 2.6, y: 0.4, z: 0 });
-            break;
-        }
-      });
-    });
-
-    document.querySelectorAll('.z-item').forEach(item => {
-      item.addEventListener('click', () => {
-        document.querySelectorAll('.z-item').forEach(z => z.classList.remove('active'));
-        item.classList.add('active');
-        selectComponent('part_16');
-      });
-    });
-
-    // Left & Right Slide-Out Drawers Controllers
-    const leftDrawer = document.getElementById('left-drawer');
-    const rightDrawer = document.getElementById('right-drawer');
-    const btnCloseLeft = document.getElementById('btn-close-left');
-    const btnCloseRight = document.getElementById('btn-close-right');
-    const btnEdgeLeft = document.getElementById('btn-edge-left');
-    const btnEdgeRight = document.getElementById('btn-edge-right');
-
-    if (btnEdgeLeft && leftDrawer) {
-      btnEdgeLeft.addEventListener('click', () => {
-        leftDrawer.classList.toggle('closed');
-      });
-    }
-
-    if (btnEdgeRight && rightDrawer) {
-      btnEdgeRight.addEventListener('click', () => {
-        rightDrawer.classList.toggle('closed');
-      });
-    }
-
-    if (btnCloseLeft && leftDrawer) {
-      btnCloseLeft.addEventListener('click', () => {
-        leftDrawer.classList.add('closed');
-      });
-    }
-
-    if (btnCloseRight && rightDrawer) {
-      btnCloseRight.addEventListener('click', () => {
-        rightDrawer.classList.add('closed');
-      });
-    }
-
-    // --- Dropdown Popovers Management ---
-    const btnLeftMenu = document.getElementById('btn-left-menu');
-    const leftPopover = document.getElementById('left-popover');
-    const btnViewMenu = document.getElementById('btn-view-menu');
-    const viewPopover = document.getElementById('view-popover');
-    const btnRightMenu = document.getElementById('btn-right-menu');
-    const rightPopover = document.getElementById('right-popover');
-    const activeViewLabel = document.getElementById('active-view-label');
-
-    function closeAllPopovers() {
-      if (leftPopover) leftPopover.classList.remove('active');
-      if (btnLeftMenu) btnLeftMenu.classList.remove('active');
-      if (viewPopover) viewPopover.classList.remove('active');
-      if (btnViewMenu) btnViewMenu.classList.remove('active');
-      if (rightPopover) rightPopover.classList.remove('active');
-      if (btnRightMenu) btnRightMenu.classList.remove('active');
-    }
-
-    if (btnLeftMenu && leftPopover) {
-      btnLeftMenu.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const isOpen = leftPopover.classList.contains('active');
-        closeAllPopovers();
-        if (!isOpen) {
-          leftPopover.classList.add('active');
-          btnLeftMenu.classList.add('active');
-        }
-      });
-    }
-
-    if (btnViewMenu && viewPopover) {
-      btnViewMenu.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const isOpen = viewPopover.classList.contains('active');
-        closeAllPopovers();
-        if (!isOpen) {
-          viewPopover.classList.add('active');
-          btnViewMenu.classList.add('active');
-        }
-      });
-    }
-
-    if (btnRightMenu && rightPopover) {
-      btnRightMenu.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const isOpen = rightPopover.classList.contains('active');
-        closeAllPopovers();
-        if (!isOpen) {
-          rightPopover.classList.add('active');
-          btnRightMenu.classList.add('active');
-        }
-      });
-    }
-
-    // Close popovers on outside click
-    document.addEventListener('click', (e) => {
-      if (!e.target.closest('.dropdown-wrap')) {
-        closeAllPopovers();
+        dummy.updateMatrix();
+        cyanAerosolMesh.setMatrixAt(j, dummy.matrix);
       }
-    });
-
-    // Left Dropdown Items
-    const menuOpenOled = document.getElementById('menu-open-oled');
-    if (menuOpenOled && leftDrawer) {
-      menuOpenOled.addEventListener('click', () => {
-        leftDrawer.classList.remove('closed');
-        closeAllPopovers();
-      });
+      cyanAerosolMesh.instanceMatrix.needsUpdate = true;
     }
 
-    document.querySelectorAll('[data-action^="res-"]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const action = btn.dataset.action.replace('res-', '');
-        const pickerBtn = document.querySelector(`.p-btn[data-res="${action}"]`);
-        if (pickerBtn) pickerBtn.click();
-        if (leftDrawer) leftDrawer.classList.remove('closed');
-        closeAllPopovers();
-      });
-    });
+    // -----------------------------------------------------------------------
+    // PHASE 2: AeroCapture Micro-Nozzle Impaction (3.0s to 5.0s)
+    // -----------------------------------------------------------------------
+    else if (t < 5.0) {
+      if (hudPhaseName) hudPhaseName.textContent = "PHASE 2: AEROCAPTURE IMPACTION (3s - 5s)";
+      if (hudDescription) hudDescription.textContent = "Drug aerosols accelerate through the 21 micro-nozzles and impact permanently onto the porous collection membrane.";
 
-    const menuHwStart = document.getElementById('menu-hw-start');
-    if (menuHwStart) {
-      menuHwStart.addEventListener('click', () => {
-        const hwStart = document.getElementById('hw-btn-start');
-        if (hwStart) hwStart.click();
-        if (leftDrawer) leftDrawer.classList.remove('closed');
-        closeAllPopovers();
-      });
-    }
+      hideSalivaParticles();
+      hideSolventFluids();
 
-    const menuHwCancel = document.getElementById('menu-hw-cancel');
-    if (menuHwCancel) {
-      menuHwCancel.addEventListener('click', () => {
-        const hwCancel = document.getElementById('hw-btn-cancel');
-        if (hwCancel) hwCancel.click();
-        if (leftDrawer) leftDrawer.classList.remove('closed');
-        closeAllPopovers();
-      });
-    }
+      // Aerosol particles accelerating through nozzles onto membrane (Y = 50.5 -> 39.5)
+      const p2 = (t - 3.0) / 2.0;
+      setImpactedClusterOpacity(p2);
 
-    // View Dropdown Items
-    document.querySelectorAll('.view-option').forEach(opt => {
-      opt.addEventListener('click', () => {
-        const viewNum = parseInt(opt.dataset.view);
-        document.querySelectorAll('.view-option').forEach(o => o.classList.remove('active'));
-        opt.classList.add('active');
-        if (activeViewLabel) {
-          activeViewLabel.textContent = opt.querySelector('span').textContent;
+      for (let j = 0; j < AEROSOL_COUNT; j++) {
+        const offset = (j / AEROSOL_COUNT) * 1.6;
+        const particleTime = (t - 3.0 - offset + 10.0) % 10.0;
+
+        if (particleTime >= 0.0 && particleTime <= 1.2) {
+          const p = particleTime / 1.2;
+          const targetCol = j % 7;
+          const targetRow = j % 3;
+          const nx = 20.0 + targetCol * 4.0;
+          const nz = -5.0 + targetRow * 5.0;
+
+          const px = THREE.MathUtils.lerp(32.0, nx, p);
+          const py = THREE.MathUtils.lerp(50.5, 39.5, p);
+          const pz = THREE.MathUtils.lerp(0.0, nz, p);
+
+          dummy.position.set(px, py, pz);
+          dummy.scale.set(1.0 - p * 0.3, 1.0 - p * 0.3, 1.0 - p * 0.3);
+        } else {
+          dummy.scale.set(0, 0, 0);
         }
-        applyViewPreset(viewNum);
-        closeAllPopovers();
-      });
-    });
-
-    // Right Dropdown Items
-    const menuOpenDiag = document.getElementById('menu-open-diag');
-    if (menuOpenDiag && rightDrawer) {
-      menuOpenDiag.addEventListener('click', () => {
-        rightDrawer.classList.remove('closed');
-        closeAllPopovers();
-      });
-    }
-
-    const menuOpenMatrixItem = document.getElementById('menu-open-matrix-item');
-    if (menuOpenMatrixItem && matrixModal) {
-      menuOpenMatrixItem.addEventListener('click', () => {
-        matrixModal.classList.remove('hidden');
-        if (window.lucide) lucide.createIcons();
-        closeAllPopovers();
-      });
-    }
-
-    const menuToggleParticles = document.getElementById('menu-toggle-particles');
-    if (menuToggleParticles) {
-      menuToggleParticles.addEventListener('click', () => {
-        state.particleSimActive = !state.particleSimActive;
-        btnFlowParticles.classList.toggle('active', state.particleSimActive);
-        closeAllPopovers();
-      });
-    }
-
-    const menuToggleWireframe = document.getElementById('menu-toggle-wireframe');
-    if (menuToggleWireframe) {
-      menuToggleWireframe.addEventListener('click', () => {
-        btnCadWireframe.click();
-        closeAllPopovers();
-      });
-    }
-
-    const menuResetCamera = document.getElementById('menu-reset-camera');
-    if (menuResetCamera) {
-      menuResetCamera.addEventListener('click', () => {
-        applyViewPreset(1);
-        closeAllPopovers();
-      });
-    }
-
-    // Real Breath Blow Simulator Interactive Triggers
-    const btnBlowTrigger = document.getElementById('btn-blow-trigger');
-    const btnToggleMic = document.getElementById('btn-toggle-mic');
-
-    if (btnToggleMic) {
-      btnToggleMic.addEventListener('click', () => {
-        initMicDetection();
-      });
-    }
-
-    if (btnBlowTrigger) {
-      const startManualBlow = (e) => {
-        e.preventDefault();
-        blowState.manualHold = true;
-        blowState.isBlowing = true;
-        blowState.blowIntensity = 0.9;
-      };
-
-      const stopManualBlow = (e) => {
-        e.preventDefault();
-        blowState.manualHold = false;
-        if (!blowState.micEnabled) {
-          blowState.isBlowing = false;
-        }
-      };
-
-      btnBlowTrigger.addEventListener('mousedown', startManualBlow);
-      btnBlowTrigger.addEventListener('mouseup', stopManualBlow);
-      btnBlowTrigger.addEventListener('mouseleave', stopManualBlow);
-      btnBlowTrigger.addEventListener('touchstart', startManualBlow, { passive: false });
-      btnBlowTrigger.addEventListener('touchend', stopManualBlow, { passive: false });
-    }
-
-    // Spacebar Hold-to-Blow Keyboard Shortcut
-    window.addEventListener('keydown', (e) => {
-      if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
-        e.preventDefault();
-        blowState.manualHold = true;
-        blowState.isBlowing = true;
-        blowState.blowIntensity = 0.88;
+        dummy.updateMatrix();
+        cyanAerosolMesh.setMatrixAt(j, dummy.matrix);
       }
-    });
-
-    window.addEventListener('keyup', (e) => {
-      if (e.code === 'Space') {
-        blowState.manualHold = false;
-        if (!blowState.micEnabled) {
-          blowState.isBlowing = false;
-        }
-      }
-    });
-
-    // Process & Output Matrix Modal Handlers
-    if (btnOpenMatrix) {
-      btnOpenMatrix.addEventListener('click', () => {
-        matrixModal.classList.remove('hidden');
-        if (window.lucide) lucide.createIcons();
-      });
+      cyanAerosolMesh.instanceMatrix.needsUpdate = true;
     }
 
-    if (btnCloseMatrix) {
-      btnCloseMatrix.addEventListener('click', () => {
-        matrixModal.classList.add('hidden');
-      });
+    // -----------------------------------------------------------------------
+    // PHASE 3: Microfluidic Valve Lockdown (5.0s to 6.0s)
+    // -----------------------------------------------------------------------
+    else if (t < 6.0) {
+      hideSalivaParticles();
+      hideAerosolParticles();
+      hideSolventFluids();
+      setImpactedClusterOpacity(1.0);
+
+      // Actuate valves to closed position
+      const p3 = (t - 5.0) / 1.0;
+      if (flapDiscMeshRef) flapDiscMeshRef.rotation.y = -Math.PI / 2 + 0.32 * (1.0 - p3);
+      if (capValveActuatorRef) capValveActuatorRef.position.y = 43.8 - p3 * 0.8;
+      if (outletValveActuatorRef) outletValveActuatorRef.position.y = 37.6 - p3 * 0.8;
     }
 
-    if (matrixModal) {
-      matrixModal.addEventListener('click', (e) => {
-        if (e.target === matrixModal) {
-          matrixModal.classList.add('hidden');
-        }
-      });
-    }
+    // -----------------------------------------------------------------------
+    // PHASE 4: Active Solvent Elution (6.0s to 8.0s)
+    // -----------------------------------------------------------------------
+    else if (t < 8.0) {
+      hideSalivaParticles();
+      hideAerosolParticles();
 
-    // Key Innovations & Deep-Tech Modal Handlers
-    if (btnOpenInnovations) {
-      btnOpenInnovations.addEventListener('click', () => {
-        if (innovationsModal) innovationsModal.classList.remove('hidden');
-        if (window.lucide) lucide.createIcons();
-      });
-    }
+      const p4 = (t - 6.0) / 2.0; // 0 to 1
 
-    if (menuOpenInnovationsItem) {
-      menuOpenInnovationsItem.addEventListener('click', () => {
-        if (innovationsModal) innovationsModal.classList.remove('hidden');
-        if (window.lucide) lucide.createIcons();
-        closeAllPopovers();
-      });
-    }
+      // 160 Dynamic Dark Purple Fluid Particles (Jetting, Surface Wetting & Capillary Ripples)
+      if (solventDropletsMesh) {
+        for (let k = 0; k < SOLVENT_DROPLET_COUNT; k++) {
+          const pData = solventParticlesData[k];
+          if (p4 < pData.delay) {
+            dummy.scale.set(0, 0, 0);
+          } else {
+            const dp = Math.min(1.0, (p4 - pData.delay) / 0.55);
+            let px, py, pz;
+            if (dp < 0.22) {
+              // Jetting from pump nozzle [17.5, 41.5, 0] down to membrane [19.0, 39.6, 0]
+              const sub = dp / 0.22;
+              px = 17.5 + sub * (pData.spreadTargetX - 17.5) * 0.25;
+              py = 41.5 - sub * 1.9;
+              pz = pData.spreadTargetZ * sub * 0.25;
+            } else {
+              // Wetting and spreading across membrane with capillary wave ripples
+              const sub = (dp - 0.22) / 0.78;
+              px = 18.0 + sub * (pData.spreadTargetX - 18.0);
+              // Capillary wave equation with sinusoidal ripples
+              py = 39.65 + 0.30 * Math.sin(px * 0.75 + t * 15.0 + pData.phaseOffset) * Math.cos(pData.spreadTargetZ * 0.4);
+              pz = pData.spreadTargetZ * sub;
+            }
 
-    if (btnCloseInnovations) {
-      btnCloseInnovations.addEventListener('click', () => {
-        if (innovationsModal) innovationsModal.classList.add('hidden');
-      });
-    }
-
-    if (innovationsModal) {
-      innovationsModal.addEventListener('click', (e) => {
-        if (e.target === innovationsModal) {
-          innovationsModal.classList.add('hidden');
-        }
-      });
-    }
-
-    // 3D Direct Inspection triggers from Innovation Cards
-    document.querySelectorAll('.btn-inspect-inno').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const partId = btn.dataset.partId;
-        if (innovationsModal) innovationsModal.classList.add('hidden');
-        if (matrixModal) matrixModal.classList.add('hidden');
-
-        if (partId) {
-          // Open up exploded view slightly so internal components are fully visible
-          if (state.explodedRatio < 0.35) {
-            state.explodedRatio = 0.45;
-            if (explodedSlider) explodedSlider.value = '45';
-            if (explodedVal) explodedVal.textContent = '45%';
-            updateExplodedPositions(0.45);
+            dummy.position.set(px, py, pz);
+            const dropletScale = pData.scale * Math.min(1.0, dp * 3.5);
+            dummy.scale.set(dropletScale, dropletScale * 0.8, dropletScale);
           }
-          selectComponent(partId);
+          dummy.updateMatrix();
+          solventDropletsMesh.setMatrixAt(k, dummy.matrix);
         }
-      });
+        solventDropletsMesh.instanceMatrix.needsUpdate = true;
+      }
+
+      // Dissolve cyan impacted particles as solvent washes across
+      setImpactedClusterOpacity(Math.max(0.0, 1.0 - p4 * 1.35));
+      setSensorSpotGlow(0.0);
+    }
+
+    // -----------------------------------------------------------------------
+    // PHASE 5: Pneumatic Purge & Positive Detection (8.0s to 10.0s)
+    // -----------------------------------------------------------------------
+    else {
+      hideSalivaParticles();
+      hideAerosolParticles();
+      setImpactedClusterOpacity(0.0);
+
+      const p5 = (t - 8.0) / 2.0; // 0 to 1
+
+      // Air Pump pneumatic pressure pulse (at X = 17.5, Y = 43.0)
+      if (airWaveMesh) {
+        airWaveMesh.visible = true;
+        const waveScale = 1.0 + p5 * 3.0;
+        airWaveMesh.scale.set(waveScale, 1.0, waveScale);
+        airWaveMesh.material.opacity = Math.max(0.0, 0.8 - p5 * 0.8);
+      }
+
+      // Hydrodynamic Poiseuille Particle Stream through Rear Exit & Downward Drop Tube
+      if (p5 < 0.75) {
+        const sub = p5 / 0.75;
+        if (solventDropletsMesh) {
+          for (let k = 0; k < SOLVENT_DROPLET_COUNT; k++) {
+            const pData = solventParticlesData[k];
+            const vFactor = 1.35 - 0.65 * (pData.radialPos * pData.radialPos);
+            const particleP = Math.min(1.0, sub * vFactor * pData.speedJitter);
+            
+            let px = 32.0 + pData.capillaryY * 0.5;
+            let py = 39.0;
+            let pz = 0.0;
+
+            if (particleP < 0.35) {
+              // 1. Horizontal flow from membrane to rear elbow: Z = 0 -> -22 at Y = 39
+              const segP = particleP / 0.35;
+              py = 39.0 + pData.capillaryY * 0.4;
+              pz = -segP * 22.0;
+            } else {
+              // 2. Downward vertical drop: Y = 39 -> -1.0 at Z = -22 through SLF3S & Honeywell
+              const segP = (particleP - 0.35) / 0.65;
+              py = 39.0 - segP * 40.0;
+              pz = -22.0 + pData.capillaryZ * 0.4;
+            }
+
+            dummy.position.set(px, py, pz);
+            const ds = pData.scale * (1.0 - particleP * 0.25);
+            dummy.scale.set(ds, ds, ds);
+            dummy.updateMatrix();
+            solventDropletsMesh.setMatrixAt(k, dummy.matrix);
+          }
+          solventDropletsMesh.instanceMatrix.needsUpdate = true;
+        }
+      } else {
+        // Absorbed smoothly into ADG704 reaction well at [32.0, -1.0, -22.0]
+        const sub = (p5 - 0.75) / 0.25;
+        if (solventDropletsMesh) {
+          for (let k = 0; k < SOLVENT_DROPLET_COUNT; k++) {
+            const pData = solventParticlesData[k];
+            const px = 32.0 + (Math.sin(k * 1.5) * 1.5) * (1.0 - sub);
+            const py = -1.0 + (Math.sin(k) * 0.4) * sub;
+            const pz = -22.0 + (Math.cos(k * 2.0) * 1.5) * (1.0 - sub);
+
+            dummy.position.set(px, py, pz);
+            const ds = Math.max(0.0, pData.scale * (1.0 - sub * 1.2));
+            dummy.scale.set(ds, ds, ds);
+            dummy.updateMatrix();
+            solventDropletsMesh.setMatrixAt(k, dummy.matrix);
+          }
+          solventDropletsMesh.instanceMatrix.needsUpdate = true;
+        }
+      }
+
+      // ADG704 NanoMIP-8 Sensing Electrodes & Spots Glow Bright Emerald Green!
+      const detectionGlow = Math.sin(p5 * Math.PI) * 2.2;
+      setSensorSpotGlow(detectionGlow);
+    }
+  }
+
+  function hideSolventFluids() {
+    if (solventDropletsMesh) {
+      for (let k = 0; k < SOLVENT_DROPLET_COUNT; k++) {
+        dummy.scale.set(0, 0, 0);
+        dummy.updateMatrix();
+        solventDropletsMesh.setMatrixAt(k, dummy.matrix);
+      }
+      solventDropletsMesh.instanceMatrix.needsUpdate = true;
+    }
+  }
+
+  function hideSalivaParticles() {
+    if (!yellowSalivaMesh) return;
+    for (let i = 0; i < SALIVA_COUNT; i++) {
+      dummy.scale.set(0, 0, 0);
+      dummy.updateMatrix();
+      yellowSalivaMesh.setMatrixAt(i, dummy.matrix);
+    }
+    yellowSalivaMesh.instanceMatrix.needsUpdate = true;
+  }
+
+  function hideAerosolParticles() {
+    if (!cyanAerosolMesh) return;
+    for (let j = 0; j < AEROSOL_COUNT; j++) {
+      dummy.scale.set(0, 0, 0);
+      dummy.updateMatrix();
+      cyanAerosolMesh.setMatrixAt(j, dummy.matrix);
+    }
+    cyanAerosolMesh.instanceMatrix.needsUpdate = true;
+  }
+
+  function setImpactedClusterOpacity(opacity) {
+    if (!impactedClusterMesh) return;
+    impactedClusterMesh.children.forEach(dot => {
+      dot.material.opacity = THREE.MathUtils.clamp(opacity, 0.0, 1.0);
     });
   }
 
-  // --- 3D Exploded Interactive Hotspots & Raycasting ---
-  const hotspotsContainer = document.getElementById('hotspots-overlay-container');
-  const hotspotElements = [];
-
-  const KEY_HOTSPOTS = [
-    { id: 'part_01', num: '1', name: 'Mouthpiece & One-Way Valve' },
-    { id: 'part_03', num: '2', name: '90° Gravitational & PTFE/PVDF Membrane Separator' },
-    { id: 'part_05', num: '3', name: 'Breath Authentication Logic Gate & Heated Manifold' },
-    { id: 'part_07', num: '4', name: 'Fast NDIR 4–5% CO2 Sensor' },
-    { id: 'part_11', num: '5', name: 'AeroCapture Multi-Nozzle Array & Valves' },
-    { id: 'part_12', num: '6', name: 'Porous Trapping Membrane Sponge' },
-    { id: 'part_15', num: '7', name: 'Solvent & Air Micro-Pumps' },
-    { id: 'part_13', num: '8', name: 'Micro-Elution & Sensor Tube' },
-    { id: 'part_16', num: '9', name: 'NanoMIP-8 Electrochemical Array' },
-    { id: 'part_30', num: '10', name: 'Dual-Modal LSPR Optical Engine' },
-    { id: 'part_31', num: '11', name: 'Micro-Peltier 4°C Quencher' },
-    { id: 'part_17', num: '12', name: 'Forensic Archive Confirmation Vial' },
-    { id: 'part_19', num: '13', name: 'Edge ML MCU Board' },
-    { id: 'part_20', num: '14', name: 'ATECC608B Crypto Element' },
-    { id: 'part_23', num: '15', name: 'Li-Ion 15.5Wh Battery Pack' },
-    { id: 'part_33', num: '16', name: '15W Qi Inductive Coil' },
-    { id: 'part_26', num: '17', name: 'Aluminum Monocoque Chassis' },
-    { id: 'part_27', num: '18', name: 'OLED Touchscreen Front Housing' }
-  ];
-
-  function setupExplodedHotspots() {
-    if (!hotspotsContainer) return;
-    hotspotsContainer.innerHTML = '';
-    hotspotElements.length = 0;
-
-    KEY_HOTSPOTS.forEach(item => {
-      const part = window.BOM_DATA.find(p => p.id === item.id);
-      const pin = document.createElement('div');
-      pin.className = `hotspot-pin ${state.selectedPartId === item.id ? 'active' : ''}`;
-      pin.dataset.partId = item.id;
-
-      const partName = part ? part.name : item.name;
-
-      pin.innerHTML = `
-        <div class="hotspot-node">
-          <span class="pin-num">${item.num}</span>
-        </div>
-        <div class="hotspot-hover-tooltip">${item.num}. ${partName}</div>
-        <div class="hotspot-stem"></div>
-        <div class="hotspot-dot"></div>
-      `;
-
-      pin.addEventListener('click', (e) => {
-        e.stopPropagation();
-        selectComponent(item.id);
-      });
-
-      hotspotsContainer.appendChild(pin);
-      hotspotElements.push({ el: pin, partId: item.id });
-    });
-
-    if (window.lucide) lucide.createIcons();
-  }
-
-  function updateHotspotsPosition() {
-    if (!hotspotElements.length) return;
-    const isExploded = state.explodedRatio > 0.12;
-
-    hotspotElements.forEach(item => {
-      const group = partsMap.get(item.partId);
-      if (!group) return;
-
-      if (!isExploded) {
-        item.el.style.opacity = '0';
-        item.el.style.pointerEvents = 'none';
-        return;
-      }
-
-      const tempVec = new THREE.Vector3();
-      group.getWorldPosition(tempVec);
-      tempVec.y += 2.2; // float above part
-
-      tempVec.project(camera);
-
-      // Check if behind camera
-      if (tempVec.z > 1.0) {
-        item.el.style.opacity = '0';
-        item.el.style.pointerEvents = 'none';
-        return;
-      }
-
-      const x = (tempVec.x * 0.5 + 0.5) * container.clientWidth;
-      const y = (-(tempVec.y * 0.5) + 0.5) * container.clientHeight;
-
-      item.el.style.left = `${x}px`;
-      item.el.style.top = `${y}px`;
-      item.el.style.opacity = '1';
-      item.el.style.pointerEvents = 'auto';
-    });
-  }
-
-  // --- 3D Raycasting Interaction ---
-  const raycaster = new THREE.Raycaster();
-  const mouse = new THREE.Vector2();
-
-  function setupRaycaster() {
-    container.addEventListener('pointerdown', (e) => {
-      const rect = container.getBoundingClientRect();
-      mouse.x = ((e.clientX - rect.left) / container.clientWidth) * 2 - 1;
-      mouse.y = -((e.clientY - rect.top) / container.clientHeight) * 2 + 1;
-
-      raycaster.setFromCamera(mouse, camera);
-      const intersects = raycaster.intersectObjects(scene.children, true);
-
-      if (intersects.length > 0) {
-        let curr = intersects[0].object;
-        while (curr && curr.parent && curr.parent !== scene) {
-          if (curr.userData && curr.userData.id) {
-            selectComponent(curr.userData.id);
-            break;
-          }
-          curr = curr.parent;
+  function setSensorSpotGlow(intensity) {
+    sensorSpotMeshes.forEach(spot => {
+      if (spot.material) {
+        spot.material.emissiveIntensity = THREE.MathUtils.clamp(intensity * 1.5, 0.2, 3.0);
+        if (intensity > 0.5) {
+          spot.material.emissive.setHex(0x00ff88);
+        } else {
+          spot.material.emissive.copy(spot.material.color);
         }
       }
     });
+  }
+
+  // --- UI Event Listeners ---
+  function initUI() {
+    if (btnSolid) btnSolid.addEventListener('click', () => setMode('solid'));
+    if (btnXray) btnXray.addEventListener('click', () => setMode('xray'));
   }
 
   function onWindowResize() {
@@ -2122,32 +3014,10 @@ document.addEventListener('DOMContentLoaded', () => {
     renderer.setSize(container.clientWidth, container.clientHeight);
   }
 
-  // --- Render Loop ---
-  function animate(now) {
+  // --- Animation Loop ---
+  function animate() {
     requestAnimationFrame(animate);
     controls.update();
-    updateTourInRenderLoop(now);
-    updateParticlesAndBlowing();
-    updateHotspotsPosition();
-
-    // Update 3D Selection Bounding Box to track moving/exploding parts
-    if (selectionBox && selectionBox.visible && state.selectedPartId) {
-      const activeGrp = partsMap.get(state.selectedPartId);
-      if (activeGrp) {
-        selectionBox.setFromObject(activeGrp);
-      }
-    }
-
     renderer.render(scene, camera);
   }
-
-  // --- Initialization Execution ---
-  initThree();
-  selectComponent('part_16');
-  setupDeviceUISimulator();
-  setupEventListeners();
-  setupExplodedHotspots();
-  setupRaycaster();
-  applyViewPreset(1);
-  animate();
 });
