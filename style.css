@@ -1,21 +1,23 @@
 /* ==========================================================================
-   NARCOBREATHE X1 — Minimalist 3D Separator Viewport & Controls
+   NARCOBREATHE X1 — Minimalist Black & White Monochrome 3D Architecture
    ========================================================================== */
 
 :root {
-  --bg-primary: #06080d;
-  --bg-glass: rgba(13, 18, 29, 0.78);
-  --border-glass: rgba(255, 255, 255, 0.12);
-  --border-highlight: rgba(0, 210, 255, 0.4);
+  --bg-primary: #000000;
+  --bg-glass: rgba(18, 18, 18, 0.88);
+  --border-glass: rgba(255, 255, 255, 0.16);
+  --border-subtle: rgba(255, 255, 255, 0.08);
   
-  --accent-cyan: #00d2ff;
-  --text-main: #f8fafc;
-  --text-muted: #94a3b8;
+  --text-main: #ffffff;
+  --text-muted: #a1a1aa;
+  --text-dim: #71717a;
   
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
   --radius-full: 9999px;
-  --blur: blur(16px);
-  --shadow-dock: 0 12px 32px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --radius-md: 10px;
+  --blur: blur(20px);
+  --shadow-dock: 0 16px 36px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.12);
 }
 
 *, *::before, *::after {
@@ -40,6 +42,7 @@ body {
   height: 100vh;
   position: relative;
   overflow: hidden;
+  background-color: #000000;
 }
 
 /* ==========================================================================
@@ -61,8 +64,48 @@ body {
 }
 
 /* ==========================================================================
-   FLOATING SOLID / X-RAY VIEW TOGGLE (BOTTOM CENTER)
+   HOVER PART TOOLTIP OVERLAY (BORDERLESS 30% SEMI-TRANSPARENT GLASS)
    ========================================================================== */
+.part-tooltip {
+  position: absolute;
+  z-index: 40;
+  pointer-events: none;
+  background: rgba(16, 16, 22, 0.30) !important;
+  backdrop-filter: blur(20px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+  border: none !important;
+  border-radius: 10px;
+  padding: 12px 16px;
+  max-width: 320px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+  transform: translate(15px, 15px);
+}
+
+.part-tooltip.hidden {
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(15px, 20px);
+}
+
+.tooltip-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #ffffff;
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tooltip-use {
+  font-size: 0.78rem;
+  color: #e4e4e7;
+  line-height: 1.4;
+  margin-bottom: 0;
+}
+
+
 .view-mode-toggle {
   position: absolute;
   bottom: 28px;
@@ -70,46 +113,60 @@ body {
   transform: translateX(-50%);
   display: flex;
   align-items: center;
-  gap: 6px;
-  background: var(--bg-glass);
-  backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
-  padding: 6px;
-  border-radius: var(--radius-full);
-  border: 1px solid var(--border-glass);
-  box-shadow: var(--shadow-dock);
+  gap: 14px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  padding: 0;
   z-index: 20;
 }
 
 .mode-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 20px;
+  gap: 7px;
+  padding: 6px 10px;
   border: none;
-  background: transparent;
-  color: var(--text-muted);
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #71717a;
   font-family: var(--font-sans);
   font-size: 0.85rem;
-  font-weight: 600;
-  border-radius: var(--radius-full);
+  font-weight: 500;
+  border-radius: 0;
   cursor: pointer;
-  transition: all 0.22s ease;
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+              color 0.25s ease,
+              filter 0.3s ease;
+  white-space: nowrap;
+  outline: none;
 }
 
 .mode-btn i {
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
+  transition: transform 0.3s ease;
 }
 
-.mode-btn:hover {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.08);
+.mode-btn:hover:not(.active) {
+  color: #e4e4e7;
+  transform: translateY(-2px);
 }
 
+/* Active State: Elevated, Scaled Up, Pure White Text with Soft Glow, No Underline, No Pill Background */
 .mode-btn.active {
-  color: #041019;
-  background: var(--accent-cyan);
-  box-shadow: 0 0 16px rgba(0, 210, 255, 0.45);
+  color: #ffffff;
   font-weight: 700;
+  transform: translateY(-4px) scale(1.06);
+  filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.6));
 }
+
+.mode-btn.active i {
+  transform: scale(1.05);
+}
+
+
+

@@ -4,16 +4,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>NarcoBreathe X1 — Saliva & Aerosol Separator 3D</title>
+  <title>NarcoBreathe X1 — 3D Microfluidic Architecture</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
     href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
-  <!-- Three.js and OrbitControls -->
+  <link rel="stylesheet" href="style.css?v=20">
+  <!-- Three.js, OrbitControls and GSAP for ultra-smooth animations -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
 </head>
@@ -24,21 +25,44 @@
     <main class="viewport-stage">
       <div id="canvas-container"></div>
 
-      <!-- Single Floating Mode Switch: Solid View / X-Ray View -->
+
+      <!-- Interactive Hover Part Tooltip Overlay -->
+      <div id="part-tooltip" class="part-tooltip hidden">
+        <div class="tooltip-title" id="tooltip-title">Part Name</div>
+        <div class="tooltip-use" id="tooltip-use">Part functional description and role.</div>
+      </div>
+
+      <!-- Floating Control Dock (Monochrome Black & White) -->
       <div class="view-mode-toggle">
-        <button class="mode-btn" id="btn-mode-solid" data-mode="solid">
+        <button class="mode-btn" id="btn-mode-solid" data-mode="solid" title="Solid Shading View">
           <i data-lucide="box"></i>
-          <span>Solid View</span>
+          <span>Solid</span>
         </button>
-        <button class="mode-btn active" id="btn-mode-xray" data-mode="xray">
+        <button class="mode-btn active" id="btn-mode-xray" data-mode="xray" title="Transparent X-Ray View">
           <i data-lucide="eye"></i>
-          <span>X-Ray View</span>
+          <span>X-Ray</span>
+        </button>
+
+
+        <button class="mode-btn" id="btn-toggle-case" title="Toggle Outer Protective Enclosure (Double Click)">
+          <i data-lucide="shield"></i>
+          <span id="label-case">Case: On</span>
+        </button>
+
+        <button class="mode-btn" id="btn-toggle-wires" title="Toggle Wiring Harness Visibility">
+          <i data-lucide="git-branch"></i>
+          <span id="label-wires">Wires: Visible</span>
+        </button>
+
+        <button class="mode-btn" id="btn-toggle-spread" title="Spread / Explode Parts into Separate Inspection Views">
+          <i data-lucide="layers"></i>
+          <span id="label-spread">Spread Parts</span>
         </button>
       </div>
     </main>
   </div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=28"></script>
 </body>
 
 </html>
