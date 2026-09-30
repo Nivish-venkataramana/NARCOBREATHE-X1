@@ -100,18 +100,18 @@ document.addEventListener('DOMContentLoaded', () => {
     controls.target.set(12, 26, 0);
 
     // Studio Lighting - Balanced Natural Whites (No white washout / glare)
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.70);
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.45);
     scene.add(ambientLight);
 
-    const topLeftKey = new THREE.DirectionalLight(0xffffff, 1.10);
+    const topLeftKey = new THREE.DirectionalLight(0xffffff, 0.85);
     topLeftKey.position.set(-30, 80, 80);
     scene.add(topLeftKey);
 
-    const rightRim = new THREE.DirectionalLight(0xffffff, 0.75);
+    const rightRim = new THREE.DirectionalLight(0xffffff, 0.55);
     rightRim.position.set(120, 40, -40);
     scene.add(rightRim);
 
-    const fillLight = new THREE.DirectionalLight(0xffffff, 0.40);
+    const fillLight = new THREE.DirectionalLight(0xffffff, 0.25);
     fillLight.position.set(30, -60, 50);
     scene.add(fillLight);
 
@@ -1828,33 +1828,42 @@ groupHSC.add(hscGroup);
       return new THREE.Mesh(geom, mat);
     }
 
-    // (A) Feed Line 1: Fresh Purple Solvent Container (-30.0, -2.25, -26.0) -> Solvent Pump [31.0, 44.0, -4.8]
-    wireHarnessGroup.add(createFluidTube([
-      [-30.0, -2.25, -26.0],
+    // (A) Feed Line 1: Fresh Purple Solvent Container (-30.0, -1.0, -26.0) -> Solvent Pump [31.0, 44.0, -4.8]
+    const tubeFeed1 = createFluidTube([
+      [-30.0, -1.0, -26.0],
       [-30.0, 15.0, -26.0],
       [-20.0, 25.0, -18.0],
       [5.0, 38.0, -8.0],
       [31.0, 44.0, -4.8]
-    ], 0.65, 0x9333ea));
+    ], 0.65, 0x9333ea);
+    tagObject(tubeFeed1, "Solvent Feed Conduit", "Precision FEP tubing feeding pure extraction solvent to the elution pump.");
+    fluidTubingGroup.add(tubeFeed1);
 
-    // (B) Feed Line 3: Cleaning Liquid Container (-19.0, -2.25, -26.0) -> Cleaning Pump [45.0, 44.0, -15.5]
-    wireHarnessGroup.add(createFluidTube([
-      [-19.0, -2.25, -26.0],
+    // (B) Feed Line 3: Cleaning Liquid Container (-19.0, -1.0, -26.0) -> Cleaning Pump [45.0, 44.0, -15.5]
+    const tubeFeed3 = createFluidTube([
+      [-19.0, -1.0, -26.0],
       [-19.0, 15.0, -26.0],
       [0.0, 25.0, -20.0],
       [25.0, 38.0, -17.0],
       [45.0, 44.0, -15.5]
-    ], 0.65, 0x34d399));
+    ], 0.65, 0x34d399);
+    tagObject(tubeFeed3, "Decontamination Flush Line", "Micro-bore conduit delivering cleaning buffer from cartridge to wash pump.");
+    fluidTubingGroup.add(tubeFeed3);
 
-    // (C) Waste Drain Line 2: Sensor Effluent Drain [56.0, -1.0, -22.0] -> Waste Container [-8.0, -2.25, -26.0]
-    wireHarnessGroup.add(createFluidTube([
-      [56.0, -1.0, -22.0],
-      [40.0, -4.0, -24.0],
-      [20.0, -4.0, -26.0],
-      [5.0, -4.0, -26.0],
-      [-8.0, -4.0, -26.0],
-      [-8.0, -2.25, -26.0]
-    ], 0.65, 0x4c1d54));
+    // (C) Waste Drain Line 2: Sensor Effluent Drain [56.0, 0.5, -22.0] -> Waste Container Top Port [-8.0, -1.0, -26.0]
+    // Routes cleanly above ADG704/ADuCM355 PCB without penetrating board, curves 90° into top luer port of cartridge
+    const tubeWaste = createFluidTube([
+      [56.0, 0.5, -22.0],
+      [50.0, 3.5, -22.0],
+      [38.0, 4.0, -24.0],
+      [20.0, 4.0, -26.0],
+      [5.0, 4.0, -26.0],
+      [-8.0, 4.0, -26.0],
+      [-8.0, 1.5, -26.0],
+      [-8.0, -1.0, -26.0]
+    ], 0.65, 0x4c1d54);
+    tagObject(tubeWaste, "Effluent Waste Drain Conduit", "Drainage tube carrying used solvent and dissolved narcotics into the sealed waste cartridge.");
+    fluidTubingGroup.add(tubeWaste);
 
     // =========================================================================
     // (K) ANALOG DEVICES ADuCM355 EVALUATION MOTHERBOARD (EVAL-ADUCM355QSPZ)
@@ -2658,13 +2667,13 @@ groupHSC.add(hscGroup);
 
   function initMaterials() {
     acrylicMat = new THREE.MeshPhysicalMaterial({
-      color: 0x64748b,
+      color: 0x334155,
       transmission: 0.0,
-      opacity: 0.15,
+      opacity: 0.25,
       transparent: true,
-      roughness: 0.06,
-      metalness: 0.0,
-      clearcoat: 0.0,
+      roughness: 0.15,
+      metalness: 0.10,
+      clearcoat: 0.2,
       side: THREE.DoubleSide,
       depthWrite: false
     });
@@ -2695,11 +2704,11 @@ groupHSC.add(hscGroup);
     });
 
     outerCaseMat = new THREE.MeshPhysicalMaterial({
-      color: 0x0f172a,
-      roughness: 0.10,
-      metalness: 0.0,
+      color: 0x090d16,
+      roughness: 0.15,
+      metalness: 0.1,
       transparent: true,
-      opacity: 0.10,
+      opacity: 0.06,
       transmission: 0.0,
       clearcoat: 0.0,
       side: THREE.DoubleSide,
@@ -3169,23 +3178,23 @@ groupHSC.add(hscGroup);
       acrylicMat.transparent = false;
       acrylicMat.opacity = 1.0;
       acrylicMat.roughness = 0.65;
-      acrylicMat.metalness = 0.05;
+      acrylicMat.metalness = 0.15;
       acrylicMat.clearcoat = 0.0;
-      acrylicMat.color.setHex(0x94a3b8);
+      acrylicMat.color.setHex(0x334155);
       acrylicMat.depthWrite = true;
       acrylicMat.needsUpdate = true;
 
       sfmClearBodyMat.transparent = false;
       sfmClearBodyMat.opacity = 1.0;
       sfmClearBodyMat.roughness = 0.65;
-      sfmClearBodyMat.color.setHex(0x64748b);
+      sfmClearBodyMat.color.setHex(0x334155);
       sfmClearBodyMat.depthWrite = true;
       sfmClearBodyMat.needsUpdate = true;
 
       siliconeTubeMat.transparent = false;
       siliconeTubeMat.opacity = 1.0;
       siliconeTubeMat.roughness = 0.55;
-      siliconeTubeMat.color.setHex(0x475569);
+      siliconeTubeMat.color.setHex(0x1e293b);
       siliconeTubeMat.depthWrite = true;
       siliconeTubeMat.needsUpdate = true;
 
@@ -3206,48 +3215,48 @@ groupHSC.add(hscGroup);
 
       nozzlePlateMat.transparent = false;
       nozzlePlateMat.opacity = 1.0;
-      nozzlePlateMat.color.setHex(0x475569);
+      nozzlePlateMat.color.setHex(0x334155);
       nozzlePlateMat.metalness = 0.85;
-      nozzlePlateMat.roughness = 0.25;
+      nozzlePlateMat.roughness = 0.35;
       nozzlePlateMat.depthWrite = true;
       nozzlePlateMat.needsUpdate = true;
 
       nozzleConeMat.transparent = false;
       nozzleConeMat.opacity = 1.0;
-      nozzleConeMat.color.setHex(0x64748b);
+      nozzleConeMat.color.setHex(0x475569);
       nozzleConeMat.metalness = 0.85;
-      nozzleConeMat.roughness = 0.25;
+      nozzleConeMat.roughness = 0.35;
       nozzleConeMat.depthWrite = true;
       nozzleConeMat.needsUpdate = true;
 
       nozzleBevelMat.transparent = false;
       nozzleBevelMat.opacity = 1.0;
-      nozzleBevelMat.color.setHex(0xf1f5f9);
-      nozzleBevelMat.metalness = 0.95;
-      nozzleBevelMat.roughness = 0.15;
+      nozzleBevelMat.color.setHex(0x94a3b8);
+      nozzleBevelMat.metalness = 0.90;
+      nozzleBevelMat.roughness = 0.25;
       nozzleBevelMat.depthWrite = true;
       nozzleBevelMat.needsUpdate = true;
     } else {
       acrylicMat.transparent = true;
-      acrylicMat.opacity = 0.15;
-      acrylicMat.roughness = 0.06;
-      acrylicMat.metalness = 0.0;
-      acrylicMat.clearcoat = 0.0;
-      acrylicMat.color.setHex(0x64748b);
+      acrylicMat.opacity = 0.22;
+      acrylicMat.roughness = 0.15;
+      acrylicMat.metalness = 0.10;
+      acrylicMat.clearcoat = 0.2;
+      acrylicMat.color.setHex(0x334155);
       acrylicMat.depthWrite = false;
       acrylicMat.needsUpdate = true;
 
       sfmClearBodyMat.transparent = true;
       sfmClearBodyMat.opacity = 0.18;
-      sfmClearBodyMat.roughness = 0.08;
-      sfmClearBodyMat.color.setHex(0x64748b);
+      sfmClearBodyMat.roughness = 0.15;
+      sfmClearBodyMat.color.setHex(0x334155);
       sfmClearBodyMat.depthWrite = false;
       sfmClearBodyMat.needsUpdate = true;
 
       siliconeTubeMat.transparent = true;
       siliconeTubeMat.opacity = 0.28;
-      siliconeTubeMat.roughness = 0.15;
-      siliconeTubeMat.color.setHex(0x38bdf8);
+      siliconeTubeMat.roughness = 0.20;
+      siliconeTubeMat.color.setHex(0x0284c7);
       siliconeTubeMat.depthWrite = false;
       siliconeTubeMat.needsUpdate = true;
 
@@ -3258,36 +3267,36 @@ groupHSC.add(hscGroup);
 
       if (!isCaseOpen) {
         outerCaseMat.transparent = true;
-        outerCaseMat.opacity = 0.10;
-        outerCaseMat.roughness = 0.10;
-        outerCaseMat.metalness = 0.0;
+        outerCaseMat.opacity = 0.06;
+        outerCaseMat.roughness = 0.15;
+        outerCaseMat.metalness = 0.1;
         outerCaseMat.clearcoat = 0.0;
-        outerCaseMat.color.setHex(0x0f172a);
+        outerCaseMat.color.setHex(0x090d16);
         outerCaseMat.depthWrite = false;
         outerCaseMat.needsUpdate = true;
       }
 
       nozzlePlateMat.transparent = true;
-      nozzlePlateMat.opacity = 0.45;
-      nozzlePlateMat.color.setHex(0xe2e8f0);
-      nozzlePlateMat.metalness = 0.20;
-      nozzlePlateMat.roughness = 0.15;
+      nozzlePlateMat.opacity = 0.35;
+      nozzlePlateMat.color.setHex(0x475569);
+      nozzlePlateMat.metalness = 0.40;
+      nozzlePlateMat.roughness = 0.25;
       nozzlePlateMat.depthWrite = false;
       nozzlePlateMat.needsUpdate = true;
 
       nozzleConeMat.transparent = true;
-      nozzleConeMat.opacity = 0.55;
-      nozzleConeMat.color.setHex(0xffffff);
-      nozzleConeMat.metalness = 0.15;
-      nozzleConeMat.roughness = 0.10;
+      nozzleConeMat.opacity = 0.35;
+      nozzleConeMat.color.setHex(0x64748b);
+      nozzleConeMat.metalness = 0.30;
+      nozzleConeMat.roughness = 0.20;
       nozzleConeMat.depthWrite = false;
       nozzleConeMat.needsUpdate = true;
 
       nozzleBevelMat.transparent = true;
-      nozzleBevelMat.opacity = 0.70;
-      nozzleBevelMat.color.setHex(0xffffff);
-      nozzleBevelMat.metalness = 0.80;
-      nozzleBevelMat.roughness = 0.15;
+      nozzleBevelMat.opacity = 0.45;
+      nozzleBevelMat.color.setHex(0x94a3b8);
+      nozzleBevelMat.metalness = 0.70;
+      nozzleBevelMat.roughness = 0.25;
       nozzleBevelMat.depthWrite = false;
       nozzleBevelMat.needsUpdate = true;
     }
@@ -3808,21 +3817,23 @@ groupHSC.add(hscGroup);
       }
     }
 
-    // Completely hide outer case and front dashboard in exploded view
+    // When slidebar is moved (increased > 0%), case and wires automatically disappear
+    const isSpreadActive = currentSpreadFactor > 0.005;
     if (outerCaseGroup) {
-      if (currentSpreadFactor > 0.01) {
-        outerCaseGroup.visible = false;
-      } else {
-        outerCaseGroup.visible = !isCaseOpen;
-      }
+      outerCaseGroup.visible = isSpreadActive ? false : !isCaseOpen;
     }
-
-    // Hide wire harnesses and fluid tubing in exploded view
-    if (wireHarnessGroup) wireHarnessGroup.visible = currentSpreadFactor > 0.01 ? false : isWiresVisible;
-    if (clampGroup) clampGroup.visible = currentSpreadFactor > 0.01 ? false : isWiresVisible;
-    if (fluidTubingGroup) fluidTubingGroup.visible = currentSpreadFactor > 0.01 ? false : isWiresVisible;
-    if (ribbon1Group) ribbon1Group.visible = currentSpreadFactor > 0.01 ? false : isWiresVisible;
-    if (ribbon2Group) ribbon2Group.visible = currentSpreadFactor > 0.01 ? false : isWiresVisible;
+    if (wireHarnessGroup) {
+      wireHarnessGroup.visible = isSpreadActive ? false : isWiresVisible;
+    }
+    if (clampGroup) {
+      clampGroup.visible = isSpreadActive ? false : isWiresVisible;
+    }
+    if (ribbon1Group) {
+      ribbon1Group.visible = isSpreadActive ? false : isWiresVisible;
+    }
+    if (ribbon2Group) {
+      ribbon2Group.visible = isSpreadActive ? false : isWiresVisible;
+    }
 
     // Helper to position any group smoothly
     const setPos = (grp, vec) => {
@@ -3895,13 +3906,13 @@ groupHSC.add(hscGroup);
 
     if (window.gsap) {
       if (isPartsSpread) {
-        // In Exploded View: Hide outer case, screen, wiring, and fluid tubes completely
+        // In Exploded View: Hide outer case completely, keep components, wiring, and fluid tubes visible
         outerCaseGroup.visible = false;
-        wireHarnessGroup.visible = false;
-        clampGroup.visible = false;
-        if (fluidTubingGroup) fluidTubingGroup.visible = false;
-        if (ribbon1Group) ribbon1Group.visible = false;
-        if (ribbon2Group) ribbon2Group.visible = false;
+        wireHarnessGroup.visible = isWiresVisible;
+        clampGroup.visible = isWiresVisible;
+        if (fluidTubingGroup) fluidTubingGroup.visible = isWiresVisible;
+        if (ribbon1Group) ribbon1Group.visible = isWiresVisible;
+        if (ribbon2Group) ribbon2Group.visible = isWiresVisible;
 
         // 1. Pneumatic Intake Train
         if (!isMouthpieceEjected) gsap.to(groupMouthpiece.position, { x: -170, y: 0, z: 0, duration: 1.1, ease: "power2.out" });
@@ -3950,8 +3961,8 @@ groupHSC.add(hscGroup);
         gsap.to(camera.position, { x: 55, y: 60, z: 300, duration: 1.2, ease: "power2.out" });
         gsap.to(controls.target, { x: 20, y: 15, z: -5, duration: 1.2, ease: "power2.out" });
 
-        labelSpread.textContent = "Reassemble View";
-        btnToggleSpread.classList.add("active");
+        if (labelSpread) labelSpread.textContent = "Reassemble View";
+        if (btnToggleSpread) btnToggleSpread.classList.add("active");
       } else {
         // Restore all components to unified resting positions
         const allGroups = [
@@ -3986,8 +3997,8 @@ groupHSC.add(hscGroup);
           }
         }});
 
-        labelSpread.textContent = "Exploded View";
-        btnToggleSpread.classList.remove("active");
+        if (labelSpread) labelSpread.textContent = "Exploded View";
+        if (btnToggleSpread) btnToggleSpread.classList.remove("active");
       }
     }
   }
@@ -3996,6 +4007,9 @@ groupHSC.add(hscGroup);
     isWiresVisible = !isWiresVisible;
     wireHarnessGroup.visible = isWiresVisible;
     clampGroup.visible = isWiresVisible;
+    if (fluidTubingGroup) fluidTubingGroup.visible = isWiresVisible;
+    if (ribbon1Group) ribbon1Group.visible = isWiresVisible;
+    if (ribbon2Group) ribbon2Group.visible = isWiresVisible;
 
     labelWires.textContent = isWiresVisible ? "Wires: Visible" : "Wires: Hidden";
     btnToggleWires.classList.toggle('active', isWiresVisible);

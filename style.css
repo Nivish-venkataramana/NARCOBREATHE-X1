@@ -180,12 +180,12 @@ body {
   display: inline-flex;
   flex-direction: column;
   justify-content: center;
-  gap: 4px;
-  padding: 0 4px;
+  gap: 5px;
+  padding: 4px 8px;
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
-  min-width: 170px;
+  min-width: 175px;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
@@ -194,13 +194,29 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.72rem;
-  color: #a1a1aa;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #71717a;
+  user-select: none;
+}
+
+.spread-slider-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #71717a;
+}
+
+.spread-slider-label i {
+  width: 15px;
+  height: 15px;
 }
 
 .spread-slider-header span:last-child {
   color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
   font-weight: 700;
 }
 
