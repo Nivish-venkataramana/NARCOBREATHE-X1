@@ -11,10 +11,15 @@ document.addEventListener('DOMContentLoaded', () => {
   let currentMode = 'xray';
   let frameCount = 0;
 
-  // Modular Sub-Groups for Exploded View & Hierarchy
-  let groupMouthpiece, groupIntakeChamber, groupLogicGate, groupUpperBridgeAero;
-  let groupPumps, groupSensorPlumbing, groupElectronics, reservoirRackGroup;
-  let wireHarnessGroup, clampGroup, outerCaseGroup;
+  // Modular Sub-Groups for Full Independent Exploded CAD View
+  let groupMouthpiece, groupSFM3300, groupSHT45, groupIntakeTube, groupStokesCone, groupStokesTrap;
+  let groupUpwardChimney, groupSDP31, groupLogicHousing, groupSCD41, groupLuminOx;
+  let groupBridgeChannel, groupAeroNozzles, groupAeroMembrane, groupFluidPins, groupPneumaticValves;
+  let groupPumpSolvent, groupPumpAir, groupPumpClean;
+  let groupCartridgeRack, groupCartridgeSolvent, groupCartridgeClean, groupCartridgeWaste;
+  let groupDropPlumbing, groupSLF3S, groupHSC;
+  let groupADG704, groupADuCM355, groupCM5;
+  let fluidTubingGroup, ribbon1Group, ribbon2Group, wireHarnessGroup, clampGroup, outerCaseGroup;
 
   // Outer Case 6-Face Groups & Interactivity State
   let faceFront, faceBack, faceTop, faceBottom, faceLeft, faceRight, cartridgeHatchDoor;
@@ -22,6 +27,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let isPartsSpread = false;
   let isWiresVisible = true;
   let isHatchOpen = false;
+  let currentSpreadFactor = 0.0;
 
   // Cartridge and Fluid Meshes Map for Replacement Animations
   const cartridgeGroups = {};
@@ -55,6 +61,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const labelCase = document.getElementById('label-case');
   const labelWires = document.getElementById('label-wires');
   const labelSpread = document.getElementById('label-spread');
+  const sliderSpread = document.getElementById('slider-spread');
+  const labelSpreadPct = document.getElementById('label-spread-pct');
   const partTooltip = document.getElementById('part-tooltip');
   const tooltipTitle = document.getElementById('tooltip-title');
   const tooltipUse = document.getElementById('tooltip-use');
@@ -124,15 +132,44 @@ function buildUnifiedAssembly() {
     fullAssemblyGroup = new THREE.Group();
     fullAssemblyGroup.name = "Complete_Unified_NarcoBreathe_Assembly";
 
-    // Initialize Modular Groups
+        // Initialize Modular Sub-Groups for Complete Individual Separation
     groupMouthpiece = new THREE.Group(); groupMouthpiece.name = "Group_Mouthpiece";
-    groupIntakeChamber = new THREE.Group(); groupIntakeChamber.name = "Group_Intake_Chamber";
-    groupLogicGate = new THREE.Group(); groupLogicGate.name = "Group_Logic_Gate";
-    groupUpperBridgeAero = new THREE.Group(); groupUpperBridgeAero.name = "Group_Upper_Bridge_AeroCapture";
-    groupPumps = new THREE.Group(); groupPumps.name = "Group_Pumps";
-    groupSensorPlumbing = new THREE.Group(); groupSensorPlumbing.name = "Group_Sensor_Plumbing";
-    groupElectronics = new THREE.Group(); groupElectronics.name = "Group_Electronics";
-    reservoirRackGroup = new THREE.Group(); reservoirRackGroup.name = "Group_Reservoir_Rack";
+    groupSFM3300 = new THREE.Group(); groupSFM3300.name = "Group_SFM3300_Flow_Sensor";
+    groupSHT45 = new THREE.Group(); groupSHT45.name = "Group_SHT45_Sensor";
+    groupIntakeTube = new THREE.Group(); groupIntakeTube.name = "Group_Intake_Tube";
+    groupStokesCone = new THREE.Group(); groupStokesCone.name = "Group_Stokes_Cone";
+    groupStokesTrap = new THREE.Group(); groupStokesTrap.name = "Group_Stokes_Trap";
+
+    groupUpwardChimney = new THREE.Group(); groupUpwardChimney.name = "Group_Upward_Chimney";
+    groupSDP31 = new THREE.Group(); groupSDP31.name = "Group_SDP31_Sensor";
+    groupLogicHousing = new THREE.Group(); groupLogicHousing.name = "Group_Logic_Housing";
+    groupSCD41 = new THREE.Group(); groupSCD41.name = "Group_SCD41_Sensor";
+    groupLuminOx = new THREE.Group(); groupLuminOx.name = "Group_LuminOx_Sensor";
+
+    groupBridgeChannel = new THREE.Group(); groupBridgeChannel.name = "Group_Bridge_Channel";
+    groupAeroNozzles = new THREE.Group(); groupAeroNozzles.name = "Group_AeroCapture_Nozzles";
+    groupAeroMembrane = new THREE.Group(); groupAeroMembrane.name = "Group_Porous_Membrane";
+    groupFluidPins = new THREE.Group(); groupFluidPins.name = "Group_Fluid_Pins";
+    groupPneumaticValves = new THREE.Group(); groupPneumaticValves.name = "Group_Pneumatic_Valves";
+
+    groupPumpSolvent = new THREE.Group(); groupPumpSolvent.name = "Group_Pump_Solvent";
+    groupPumpAir = new THREE.Group(); groupPumpAir.name = "Group_Pump_Air";
+    groupPumpClean = new THREE.Group(); groupPumpClean.name = "Group_Pump_Clean";
+
+    groupCartridgeRack = new THREE.Group(); groupCartridgeRack.name = "Group_Cartridge_Rack";
+    groupCartridgeSolvent = new THREE.Group(); groupCartridgeSolvent.name = "Group_Cartridge_Solvent";
+    groupCartridgeClean = new THREE.Group(); groupCartridgeClean.name = "Group_Cartridge_Clean";
+    groupCartridgeWaste = new THREE.Group(); groupCartridgeWaste.name = "Group_Cartridge_Waste";
+
+    groupDropPlumbing = new THREE.Group(); groupDropPlumbing.name = "Group_Drop_Plumbing";
+    groupSLF3S = new THREE.Group(); groupSLF3S.name = "Group_SLF3S_Sensor";
+    groupHSC = new THREE.Group(); groupHSC.name = "Group_HSC_Sensor";
+
+    groupADG704 = new THREE.Group(); groupADG704.name = "Group_Tier1_ADG704";
+    groupADuCM355 = new THREE.Group(); groupADuCM355.name = "Group_Tier2_ADuCM355";
+    groupCM5 = new THREE.Group(); groupCM5.name = "Group_Tier3_CM5";
+
+    fluidTubingGroup = new THREE.Group(); fluidTubingGroup.name = "Group_Fluid_Tubing";
     wireHarnessGroup = new THREE.Group(); wireHarnessGroup.name = "Group_Wire_Harness";
     clampGroup = new THREE.Group(); clampGroup.name = "Group_Wire_Clamps";
 
@@ -352,7 +389,7 @@ function buildUnifiedAssembly() {
     sfmGroup.add(glueDot2);
 
     tagObject(sfmGroup, "Sensirion SFM3300-AW", "Measures respiratory mass flow rate and total breath volume.");
-    groupIntakeChamber.add(sfmGroup);
+    groupSFM3300.add(sfmGroup);
 
     // =========================================================================
     // DISPOSABLE SANITARY MOUTHPIECE (Detachable Single-Use Breath Intake Port)
@@ -517,7 +554,7 @@ function buildUnifiedAssembly() {
     );
     horizContOuter.rotation.z = -Math.PI / 2;
     horizContOuter.position.set(20.0, 17.0, 0);
-    groupIntakeChamber.add(horizContOuter);
+    groupIntakeTube.add(horizContOuter);
 
     const horizContInner = new THREE.Mesh(
       new THREE.CylinderGeometry(r5In, r5In, 40.0, 32, 1, true),
@@ -525,7 +562,7 @@ function buildUnifiedAssembly() {
     );
     horizContInner.rotation.z = -Math.PI / 2;
     horizContInner.position.set(20.0, 17.0, 0);
-    groupIntakeChamber.add(horizContInner);
+    groupIntakeTube.add(horizContInner);
 
     // =========================================================================
     // SENSIRION SHT45: Microscopic Temperature & Humidity Sensor
@@ -584,7 +621,7 @@ function buildUnifiedAssembly() {
     shtGroup.add(shtPin1);
 
     tagObject(shtGroup, "Sensirion SHT45", "Monitors breath sample temperature and relative humidity.");
-groupIntakeChamber.add(shtGroup);
+    groupSHT45.add(shtGroup);
 
     // (D) Arrowhead Saliva Funnel: from X = 40 to X = 50 (Length = 10, positioned directly before SAP box)
     const rArrowFlareOut = 9.0;
@@ -597,7 +634,7 @@ groupIntakeChamber.add(shtGroup);
     const arrowBackStep = new THREE.Mesh(new THREE.RingGeometry(r5, rArrowFlareOut, 32), acrylicMat);
     arrowBackStep.rotation.y = Math.PI / 2;
     arrowBackStep.position.set(40.0, 17.0, 0);
-    fullAssemblyGroup.add(arrowBackStep);
+    groupStokesCone.add(arrowBackStep);
 
     // Tapering Funnel Cone
     const arrowConeOuter = new THREE.Mesh(
@@ -606,7 +643,7 @@ groupIntakeChamber.add(shtGroup);
     );
     arrowConeOuter.rotation.z = -Math.PI / 2;
     arrowConeOuter.position.set(45.0, 17.0, 0); // X: 40 -> 50
-    fullAssemblyGroup.add(arrowConeOuter);
+    tagObject(arrowConeOuter, "Inertial Separation Cone", "Accelerates breath airflow to separate saliva droplets into the trap."); groupStokesCone.add(arrowConeOuter);
 
     const arrowConeInner = new THREE.Mesh(
       new THREE.CylinderGeometry(rOrificeIn, rArrowFlareIn, funnelLen, 32, 1, true),
@@ -614,7 +651,7 @@ groupIntakeChamber.add(shtGroup);
     );
     arrowConeInner.rotation.z = -Math.PI / 2;
     arrowConeInner.position.set(45.0, 17.0, 0);
-    fullAssemblyGroup.add(arrowConeInner);
+    groupStokesCone.add(arrowConeInner);
 
     // (E) Narrow Orifice Throat (Anti-Splash Lock): from X = 50 to X = 54 (Length = 4)
     const throatOuter = new THREE.Mesh(
@@ -623,7 +660,7 @@ groupIntakeChamber.add(shtGroup);
     );
     throatOuter.rotation.z = -Math.PI / 2;
     throatOuter.position.set(52.0, 17.0, 0);
-    fullAssemblyGroup.add(throatOuter);
+    tagObject(throatOuter, "Venturi Throat Channel", "Constricts flow to measure aerodynamic differential pressure."); groupStokesCone.add(throatOuter);
 
     const throatInner = new THREE.Mesh(
       new THREE.CylinderGeometry(rOrificeIn, rOrificeIn, 4.0, 24, 1, true),
@@ -631,7 +668,7 @@ groupIntakeChamber.add(shtGroup);
     );
     throatInner.rotation.z = -Math.PI / 2;
     throatInner.position.set(52.0, 17.0, 0);
-    fullAssemblyGroup.add(throatInner);
+    groupStokesCone.add(throatInner);
 
     // (F) Replaceable Rectangular Sealed Waste Chamber with SAP Lining: from X = 54 to X = 72 (Flush with device end)
     const wasteW = 18.0, wasteH = 15.0, wasteD = 15.0, wasteWall = 1.2;
@@ -642,7 +679,7 @@ groupIntakeChamber.add(shtGroup);
       acrylicMat
     );
     wasteBoxOuter.position.set(63.0, 17.0, 0);
-    fullAssemblyGroup.add(wasteBoxOuter);
+    tagObject(wasteBoxOuter, "Saliva & Condensation Trap", "Inertial moisture and saliva barrier protecting downstream sensors."); groupStokesTrap.add(wasteBoxOuter);
 
     // Inner Cavity
     const wasteBoxInner = new THREE.Mesh(
@@ -650,7 +687,7 @@ groupIntakeChamber.add(shtGroup);
       acrylicMat
     );
     wasteBoxInner.position.set(63.0, 17.0, 0);
-    fullAssemblyGroup.add(wasteBoxInner);
+    groupStokesTrap.add(wasteBoxInner);
 
     // Internal SAP Polymer Solidification Lining
     const sapThickness = 1.8;
@@ -661,14 +698,14 @@ groupIntakeChamber.add(shtGroup);
       sapMat
     );
     sapTop.position.set(63.0, 17.0 + (wasteH / 2) - wasteWall - (sapThickness / 2), 0);
-    fullAssemblyGroup.add(sapTop);
+    groupStokesTrap.add(sapTop);
 
     const sapBottom = new THREE.Mesh(
       new THREE.BoxGeometry(wasteW - wasteWall * 2 - 0.4, sapThickness, wasteD - wasteWall * 2 - 0.4),
       sapMat
     );
     sapBottom.position.set(63.0, 17.0 - (wasteH / 2) + wasteWall + (sapThickness / 2), 0);
-    fullAssemblyGroup.add(sapBottom);
+    groupStokesTrap.add(sapBottom);
 
     // Rear SAP Layer
     const sapRear = new THREE.Mesh(
@@ -676,7 +713,7 @@ groupIntakeChamber.add(shtGroup);
       sapMat
     );
     sapRear.position.set(63.0 + (wasteW / 2) - wasteWall - (sapThickness / 2), 17.0, 0);
-    fullAssemblyGroup.add(sapRear);
+    groupStokesTrap.add(sapRear);
 
     // Side SAP Layers (+Z and -Z)
     const sapSide1 = new THREE.Mesh(
@@ -684,14 +721,14 @@ groupIntakeChamber.add(shtGroup);
       sapMat
     );
     sapSide1.position.set(63.0, 17.0, (wasteD / 2) - wasteWall - (sapThickness / 2));
-    fullAssemblyGroup.add(sapSide1);
+    groupStokesTrap.add(sapSide1);
 
     const sapSide2 = new THREE.Mesh(
       new THREE.BoxGeometry(wasteW - wasteWall * 2 - 0.4, wasteH - wasteWall * 2 - sapThickness * 2, sapThickness),
       sapMat
     );
     sapSide2.position.set(63.0, 17.0, -(wasteD / 2) + wasteWall + (sapThickness / 2));
-    fullAssemblyGroup.add(sapSide2);
+    groupStokesTrap.add(sapSide2);
 
 
     // =========================================================================
@@ -706,14 +743,14 @@ groupIntakeChamber.add(shtGroup);
       acrylicMat
     );
     vertIntakeOuter.position.set(20.0, 36.0, 0);
-    fullAssemblyGroup.add(vertIntakeOuter);
+    tagObject(vertIntakeOuter, "Vertical Capnography Duct", "Duct routing breath upward into capnography and oxygen sensors."); groupUpwardChimney.add(vertIntakeOuter);
 
     const vertIntakeInner = new THREE.Mesh(
       new THREE.CylinderGeometry(r5In, r5In, 38.0, 32, 1, true),
       acrylicMat
     );
     vertIntakeInner.position.set(20.0, 36.0, 0);
-    fullAssemblyGroup.add(vertIntakeInner);
+    groupUpwardChimney.add(vertIntakeInner);
 
     // =========================================================================
     // SENSIRION SDP31: Small Black Box (5x8x2mm) on outside front glass with 2 rear chimneys
@@ -765,7 +802,7 @@ groupIntakeChamber.add(shtGroup);
       sdpGroup.add(orifice);
     });
 
-    fullAssemblyGroup.add(sdpGroup);
+    groupSDP31.add(sdpGroup);
 
     // (Clean 90-degree pipe intersection - NO JUNCTION SPHERES)
 
@@ -777,14 +814,14 @@ groupIntakeChamber.add(shtGroup);
       acrylicMat
     );
     logicHousingOuter.position.set(31.75, 61.0, 0);
-    fullAssemblyGroup.add(logicHousingOuter);
+    tagObject(logicHousingOuter, "Aerodynamic Logic Gate Housing", "Enclosure isolating alveolar breath gas sensors."); groupLogicHousing.add(logicHousingOuter);
 
     const logicHousingInner = new THREE.Mesh(
       new THREE.BoxGeometry(33.1, 10.0, 12.0),
       acrylicMat
     );
     logicHousingInner.position.set(31.75, 61.0, 0);
-    fullAssemblyGroup.add(logicHousingInner);
+    groupLogicHousing.add(logicHousingInner);
 
     // 2. SENSIRION SCD41 CO2 SENSOR (Left side of housing: X = 28.0, Y = 56.0 floor, Z = 0)
     const scdGroup = new THREE.Group();
@@ -861,7 +898,7 @@ groupIntakeChamber.add(shtGroup);
     scdGroup.add(scdDecal);
 
     tagObject(scdGroup, "Sensirion SCD41", "NDIR sensor measuring real-time capnography CO2 levels.");
-groupLogicGate.add(scdGroup);
+    groupSCD41.add(scdGroup);
 
     // 3. LUMINOX OPTICAL O2 SENSOR (Mounted flush on interior floor Y = 56.0 at X = 42.0)
     const luminGroup = new THREE.Group();
@@ -928,7 +965,7 @@ groupLogicGate.add(scdGroup);
     });
 
     tagObject(luminGroup, "LuminOx LOX-02", "Optical fluorescence sensor measuring breath O2 concentration.");
-groupLogicGate.add(luminGroup);
+    groupLuminOx.add(luminGroup);
 
     // (D & E) SMOOTH CURVED 90° BRIDGE-TO-DROP PIPE ELBOW (X: 49.5 -> 56.0, Y: 61.0 -> 52.0, Z = 0)
     // Seamlessly transitions from Logic Gate right wall, curves smoothly 90° downward, and merges flush into AeroCapture roof
@@ -955,13 +992,13 @@ groupLogicGate.add(luminGroup);
       new THREE.TubeGeometry(bridgeCurve, 64, r5, 32, false),
       acrylicMat
     );
-    fullAssemblyGroup.add(bridgeOuter);
+    tagObject(bridgeOuter, "AeroCapture Upper Bridge Duct", "Horizontal bridge transporting concentrated breath aerosol into impaction chamber."); groupBridgeChannel.add(bridgeOuter);
 
     const bridgeInner = new THREE.Mesh(
       new THREE.TubeGeometry(bridgeCurve, 64, r5In, 32, false),
       acrylicMat
     );
-    fullAssemblyGroup.add(bridgeInner);
+    groupBridgeChannel.add(bridgeInner);
 
     // (F) AeroCapture Main Chamber: Centered at [56.0, 42.0, 0], Dims = [32, 20, 20] (X: 40->72, Y: 32->52)
     // Right wall at X = 72.0 aligns precisely and coincides with the SAP Chamber right edge at X = 72.0
@@ -969,22 +1006,23 @@ groupLogicGate.add(luminGroup);
 
     const chOuter = new THREE.Mesh(new THREE.BoxGeometry(chW, chH, chD), acrylicMat);
     chOuter.position.set(56.0, 42.0, 0);
-    fullAssemblyGroup.add(chOuter);
+    tagObject(chOuter, "AeroCapture Impaction Chamber", "Impaction chamber housing 21-jet nozzle array and porous capture membrane."); groupBridgeChannel.add(chOuter);
 
     const chInner = new THREE.Mesh(
       new THREE.BoxGeometry(chW - wall * 2, chH - wall * 2, chD - wall * 2),
       acrylicMat
     );
     chInner.position.set(56.0, 42.0, 0);
-    fullAssemblyGroup.add(chInner);
+    groupBridgeChannel.add(chInner);
 
-    // 1. SOLID MULTI-NOZZLE MANIFOLD PLATE: Spans across chamber ceiling at Y = 47.5 (moved down slightly)
+    // 1. SOLID MULTI-NOZZLE MANIFOLD PLATE: Spans across chamber ceiling at Y = 47.5
     const nozzlePlate = new THREE.Mesh(
       new THREE.BoxGeometry(chW - wall * 2, 1.2, chD - wall * 2),
       nozzlePlateMat
     );
     nozzlePlate.position.set(56.0, 47.5, 0);
-    groupUpperBridgeAero.add(nozzlePlate);
+    tagObject(nozzlePlate, "Micro-Nozzle Impaction Array (21-Jet Manifold)", "Accelerates incoming breath airflow through 21 precision micro-nozzles to impact and capture aerosolized drug particles onto the collection membrane.");
+    groupAeroNozzles.add(nozzlePlate);
 
     // 2. MULTI-LAYER 2D GRID OF OPEN-ENDED PRECISION MICRO-NOZZLES (3 Rows x 7 Columns = 21 Nozzles)
     // Wide upward funnel mouth (Diameter 3.0mm) tapering down to wider open jet orifice tip (Diameter 1.6mm / radius 0.80mm)
@@ -999,7 +1037,8 @@ groupLogicGate.add(luminGroup);
           nozzleConeMat
         );
         openNozzleCone.position.set(nx, 45.2, nz);
-        groupUpperBridgeAero.add(openNozzleCone);
+        tagObject(openNozzleCone, "Aerodynamic Impaction Micro-Nozzle", "Accelerates incoming breath airflow through precision micro-nozzles to impact and capture aerosolized drug particles onto the collection membrane.");
+        groupAeroNozzles.add(openNozzleCone);
 
         // Wide polished metallic chamfered intake bevel ring on plate top surface (R = 1.45 to 1.85mm)
         const wideBevelRing = new THREE.Mesh(
@@ -1008,7 +1047,7 @@ groupLogicGate.add(luminGroup);
         );
         wideBevelRing.rotation.x = -Math.PI / 2;
         wideBevelRing.position.set(nx, 48.11, nz);
-        groupUpperBridgeAero.add(wideBevelRing);
+        groupAeroNozzles.add(wideBevelRing);
 
         // Wide open dark through-hole intake bore mouth (Radius 1.45mm / Diameter 2.9mm wide upward opening)
         const wideThroughBore = new THREE.Mesh(
@@ -1017,7 +1056,7 @@ groupLogicGate.add(luminGroup);
         );
         wideThroughBore.rotation.x = -Math.PI / 2;
         wideThroughBore.position.set(nx, 48.12, nz);
-        groupUpperBridgeAero.add(wideThroughBore);
+        groupAeroNozzles.add(wideThroughBore);
 
         // Bottom open nozzle jet orifice tip ring (increased size to radius 0.55 to 0.82mm at Y = 43.5)
         const botOrificeRing = new THREE.Mesh(
@@ -1026,30 +1065,33 @@ groupLogicGate.add(luminGroup);
         );
         botOrificeRing.rotation.x = Math.PI / 2;
         botOrificeRing.position.set(nx, 43.5, nz);
-        groupUpperBridgeAero.add(botOrificeRing);
+        groupAeroNozzles.add(botOrificeRing);
       });
     });
 
-    // 3. Porous Collection Membrane — Elevated to Y = 41.0 (Directly between upper pumps Y=44.0 and lower outlets Y=36.5)
+    // 3. Porous Collection Membrane — Elevated to Y = 41.0 (in dedicated groupAeroMembrane)
     const membrane = new THREE.Mesh(
       new THREE.BoxGeometry(chW - wall * 2, 1.0, chD - wall * 2),
       membraneMat
     );
     membrane.position.set(56.0, 41.0, 0);
-    fullAssemblyGroup.add(membrane);
+    tagObject(membrane, "Porous Collection Membrane", "Porous micro-filtration substrate that traps and concentrates impacted drug aerosol particles from the breath stream for chemical solvent elution.");
+    groupAeroMembrane.add(membrane);
 
     // Porous grid mesh pattern on top of membrane
     const membraneGrid = new THREE.GridHelper(17.0, 17, 0x0284c7, 0x94a3b8);
     membraneGrid.position.set(56.0, 41.52, 0);
-    fullAssemblyGroup.add(membraneGrid);
+    tagObject(membraneGrid, "Porous Collection Membrane Grid", "Micro-mesh structural grid supporting the porous capture membrane.");
+    groupAeroMembrane.add(membraneGrid);
 
     // =========================================================================
     // (G) LATERAL PUMPS ON LEFT WALL (X = 40.0) — BOTH OUTLETS AT THE SAME LEVEL (Y = 44.0)
     // =========================================================================
     // 1. Solvent Pump: Centered at [34.0, 44.0, -4.8], Dims = [6, 5, 6] (Above Membrane Y = 41.0)
     const solventPump = new THREE.Mesh(new THREE.BoxGeometry(6.0, 5.0, 6.0), pumpMat);
+    tagObject(solventPump, "Precision Solvent Elution Pump", "Micro-piezoelectric pump metering microliter volumes of solvent to dissolve captured narcotics from the membrane.");
     solventPump.position.set(34.0, 44.0, -4.8);
-    groupPumps.add(solventPump);
+    groupPumpSolvent.add(solventPump);
 
     // Terminal pin ports for Solvent Pump (Red + / Black -) on bottom face Y = 41.2
     const termRedMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, metalness: 0.8, roughness: 0.2 });
@@ -1057,11 +1099,11 @@ groupLogicGate.add(luminGroup);
 
     const solventPinRed = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.8, 16), termRedMat);
     solventPinRed.position.set(32.5, 41.2, -5.4);
-    fullAssemblyGroup.add(solventPinRed);
+    groupPumpSolvent.add(solventPinRed);
 
     const solventPinBlack = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.8, 16), termBlackMat);
     solventPinBlack.position.set(32.5, 41.2, -4.2);
-    fullAssemblyGroup.add(solventPinBlack);
+    groupPumpSolvent.add(solventPinBlack);
 
     // Open Connector spanning from X = 37.0 to X = 40.0 at Y = 44.0
     const solventConnOuter = new THREE.Mesh(
@@ -1070,7 +1112,7 @@ groupLogicGate.add(luminGroup);
     );
     solventConnOuter.rotation.z = Math.PI / 2;
     solventConnOuter.position.set(38.5, 44.0, -4.8);
-    fullAssemblyGroup.add(solventConnOuter);
+    groupPumpSolvent.add(solventConnOuter);
 
     const solventConnInner = new THREE.Mesh(
       new THREE.CylinderGeometry(0.9, 0.9, 3.0, 16, 1, true),
@@ -1078,21 +1120,22 @@ groupLogicGate.add(luminGroup);
     );
     solventConnInner.rotation.z = Math.PI / 2;
     solventConnInner.position.set(38.5, 44.0, -4.8);
-    fullAssemblyGroup.add(solventConnInner);
+    groupPumpSolvent.add(solventConnInner);
 
     // 2. Air Pump: Centered at [34.0, 44.0, 4.8], Dims = [6, 5, 6] (Above Membrane Y = 41.0)
     const airPump = new THREE.Mesh(new THREE.BoxGeometry(6.0, 5.0, 6.0), pumpMat);
+    tagObject(airPump, "Pneumatic Air Purge Pump", "Generates controlled air pressure pulses to purge sample channels and clear residual vapor.");
     airPump.position.set(34.0, 44.0, 4.8);
-    groupPumps.add(airPump);
+    groupPumpAir.add(airPump);
 
     // Terminal pin ports for Air Pump (Red + / Black -) on bottom face Y = 41.2
     const airPinRed = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.8, 16), termRedMat);
     airPinRed.position.set(32.5, 41.2, 5.4);
-    fullAssemblyGroup.add(airPinRed);
+    groupPumpAir.add(airPinRed);
 
     const airPinBlack = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.8, 16), termBlackMat);
     airPinBlack.position.set(32.5, 41.2, 4.2);
-    fullAssemblyGroup.add(airPinBlack);
+    groupPumpAir.add(airPinBlack);
 
     // Open Connector spanning from X = 37.0 to X = 40.0 at Y = 44.0 (SAME LEVEL)
     const airConnOuter = new THREE.Mesh(
@@ -1101,7 +1144,7 @@ groupLogicGate.add(luminGroup);
     );
     airConnOuter.rotation.z = Math.PI / 2;
     airConnOuter.position.set(38.5, 44.0, 4.8);
-    fullAssemblyGroup.add(airConnOuter);
+    groupPumpAir.add(airConnOuter);
 
     const airConnInner = new THREE.Mesh(
       new THREE.CylinderGeometry(0.9, 0.9, 3.0, 16, 1, true),
@@ -1109,22 +1152,23 @@ groupLogicGate.add(luminGroup);
     );
     airConnInner.rotation.z = Math.PI / 2;
     airConnInner.position.set(38.5, 44.0, 4.8);
-    fullAssemblyGroup.add(airConnInner);
+    groupPumpAir.add(airConnInner);
 
     // 3. Cleaning / Flush Pump: Centered at [48.0, 44.0, -15.5], Dims = [6, 5, 6] (Connected to AeroCapture behind it, SAME LEVEL Y = 44.0)
     const cleanPump = new THREE.Mesh(new THREE.BoxGeometry(6.0, 5.0, 6.0), pumpMat);
+    tagObject(cleanPump, "Microfluidic Cleaning Flush Pump", "Flushes automated decontamination wash buffer through internal channels to prevent sample cross-contamination.");
     cleanPump.position.set(48.0, 44.0, -15.5);
-    tagObject(groupPumps, "Microfluidic Pumps", "Delivers pure solvent, pneumatic pressure pulses, and cleaning buffer.");
-groupPumps.add(cleanPump);
+    
+groupPumpClean.add(cleanPump);
 
     // Terminal pin ports for Cleaning Pump (Red + / Black -) on bottom face Y = 41.2
     const cleanPinRed = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.8, 16), termRedMat);
     cleanPinRed.position.set(46.5, 41.2, -15.5);
-    fullAssemblyGroup.add(cleanPinRed);
+    groupPumpClean.add(cleanPinRed);
 
     const cleanPinBlack = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.8, 16), termBlackMat);
     cleanPinBlack.position.set(49.5, 41.2, -15.5);
-    fullAssemblyGroup.add(cleanPinBlack);
+    groupPumpClean.add(cleanPinBlack);
 
     // Open Connector spanning from Z = -12.5 to Z = -10.0 (rear wall) at Y = 44.0, X = 48.0
     const cleanConnOuter = new THREE.Mesh(
@@ -1133,7 +1177,7 @@ groupPumps.add(cleanPump);
     );
     cleanConnOuter.rotation.x = Math.PI / 2;
     cleanConnOuter.position.set(48.0, 44.0, -11.25);
-    fullAssemblyGroup.add(cleanConnOuter);
+    groupPumpClean.add(cleanConnOuter);
 
     const cleanConnInner = new THREE.Mesh(
       new THREE.CylinderGeometry(0.9, 0.9, 2.5, 16, 1, true),
@@ -1141,7 +1185,7 @@ groupPumps.add(cleanPump);
     );
     cleanConnInner.rotation.x = Math.PI / 2;
     cleanConnInner.position.set(48.0, 44.0, -11.25);
-    fullAssemblyGroup.add(cleanConnInner);
+    groupPumpClean.add(cleanConnInner);
 
     // =========================================================================
     // (H) PORTS, REAR CAPILLARY LINE & DROP PLUMBING (Situated Below Membrane at Y = 36.5)
@@ -1167,13 +1211,14 @@ groupPumps.add(cleanPump);
       new THREE.TubeGeometry(capRearCurve, 48, 1.0, 24, false),
       acrylicMat
     );
-    fullAssemblyGroup.add(capTubeRearOuter);
+    tagObject(capTubeRearOuter, "Eluted Sample Capillary Line", "Precision micro-bore tubing transferring dissolved drug analyte directly from collection membrane to sensor flow cell.");
+    groupDropPlumbing.add(capTubeRearOuter);
 
     const capTubeRearInner = new THREE.Mesh(
       new THREE.TubeGeometry(capRearCurve, 48, 0.75, 24, false),
       acrylicMat
     );
-    fullAssemblyGroup.add(capTubeRearInner);
+    groupDropPlumbing.add(capTubeRearInner);
 
     // [VALVE 1] Sensor Capillary Microfluidic Solenoid Delivery Valve (at Rear Exit [56.0, 36.5, -10.0])
     const capValveBody = new THREE.Mesh(
@@ -1182,7 +1227,8 @@ groupPumps.add(cleanPump);
     );
     capValveBody.rotation.x = Math.PI / 2;
     capValveBody.position.set(56.0, 36.5, -10.0);
-    fullAssemblyGroup.add(capValveBody);
+    tagObject(capValveBody, "Capillary Solenoid Delivery Valve", "Precision gating valve regulating the transfer of dissolved drug sample from the collection chamber into the sensor channel.");
+    groupPneumaticValves.add(capValveBody);
 
     const capValveActuator = new THREE.Mesh(
       new THREE.BoxGeometry(2.2, 2.5, 1.8),
@@ -1190,7 +1236,8 @@ groupPumps.add(cleanPump);
     );
     capValveActuator.position.set(56.0, 38.3, -10.0);
     capValveActuatorRef = capValveActuator;
-    fullAssemblyGroup.add(capValveActuator);
+    tagObject(capValveActuator, "Capillary Valve Actuator", "Electromagnetic solenoid actuator driving micro-plunger flow gating.");
+    groupPneumaticValves.add(capValveActuator);
 
     // (C) Middle Bridge Tube Segment: Drops from SLF3S outlet neck (Y = 19.25) down to Honeywell HSC port (Y = 12.0)
     const capTubeDrop2 = new THREE.Mesh(
@@ -1198,14 +1245,15 @@ groupPumps.add(cleanPump);
       acrylicMat
     );
     capTubeDrop2.position.set(56.0, 15.625, -22.0);
-    fullAssemblyGroup.add(capTubeDrop2);
+    tagObject(capTubeDrop2, "Sensor Interconnect Conduit", "Intermediate micro-channel connecting the SLF3S flow sensor to the HSC pressure transducer.");
+    groupDropPlumbing.add(capTubeDrop2);
 
     const capTubeDrop2Inner = new THREE.Mesh(
       new THREE.CylinderGeometry(0.75, 0.75, 7.25, 24, 1, true),
       acrylicMat
     );
     capTubeDrop2Inner.position.set(56.0, 15.625, -22.0);
-    fullAssemblyGroup.add(capTubeDrop2Inner);
+    groupDropPlumbing.add(capTubeDrop2Inner);
 
     // (D) Lower Drop Tube Segment: Drops from Honeywell HSC (Y = 12.0) down into ADG704 Well (Y = -1.0)
     const capTubeDrop3 = new THREE.Mesh(
@@ -1213,14 +1261,15 @@ groupPumps.add(cleanPump);
       acrylicMat
     );
     capTubeDrop3.position.set(56.0, 5.5, -22.0);
-    fullAssemblyGroup.add(capTubeDrop3);
+    tagObject(capTubeDrop3, "NanoMIP Delivery Conduit", "Direct delivery tube delivering eluted drug solution into the 8-well NanoMIP sensor array.");
+    groupDropPlumbing.add(capTubeDrop3);
 
     const capTubeDrop3Inner = new THREE.Mesh(
       new THREE.CylinderGeometry(0.75, 0.75, 13.0, 24, 1, true),
       acrylicMat
     );
     capTubeDrop3Inner.position.set(56.0, 5.5, -22.0);
-    fullAssemblyGroup.add(capTubeDrop3Inner);
+    groupDropPlumbing.add(capTubeDrop3Inner);
 
     // =========================================================================
     // SENSIRION SLF3S-0600F MICRO-LIQUID FLOW SENSOR (Mounted vertically at [56.0, 26.0, -22.0])
@@ -1329,7 +1378,7 @@ groupPumps.add(cleanPump);
     slfGroup.add(slfConnGroup);
 
     tagObject(slfGroup, "Sensirion SLF3S Flow Sensor", "Monitors micro-liquid elution flow rate with nanoliter precision.");
-groupSensorPlumbing.add(slfGroup);
+groupSLF3S.add(slfGroup);
 
     // =========================================================================
     // HONEYWELL TRUSTABILITY HSC LIQUID PRESSURE SENSOR (Inline below at [51.0, 12.0, -22.0])
@@ -1382,7 +1431,7 @@ groupSensorPlumbing.add(slfGroup);
     });
 
     tagObject(hscGroup, "Honeywell HSC Pressure", "Monitors pneumatic pressure during air purge cycle.");
-groupSensorPlumbing.add(hscGroup);
+groupHSC.add(hscGroup);
 
     // 2. Lower Waste & Exhaust Outlet Pipe (Exits from AeroCapture X = 72.0 to Case Wall X = 100.0 at Y = 36.5)
     // Situated directly below porous membrane Y = 41.0
@@ -1392,7 +1441,8 @@ groupSensorPlumbing.add(hscGroup);
     );
     lowerOutletOuter.rotation.z = -Math.PI / 2;
     lowerOutletOuter.position.set(86.0, 36.5, 0);
-    groupUpperBridgeAero.add(lowerOutletOuter);
+    tagObject(lowerOutletOuter, "Exhaust & Purge Channel", "Exhaust conduit routing filtered air and cleaning effluent to the exhaust outlet port.");
+    groupPneumaticValves.add(lowerOutletOuter);
 
     const lowerOutletInner = new THREE.Mesh(
       new THREE.CylinderGeometry(1.5, 1.5, 28.0, 24, 1, true),
@@ -1400,7 +1450,7 @@ groupSensorPlumbing.add(hscGroup);
     );
     lowerOutletInner.rotation.z = -Math.PI / 2;
     lowerOutletInner.position.set(86.0, 36.5, 0);
-    groupUpperBridgeAero.add(lowerOutletInner);
+    groupPneumaticValves.add(lowerOutletInner);
 
     // [VALVE 2] Lower Waste Drain / Purge Control Valve (at X = 73.5, Y = 36.5)
     const outletValveBody = new THREE.Mesh(
@@ -1409,7 +1459,8 @@ groupSensorPlumbing.add(hscGroup);
     );
     outletValveBody.rotation.z = -Math.PI / 2;
     outletValveBody.position.set(73.5, 36.5, 0);
-    fullAssemblyGroup.add(outletValveBody);
+    tagObject(outletValveBody, "Waste / Exhaust Purge Valve", "Controls the expulsion of exhaust breath air and decontamination flush buffer to the waste reservoir.");
+    groupPneumaticValves.add(outletValveBody);
 
     const outletValveActuator = new THREE.Mesh(
       new THREE.BoxGeometry(2.2, 3.0, 2.6),
@@ -1417,7 +1468,8 @@ groupSensorPlumbing.add(hscGroup);
     );
     outletValveActuator.position.set(73.5, 39.0, 0);
     outletValveActuatorRef = outletValveActuator;
-    fullAssemblyGroup.add(outletValveActuator);
+    tagObject(outletValveActuator, "Waste Valve Actuator", "High-speed actuator switching between measurement and flush/waste modes.");
+    groupPneumaticValves.add(outletValveActuator);
 
     // =========================================================================
     // (I) ANALOG DEVICES ADG704 MULTIPLEXER PCB & NANOMIP DETECTION WELL
@@ -1580,8 +1632,9 @@ groupSensorPlumbing.add(hscGroup);
       }
     }
 
-    tagObject(adgGroup, "ADG704 Multiplexer (Switchboard)", "High-speed 8-channel routing board switching between NanoMIP sensor electrodes.");
-    groupSensorPlumbing.add(adgGroup);
+    tagObject(groupPneumaticValves, "Microfluidic Directional Control Valves", "High-precision solenoid valves controlling sample isolation, chemical elution routing, and waste purging.");
+    tagObject(adgGroup, "ADG704 Multiplexer & NanoMIP Array", "High-speed 8-channel routing board switching between NanoMIP sensor electrodes (Cannabinoids, Opioids, Amphetamines, Cocaine).");
+    groupADG704.add(adgGroup);
 
     // =========================================================================
     // (J) 3-CARTRIDGE REAGENT RESERVOIR BAY & INTERCONNECTING FLUIDIC LINES (Below Intake Tube)
@@ -1589,8 +1642,6 @@ groupSensorPlumbing.add(hscGroup);
     // 2. Used Solvent / Effluent Waste Reservoir -> Connected to NanoMIP post-sense drain
     // 3. Cleaning Liquid Reservoir -> Connected to Cleaning Pump
     // =========================================================================
-    // reservoirRackGroup initialized at top
-    reservoirRackGroup.name = "Reagent_Reservoirs_Bay";
 
     const rackMat = new THREE.MeshStandardMaterial({
       color: 0x1e293b,
@@ -1648,7 +1699,7 @@ groupSensorPlumbing.add(hscGroup);
     // Mounting Base Cradle aligned with Motherboard Base at Y = -27.5 (Z = -26.0)
     const rackBase = new THREE.Mesh(new THREE.BoxGeometry(36.0, 2.0, 16.0), rackMat);
     rackBase.position.set(-19.0, -27.5, -26.0);
-    reservoirRackGroup.add(rackBase);
+    groupCartridgeRack.add(rackBase);
 
     // 3 Recessed Circular Mounting Collars
     [-30.0, -19.0, -8.0].forEach(rx => {
@@ -1657,7 +1708,7 @@ groupSensorPlumbing.add(hscGroup);
         rackMat
       );
       collar.position.set(rx, -25.5, -26.0);
-      reservoirRackGroup.add(collar);
+      groupCartridgeRack.add(collar);
     });
 
     // Dedicated Transparent Cartridge Vial Glass Material (Stays transparent in all modes)
@@ -1747,17 +1798,17 @@ groupSensorPlumbing.add(hscGroup);
 
     // 1. CONTAINER 1: Fresh Pure Purple Solvent Reservoir Cartridge at X = -30.0, Z = -26.0
     const solventCartridge = createCartridgeBottle(-30.0, capPurpleMat, fluidSolventMat, 15.0);
-    reservoirRackGroup.add(solventCartridge);
+    groupCartridgeSolvent.add(solventCartridge);
 
     // 2. CONTAINER 3: Cleaning / Flush Liquid Reservoir Cartridge at X = -19.0, Z = -26.0
     const cleaningCartridge = createCartridgeBottle(-19.0, capTealMat, fluidCleanMat, 16.0);
-    reservoirRackGroup.add(cleaningCartridge);
+    groupCartridgeClean.add(cleaningCartridge);
 
     // 3. CONTAINER 2: Used Waste Dirty Purple Solvent Reservoir Cartridge at X = -8.0, Z = -26.0
     const wasteCartridge = createCartridgeBottle(-8.0, capWasteMat, fluidWasteMat, 8.0);
-    reservoirRackGroup.add(wasteCartridge);
+    groupCartridgeWaste.add(wasteCartridge);
 
-    fullAssemblyGroup.add(reservoirRackGroup);
+    // reservoirRackGroup added in final assembly section
 
     // =========================================================================
     // FLUIDIC TUBING NETWORK CONNECTING THE 3 CONTAINERS TO PUMPS & SENSOR:
@@ -1778,7 +1829,7 @@ groupSensorPlumbing.add(hscGroup);
     }
 
     // (A) Feed Line 1: Fresh Purple Solvent Container (-30.0, -2.25, -26.0) -> Solvent Pump [31.0, 44.0, -4.8]
-    fullAssemblyGroup.add(createFluidTube([
+    wireHarnessGroup.add(createFluidTube([
       [-30.0, -2.25, -26.0],
       [-30.0, 15.0, -26.0],
       [-20.0, 25.0, -18.0],
@@ -1787,7 +1838,7 @@ groupSensorPlumbing.add(hscGroup);
     ], 0.65, 0x9333ea));
 
     // (B) Feed Line 3: Cleaning Liquid Container (-19.0, -2.25, -26.0) -> Cleaning Pump [45.0, 44.0, -15.5]
-    fullAssemblyGroup.add(createFluidTube([
+    wireHarnessGroup.add(createFluidTube([
       [-19.0, -2.25, -26.0],
       [-19.0, 15.0, -26.0],
       [0.0, 25.0, -20.0],
@@ -1796,7 +1847,7 @@ groupSensorPlumbing.add(hscGroup);
     ], 0.65, 0x34d399));
 
     // (C) Waste Drain Line 2: Sensor Effluent Drain [56.0, -1.0, -22.0] -> Waste Container [-8.0, -2.25, -26.0]
-    fullAssemblyGroup.add(createFluidTube([
+    wireHarnessGroup.add(createFluidTube([
       [56.0, -1.0, -22.0],
       [40.0, -4.0, -24.0],
       [20.0, -4.0, -26.0],
@@ -1948,7 +1999,7 @@ groupSensorPlumbing.add(hscGroup);
     mcuGroup.add(usb);
 
     tagObject(mcuGroup, "ADuCM355 Potentiostat (Chemistry Brain)", "Electrochemical microcontroller translating micro-ampere signals into chemical impedance data.");
-    fullAssemblyGroup.add(mcuGroup);
+    groupADuCM355.add(mcuGroup);
 
     // =========================================================================
     // (K) RASPBERRY PI COMPUTE MODULE 5 (CM5) - MASTER COMPUTING TIER
@@ -2098,7 +2149,7 @@ groupSensorPlumbing.add(hscGroup);
     });
 
     tagObject(cm5Group, "Raspberry Pi CM5 (Master Computer)", "Runs system OS, drives touch display, validates sensor logic, and encrypts telemetry.");
-    fullAssemblyGroup.add(cm5Group);
+    groupCM5.add(cm5Group);
 
     // =========================================================================
     // (L) THE 2 FLEXIBLE ORANGE KAPTON RIBBON CABLES (Sensor Stack Interconnects)
@@ -2130,7 +2181,7 @@ groupSensorPlumbing.add(hscGroup);
     conn1Bot.position.set(0, -5.625, 0);
     ribbon1Group.add(conn1Bot);
 
-    fullAssemblyGroup.add(ribbon1Group);
+    wireHarnessGroup.add(ribbon1Group);
 
     // LINK 2: Flexible Orange Kapton Ribbon connecting ADuCM355 (Y = -15.0) down to CM5 (Y = -25.25)
     // Cleanly inset on PCB at Z = -28.0 well away from corner mounting holes
@@ -2160,7 +2211,7 @@ groupSensorPlumbing.add(hscGroup);
     conn2Bot.position.set(0, -5.125, 0);
     ribbon2Group.add(conn2Bot);
 
-    fullAssemblyGroup.add(ribbon2Group);
+    wireHarnessGroup.add(ribbon2Group);
 
     // =========================================================================
     // =========================================================================
@@ -2207,7 +2258,7 @@ groupSensorPlumbing.add(hscGroup);
       new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.85 })
     );
     sfmBoot.position.set(-21.0, 29.45, -5.6);
-    fullAssemblyGroup.add(sfmBoot);
+    wireHarnessGroup.add(sfmBoot);
 
     // Individual fanout leads from each gold pad through boot into conduit
     sfmPadX.forEach((px, i) => {
@@ -2217,7 +2268,7 @@ groupSensorPlumbing.add(hscGroup);
         new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.95, roughness: 0.15 })
       );
       solderDot.position.set(px, 29.45, -3.6);
-      fullAssemblyGroup.add(solderDot);
+      wireHarnessGroup.add(solderDot);
 
       // Front entry grommet collar on boot
       const frontGrommet = new THREE.Mesh(
@@ -2226,7 +2277,7 @@ groupSensorPlumbing.add(hscGroup);
       );
       frontGrommet.rotation.x = Math.PI / 2;
       frontGrommet.position.set(px, 29.45, -4.0);
-      fullAssemblyGroup.add(frontGrommet);
+      wireHarnessGroup.add(frontGrommet);
 
       // Dedicated lead wire: enters boot horizontally, emerges from rear, then routes into conduit spine
       const oz = (i - 1.5) * 0.35;
@@ -2305,7 +2356,7 @@ groupSensorPlumbing.add(hscGroup);
         new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.95, roughness: 0.15 })
       );
       solderJoint.position.set(pin.x, 56.15, pin.z);
-      fullAssemblyGroup.add(solderJoint);
+      wireHarnessGroup.add(solderJoint);
 
       const oz = (i - 1.5) * 0.35;
       wireHarnessGroup.add(createWireHarness([
@@ -2335,7 +2386,7 @@ groupSensorPlumbing.add(hscGroup);
         new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.95, roughness: 0.15 })
       );
       solderBead.position.set(px, 56.51, -4.2);
-      fullAssemblyGroup.add(solderBead);
+      wireHarnessGroup.add(solderBead);
 
       const oz = (i - 1.5) * 0.35;
       wireHarnessGroup.add(createWireHarness([
@@ -2367,7 +2418,7 @@ groupSensorPlumbing.add(hscGroup);
       new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 })
     );
     slfPlugHead.position.set(58.8, 28.0, -20.05);
-    fullAssemblyGroup.add(slfPlugHead);
+    wireHarnessGroup.add(slfPlugHead);
 
     slfPinOffsets.forEach((px, i) => {
       const py = 28.0 - px;
@@ -2380,7 +2431,7 @@ groupSensorPlumbing.add(hscGroup);
       );
       pinTerminal.rotation.z = Math.PI / 2;
       pinTerminal.position.set(58.8, py, -20.05);
-      fullAssemblyGroup.add(pinTerminal);
+      wireHarnessGroup.add(pinTerminal);
 
       wireHarnessGroup.add(createWireHarness([
         [58.5, py, -20.05],
@@ -2406,7 +2457,7 @@ groupSensorPlumbing.add(hscGroup);
       new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85 })
     );
     hscConnectorSocket.position.set(51.0, 12.0, -14.0);
-    fullAssemblyGroup.add(hscConnectorSocket);
+    wireHarnessGroup.add(hscConnectorSocket);
 
     hscPinY.forEach((py, i) => {
       // Solder sleeve collar on pin tip entering socket
@@ -2416,7 +2467,7 @@ groupSensorPlumbing.add(hscGroup);
       );
       pinCollar.rotation.x = Math.PI / 2;
       pinCollar.position.set(51.0, py, -14.5);
-      fullAssemblyGroup.add(pinCollar);
+      wireHarnessGroup.add(pinCollar);
 
       // All 4 wires emerge from socket, route directly to the right (+X) towards rear conduit spine at Z = -28.0,
       // completely avoiding crossing the sensor body, and drop down at X = 75.0 into header
@@ -2559,14 +2610,46 @@ groupSensorPlumbing.add(hscGroup);
       tagObject(wasteCartridge, "Used Waste Cartridge", "Collects post-sensing effluent and chemical waste safely.", "Click to Replace Cartridge", "cartridge", "waste");
     }
 
+    // Add all 22 granular subassemblies to full assembly
     fullAssemblyGroup.add(groupMouthpiece);
-    fullAssemblyGroup.add(groupIntakeChamber);
-    fullAssemblyGroup.add(groupLogicGate);
-    fullAssemblyGroup.add(groupUpperBridgeAero);
-    fullAssemblyGroup.add(groupPumps);
-    fullAssemblyGroup.add(groupSensorPlumbing);
-    fullAssemblyGroup.add(groupElectronics);
-    fullAssemblyGroup.add(reservoirRackGroup);
+    fullAssemblyGroup.add(groupSFM3300);
+    fullAssemblyGroup.add(groupSHT45);
+    fullAssemblyGroup.add(groupIntakeTube);
+    fullAssemblyGroup.add(groupStokesCone);
+    fullAssemblyGroup.add(groupStokesTrap);
+
+    fullAssemblyGroup.add(groupUpwardChimney);
+    fullAssemblyGroup.add(groupSDP31);
+    fullAssemblyGroup.add(groupLogicHousing);
+    fullAssemblyGroup.add(groupSCD41);
+    fullAssemblyGroup.add(groupLuminOx);
+
+    fullAssemblyGroup.add(groupBridgeChannel);
+    fullAssemblyGroup.add(groupAeroNozzles);
+    fullAssemblyGroup.add(groupAeroMembrane);
+    fullAssemblyGroup.add(groupFluidPins);
+    fullAssemblyGroup.add(groupPneumaticValves);
+
+    fullAssemblyGroup.add(groupPumpSolvent);
+    fullAssemblyGroup.add(groupPumpAir);
+    fullAssemblyGroup.add(groupPumpClean);
+
+    fullAssemblyGroup.add(groupCartridgeRack);
+    fullAssemblyGroup.add(groupCartridgeSolvent);
+    fullAssemblyGroup.add(groupCartridgeClean);
+    fullAssemblyGroup.add(groupCartridgeWaste);
+
+    fullAssemblyGroup.add(groupDropPlumbing);
+    fullAssemblyGroup.add(groupSLF3S);
+    fullAssemblyGroup.add(groupHSC);
+
+    fullAssemblyGroup.add(groupADG704);
+    fullAssemblyGroup.add(groupADuCM355);
+    fullAssemblyGroup.add(groupCM5);
+
+    fullAssemblyGroup.add(fluidTubingGroup);
+    fullAssemblyGroup.add(ribbon1Group);
+    fullAssemblyGroup.add(ribbon2Group);
     fullAssemblyGroup.add(wireHarnessGroup);
     fullAssemblyGroup.add(clampGroup);
 
@@ -3214,9 +3297,7 @@ groupSensorPlumbing.add(hscGroup);
     if (!obj) return;
     obj.userData = { name, use, action, type, id };
     obj.traverse((child) => {
-      if (child.isMesh) {
-        child.userData = { name, use, action, type, id };
-      }
+      child.userData = { name, use, action, type, id };
     });
   }
 
@@ -3662,44 +3743,251 @@ groupSensorPlumbing.add(hscGroup);
     }
   }
 
+  // =========================================================================
+  // DYNAMIC SPREAD & EXPLODED VIEW ENGINE (CONTINUOUS 0-100% SCALE)
+  // =========================================================================
+  currentSpreadFactor = 0;
+  let spreadTween = null;
+
+  // Modular 3D spread offsets for all individual parts (0 touching parts, complete exploded CAD view)
+  const spreadVectors = {
+    mouthpiece:         { x: -170, y: 0,   z: 0 },
+    sfm3300:            { x: -120, y: 15,  z: 25 },
+    sht45:              { x: -85,  y: 45,  z: 30 },
+    intakeTube:         { x: -80,  y: 0,   z: 0 },
+    stokesCone:         { x: -45,  y: -18, z: -10 },
+    stokesTrap:         { x: -75,  y: -60, z: -35 },
+
+    upwardChimney:      { x: -40,  y: 52,  z: 0 },
+    sdp31:              { x: -70,  y: 80,  z: 30 },
+    logicHousing:       { x: -25,  y: 98,  z: 0 },
+    scd41:              { x: -60,  y: 130, z: 20 },
+    luminOx:            { x: 15,   y: 130, z: 20 },
+
+    bridgeChannel:      { x: 45,   y: 85,  z: 0 },
+    aeroNozzles:        { x: 45,   y: 135, z: 25 },
+    aeroMembrane:       { x: 45,   y: 110, z: 25 },
+    fluidPins:          { x: 20,   y: 105, z: 35 },
+    pneumaticValves:    { x: 85,   y: 105, z: 15 },
+
+    pumpSolvent:        { x: -20,  y: 55,  z: -80 },
+    pumpAir:            { x: 15,   y: 55,  z: -80 },
+    pumpClean:          { x: 50,   y: 55,  z: -80 },
+
+    cartridgeRack:      { x: -55,  y: -95, z: 45 },
+    cartridgeSolvent:   { x: -90,  y: -60, z: 65 },
+    cartridgeClean:     { x: -55,  y: -60, z: 65 },
+    cartridgeWaste:     { x: -20,  y: -60, z: 65 },
+
+    dropPlumbing:       { x: 70,   y: 35,  z: -50 },
+    slf3s:              { x: 70,   y: 0,   z: -60 },
+    hsc:                { x: 70,   y: -40, z: -60 },
+
+    adg704:             { x: 115,  y: 38,  z: -15 },
+    aducm355:           { x: 115,  y: -18, z: -15 },
+    cm5:                { x: 115,  y: -75, z: -25 }
+  };
+
+  function applySpreadFactor(t) {
+    currentSpreadFactor = THREE.MathUtils.clamp(t, 0, 1);
+    isPartsSpread = currentSpreadFactor > 0.02;
+
+    const pct = Math.round(currentSpreadFactor * 100);
+    if (labelSpreadPct) labelSpreadPct.textContent = `${pct}%`;
+    if (sliderSpread && Math.abs(parseFloat(sliderSpread.value) - pct) > 0.5) {
+      sliderSpread.value = pct;
+    }
+
+    if (btnToggleSpread && labelSpread) {
+      if (currentSpreadFactor > 0.02) {
+        labelSpread.textContent = "Reassemble Parts";
+        btnToggleSpread.classList.add('active');
+      } else {
+        labelSpread.textContent = "Exploded View";
+        btnToggleSpread.classList.remove('active');
+      }
+    }
+
+    // Completely hide outer case and front dashboard in exploded view
+    if (outerCaseGroup) {
+      if (currentSpreadFactor > 0.01) {
+        outerCaseGroup.visible = false;
+      } else {
+        outerCaseGroup.visible = !isCaseOpen;
+      }
+    }
+
+    // Hide wire harnesses and fluid tubing in exploded view
+    if (wireHarnessGroup) wireHarnessGroup.visible = currentSpreadFactor > 0.01 ? false : isWiresVisible;
+    if (clampGroup) clampGroup.visible = currentSpreadFactor > 0.01 ? false : isWiresVisible;
+    if (fluidTubingGroup) fluidTubingGroup.visible = currentSpreadFactor > 0.01 ? false : isWiresVisible;
+    if (ribbon1Group) ribbon1Group.visible = currentSpreadFactor > 0.01 ? false : isWiresVisible;
+    if (ribbon2Group) ribbon2Group.visible = currentSpreadFactor > 0.01 ? false : isWiresVisible;
+
+    // Helper to position any group smoothly
+    const setPos = (grp, vec) => {
+      if (grp && vec) {
+        grp.position.set(
+          vec.x * currentSpreadFactor,
+          vec.y * currentSpreadFactor,
+          vec.z * currentSpreadFactor
+        );
+      }
+    };
+
+    // 1. Intake
+    if (groupMouthpiece && !isMouthpieceEjected) setPos(groupMouthpiece, spreadVectors.mouthpiece);
+    setPos(groupSFM3300, spreadVectors.sfm3300);
+    setPos(groupSHT45, spreadVectors.sht45);
+    setPos(groupIntakeTube, spreadVectors.intakeTube);
+    setPos(groupStokesCone, spreadVectors.stokesCone);
+    setPos(groupStokesTrap, spreadVectors.stokesTrap);
+
+    // 2. Logic Gate & Sensors
+    setPos(groupUpwardChimney, spreadVectors.upwardChimney);
+    setPos(groupSDP31, spreadVectors.sdp31);
+    setPos(groupLogicHousing, spreadVectors.logicHousing);
+    setPos(groupSCD41, spreadVectors.scd41);
+    setPos(groupLuminOx, spreadVectors.luminOx);
+
+    // 3. AeroCapture & Nozzles
+    setPos(groupBridgeChannel, spreadVectors.bridgeChannel);
+    setPos(groupAeroNozzles, spreadVectors.aeroNozzles);
+    setPos(groupAeroMembrane, spreadVectors.aeroMembrane);
+    setPos(groupFluidPins, spreadVectors.fluidPins);
+    setPos(groupPneumaticValves, spreadVectors.pneumaticValves);
+
+    // 4. Pumps
+    setPos(groupPumpSolvent, spreadVectors.pumpSolvent);
+    setPos(groupPumpAir, spreadVectors.pumpAir);
+    setPos(groupPumpClean, spreadVectors.pumpClean);
+
+    // 5. Cartridges & Dock
+    setPos(groupCartridgeRack, spreadVectors.cartridgeRack);
+    setPos(groupCartridgeSolvent, spreadVectors.cartridgeSolvent);
+    setPos(groupCartridgeClean, spreadVectors.cartridgeClean);
+    setPos(groupCartridgeWaste, spreadVectors.cartridgeWaste);
+
+    // 6. Sensor Plumbing & Transducers
+    setPos(groupDropPlumbing, spreadVectors.dropPlumbing);
+    setPos(groupSLF3S, spreadVectors.slf3s);
+    setPos(groupHSC, spreadVectors.hsc);
+
+    // 7. Electronics Stack
+    setPos(groupADG704, spreadVectors.adg704);
+    setPos(groupADuCM355, spreadVectors.aducm355);
+    setPos(groupCM5, spreadVectors.cm5);
+  }
+
+  function animateSpreadTo(targetT) {
+    if (spreadTween) spreadTween.kill();
+    const animObj = { t: currentSpreadFactor };
+    spreadTween = gsap.to(animObj, {
+      t: targetT,
+      duration: 0.85,
+      ease: "power2.out",
+      onUpdate: () => applySpreadFactor(animObj.t)
+    });
+  }
+
   function toggleSpreadParts() {
     isPartsSpread = !isPartsSpread;
 
     if (window.gsap) {
       if (isPartsSpread) {
-        if (!isCaseOpen) toggleCase(true);
-
+        // In Exploded View: Hide outer case, screen, wiring, and fluid tubes completely
+        outerCaseGroup.visible = false;
         wireHarnessGroup.visible = false;
         clampGroup.visible = false;
+        if (fluidTubingGroup) fluidTubingGroup.visible = false;
+        if (ribbon1Group) ribbon1Group.visible = false;
+        if (ribbon2Group) ribbon2Group.visible = false;
 
-        if (!isMouthpieceEjected) gsap.to(groupMouthpiece.position, { x: -50, duration: 1.0, ease: "power2.out" });
-        gsap.to(groupIntakeChamber.position, { x: -20, duration: 1.0, ease: "power2.out" });
-        gsap.to(groupLogicGate.position, { y: 45, duration: 1.0, ease: "power2.out" });
-        gsap.to(groupUpperBridgeAero.position, { x: 25, y: 35, duration: 1.0, ease: "power2.out" });
-        gsap.to(groupPumps.position, { x: -25, y: 30, z: -20, duration: 1.0, ease: "power2.out" });
-        gsap.to(groupSensorPlumbing.position, { x: 50, y: -20, z: -15, duration: 1.0, ease: "power2.out" });
-        gsap.to(groupElectronics.position, { y: -40, z: -30, duration: 1.0, ease: "power2.out" });
-        gsap.to(reservoirRackGroup.position, { x: -40, y: -35, z: 20, duration: 1.0, ease: "power2.out" });
+        // 1. Pneumatic Intake Train
+        if (!isMouthpieceEjected) gsap.to(groupMouthpiece.position, { x: -170, y: 0, z: 0, duration: 1.1, ease: "power2.out" });
+        gsap.to(groupSFM3300.position, { x: -120, y: 15, z: 25, duration: 1.1, ease: "power2.out" });
+        gsap.to(groupSHT45.position, { x: -85, y: 45, z: 30, duration: 1.1, ease: "power2.out" });
+        gsap.to(groupIntakeTube.position, { x: -80, y: 0, z: 0, duration: 1.1, ease: "power2.out" });
+        gsap.to(groupStokesCone.position, { x: -45, y: -18, z: -10, duration: 1.1, ease: "power2.out" });
+        gsap.to(groupStokesTrap.position, { x: -75, y: -60, z: -35, duration: 1.1, ease: "power2.out" });
 
-        labelSpread.textContent = "Reassemble Parts";
-        btnToggleSpread.classList.add('active');
+        // 2. Gas Logic & Capnography Manifold
+        gsap.to(groupUpwardChimney.position, { x: -40, y: 52, z: 0, duration: 1.1, ease: "power2.out" });
+        gsap.to(groupSDP31.position, { x: -70, y: 80, z: 30, duration: 1.1, ease: "power2.out" });
+        gsap.to(groupLogicHousing.position, { x: -25, y: 98, z: 0, duration: 1.1, ease: "power2.out" });
+        gsap.to(groupSCD41.position, { x: -60, y: 130, z: 20, duration: 1.1, ease: "power2.out" });
+        gsap.to(groupLuminOx.position, { x: 15, y: 130, z: 20, duration: 1.1, ease: "power2.out" });
+
+        // 3. AeroCapture Nozzles, Membrane & Valves
+        gsap.to(groupBridgeChannel.position, { x: 45, y: 85, z: 0, duration: 1.1, ease: "power2.out" });
+        gsap.to(groupAeroNozzles.position, { x: 45, y: 135, z: 25, duration: 1.1, ease: "power2.out" });
+        gsap.to(groupAeroMembrane.position, { x: 45, y: 110, z: 25, duration: 1.1, ease: "power2.out" });
+        gsap.to(groupFluidPins.position, { x: 20, y: 105, z: 35, duration: 1.1, ease: "power2.out" });
+        gsap.to(groupPneumaticValves.position, { x: 85, y: 105, z: 15, duration: 1.1, ease: "power2.out" });
+
+        // 4. Microfluidic Pumps
+        gsap.to(groupPumpSolvent.position, { x: -20, y: 55, z: -80, duration: 1.1, ease: "power2.out" });
+        gsap.to(groupPumpAir.position, { x: 15, y: 55, z: -80, duration: 1.1, ease: "power2.out" });
+        gsap.to(groupPumpClean.position, { x: 50, y: 55, z: -80, duration: 1.1, ease: "power2.out" });
+
+        // 5. Reagent Bay & 3 Individual Cartridges
+        gsap.to(groupCartridgeRack.position, { x: -55, y: -95, z: 45, duration: 1.1, ease: "power2.out" });
+        gsap.to(groupCartridgeSolvent.position, { x: -90, y: -60, z: 65, duration: 1.1, ease: "power2.out" });
+        gsap.to(groupCartridgeClean.position, { x: -55, y: -60, z: 65, duration: 1.1, ease: "power2.out" });
+        gsap.to(groupCartridgeWaste.position, { x: -20, y: -60, z: 65, duration: 1.1, ease: "power2.out" });
+
+        // 6. Fluid Plumbing & Liquid Sensors
+        gsap.to(groupDropPlumbing.position, { x: 70, y: 35, z: -50, duration: 1.1, ease: "power2.out" });
+        gsap.to(groupSLF3S.position, { x: 70, y: 0, z: -60, duration: 1.1, ease: "power2.out" });
+        gsap.to(groupHSC.position, { x: 70, y: -40, z: -60, duration: 1.1, ease: "power2.out" });
+
+        // 7. 3-Tier Electronics Stack
+        gsap.to(groupADG704.position, { x: 115, y: 38, z: -15, duration: 1.1, ease: "power2.out" });
+        gsap.to(groupADuCM355.position, { x: 115, y: -18, z: -15, duration: 1.1, ease: "power2.out" });
+        gsap.to(groupCM5.position, { x: 115, y: -75, z: -25, duration: 1.1, ease: "power2.out" });
+
+        // Smooth camera track for panoramic exploded CAD perspective
+        gsap.to(camera.position, { x: 55, y: 60, z: 300, duration: 1.2, ease: "power2.out" });
+        gsap.to(controls.target, { x: 20, y: 15, z: -5, duration: 1.2, ease: "power2.out" });
+
+        labelSpread.textContent = "Reassemble View";
+        btnToggleSpread.classList.add("active");
       } else {
-        if (!isMouthpieceEjected) gsap.to(groupMouthpiece.position, { x: 0, y: 0, z: 0, duration: 0.8, ease: "power2.out" });
-        gsap.to(groupIntakeChamber.position, { x: 0, y: 0, z: 0, duration: 0.8, ease: "power2.out" });
-        gsap.to(groupLogicGate.position, { x: 0, y: 0, z: 0, duration: 0.8, ease: "power2.out" });
-        gsap.to(groupUpperBridgeAero.position, { x: 0, y: 0, z: 0, duration: 0.8, ease: "power2.out" });
-        gsap.to(groupPumps.position, { x: 0, y: 0, z: 0, duration: 0.8, ease: "power2.out" });
-        gsap.to(groupSensorPlumbing.position, { x: 0, y: 0, z: 0, duration: 0.8, ease: "power2.out" });
-        gsap.to(groupElectronics.position, { x: 0, y: 0, z: 0, duration: 0.8, ease: "power2.out" });
-        gsap.to(reservoirRackGroup.position, { x: 0, y: 0, z: 0, duration: 0.8, ease: "power2.out", onComplete: () => {
+        // Restore all components to unified resting positions
+        const allGroups = [
+          groupMouthpiece, groupSFM3300, groupSHT45, groupIntakeTube, groupStokesCone, groupStokesTrap,
+          groupUpwardChimney, groupSDP31, groupLogicHousing, groupSCD41, groupLuminOx,
+          groupBridgeChannel, groupAeroNozzles, groupAeroMembrane, groupFluidPins, groupPneumaticValves,
+          groupPumpSolvent, groupPumpAir, groupPumpClean,
+          groupCartridgeRack, groupCartridgeSolvent, groupCartridgeClean, groupCartridgeWaste,
+          groupDropPlumbing, groupSLF3S, groupHSC,
+          groupADG704, groupADuCM355, groupCM5
+        ];
+
+        allGroups.forEach(grp => {
+          if (grp && (grp !== groupMouthpiece || !isMouthpieceEjected)) {
+            gsap.to(grp.position, { x: 0, y: 0, z: 0, duration: 0.9, ease: "power2.out" });
+          }
+        });
+
+        // Restore normal camera perspective
+        gsap.to(camera.position, { x: 12, y: 28, z: 205, duration: 1.0, ease: "power2.out" });
+        gsap.to(controls.target, { x: 12, y: 26, z: 0, duration: 1.0, ease: "power2.out", onComplete: () => {
+          // Restore case visibility if it was on
+          if (!isCaseOpen) {
+            outerCaseGroup.visible = true;
+          }
           if (isWiresVisible) {
             wireHarnessGroup.visible = true;
             clampGroup.visible = true;
+            if (fluidTubingGroup) fluidTubingGroup.visible = true;
+            if (ribbon1Group) ribbon1Group.visible = true;
+            if (ribbon2Group) ribbon2Group.visible = true;
           }
         }});
 
-        labelSpread.textContent = "Spread Parts";
-        btnToggleSpread.classList.remove('active');
+        labelSpread.textContent = "Exploded View";
+        btnToggleSpread.classList.remove("active");
       }
     }
   }
@@ -3764,37 +4052,48 @@ groupSensorPlumbing.add(hscGroup);
 
     const interactables = [];
     if (groupMouthpiece && groupMouthpiece.visible) interactables.push(groupMouthpiece);
-    if (outerCaseGroup && outerCaseGroup.visible) interactables.push(outerCaseGroup);
-    if (fullAssemblyGroup) interactables.push(fullAssemblyGroup);
+    // Outer case is ONLY interactable when NOT in exploded view and case is visible
+    if (outerCaseGroup && outerCaseGroup.visible && !isPartsSpread) interactables.push(outerCaseGroup);
+    if (fullAssemblyGroup && fullAssemblyGroup.visible) interactables.push(fullAssemblyGroup);
 
     const intersects = raycaster.intersectObjects(interactables, true);
 
-    if (intersects.length > 0) {
-      let obj = intersects[0].object;
-      while (obj && (!obj.userData || !obj.userData.name) && obj.parent && obj !== scene) {
-        obj = obj.parent;
+    for (let i = 0; i < intersects.length; i++) {
+      let hit = intersects[i].object;
+      if (!hit || hit.visible === false) continue;
+
+      // Find nearest tagged ancestor
+      let curr = hit;
+      let data = null;
+      while (curr && curr !== scene && curr !== fullAssemblyGroup && curr !== outerCaseGroup) {
+        if (curr.userData && curr.userData.name) {
+          data = curr.userData;
+          break;
+        }
+        curr = curr.parent;
       }
 
-      hoveredObject = obj;
-      const data = obj.userData || {};
+      if (data && data.name) {
+        hoveredObject = curr || hit;
+        tooltipTitle.textContent = data.name;
+        tooltipUse.textContent = data.use || "";
 
-      tooltipTitle.textContent = data.name || "Microfluidic Subsystem";
-      tooltipUse.textContent = data.use || "Engineered functional hardware component.";
+        partTooltip.style.left = `${event.clientX}px`;
+        partTooltip.style.top = `${event.clientY}px`;
+        partTooltip.classList.remove("hidden");
 
-      partTooltip.style.left = `${event.clientX}px`;
-      partTooltip.style.top = `${event.clientY}px`;
-      partTooltip.classList.remove('hidden');
-
-      if (data.type === 'mouthpiece') {
-        document.body.style.cursor = 'pointer';
-      } else {
-        document.body.style.cursor = 'default';
+        if (data.type === "mouthpiece") {
+          document.body.style.cursor = "pointer";
+        } else {
+          document.body.style.cursor = "default";
+        }
+        return;
       }
-    } else {
-      hoveredObject = null;
-      partTooltip.classList.add('hidden');
-      document.body.style.cursor = 'default';
     }
+
+    hoveredObject = null;
+    partTooltip.classList.add("hidden");
+    document.body.style.cursor = "default";
   }
 
   function onSceneDoubleClick(event) {
@@ -3838,6 +4137,14 @@ groupSensorPlumbing.add(hscGroup);
       btnToggleWires.addEventListener('click', () => toggleWires());
     }
     if (btnToggleSpread) btnToggleSpread.addEventListener('click', () => toggleSpreadParts());
+
+    if (sliderSpread) {
+      sliderSpread.addEventListener('input', (e) => {
+        if (spreadTween) spreadTween.kill();
+        const t = parseFloat(e.target.value) / 100;
+        applySpreadFactor(t);
+      });
+    }
   }
 
   function onWindowResize() {

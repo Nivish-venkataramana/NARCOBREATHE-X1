@@ -10,7 +10,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20">
+  <link rel="stylesheet" href="style.css?v=21">
   <!-- Three.js, OrbitControls and GSAP for ultra-smooth animations -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -54,15 +54,24 @@
           <span id="label-wires">Wires: Visible</span>
         </button>
 
-        <button class="mode-btn" id="btn-toggle-spread" title="Spread / Explode Parts into Separate Inspection Views">
+        <button class="mode-btn" id="btn-toggle-spread" title="CAD Exploded View: Disassemble all components along projection axes">
           <i data-lucide="layers"></i>
-          <span id="label-spread">Spread Parts</span>
+          <span id="label-spread">Exploded View</span>
         </button>
+
+        <!-- Dynamic Separation Percentage Scale Slider -->
+        <div class="spread-slider-wrap" title="Slide to adjust component separation distance">
+          <div class="spread-slider-header">
+            <span>Separation:</span>
+            <span id="label-spread-pct">0%</span>
+          </div>
+          <input type="range" id="slider-spread" min="0" max="100" value="0" step="1" class="spread-range-slider">
+        </div>
       </div>
     </main>
   </div>
 
-  <script src="app.js?v=28"></script>
+  <script src="app.js?v=37"></script>
 </body>
 
 </html>

@@ -68,17 +68,18 @@ body {
    ========================================================================== */
 .part-tooltip {
   position: absolute;
-  z-index: 40;
+  z-index: 100;
   pointer-events: none;
-  background: rgba(16, 16, 22, 0.30) !important;
+  background: rgba(16, 16, 22, 0.70) !important;
   backdrop-filter: blur(20px) saturate(180%) !important;
   -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
-  border: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
   border-radius: 10px;
   padding: 12px 16px;
   max-width: 320px;
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
-  transition: opacity 0.15s ease, transform 0.15s ease;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.50);
+  transition: none !important;
+  will-change: top, left;
   transform: translate(15px, 15px);
 }
 
@@ -170,3 +171,74 @@ body {
 
 
 
+
+
+/* ==========================================================================
+   SPREAD / EXPLOSION PERCENTAGE SLIDER DOCK CONTROLS
+   ========================================================================== */
+.spread-slider-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 4px;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  min-width: 170px;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.spread-slider-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.72rem;
+  color: #a1a1aa;
+  font-family: var(--font-mono);
+}
+
+.spread-slider-header span:last-child {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.spread-range-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  background: #3f3f46;
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+  margin: 3px 0;
+}
+
+.spread-range-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #ffffff;
+  cursor: pointer;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.85);
+  transition: transform 0.15s ease;
+}
+
+.spread-range-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.25);
+}
+
+.spread-range-slider::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border: none;
+  border-radius: 50%;
+  background: #ffffff;
+  cursor: pointer;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.85);
+  transition: transform 0.15s ease;
+}
