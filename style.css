@@ -258,3 +258,259 @@ body {
   box-shadow: 0 0 8px rgba(255, 255, 255, 0.85);
   transition: transform 0.15s ease;
 }
+
+/* ==========================================================================
+   DEMO FLOW WORKING SIMULATION DUAL-PANEL HUD OVERLAY
+   ========================================================================== */
+.demo-flow-hud {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 999;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 24px;
+  box-sizing: border-box;
+  pointer-events: none;
+  transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.35s ease;
+  user-select: none;
+}
+
+.demo-flow-hud.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.demo-hud-left {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 300px;
+  max-width: calc(100vw - 48px);
+  max-height: calc(100vh - 48px);
+  pointer-events: auto;
+  overflow-y: auto;
+}
+
+.demo-card {
+  background: rgba(9, 9, 11, 0.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid #27272a;
+  border-radius: 12px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Particle & Fluid Legend Card */
+.demo-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #27272a;
+  padding-bottom: 8px;
+}
+
+.demo-card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #a1a1aa;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.demo-card-title i {
+  width: 13px;
+  height: 13px;
+  color: #38bdf8;
+}
+
+.demo-legend-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  line-height: 1.2;
+}
+
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dot-white { background: #f8fafc; }
+.dot-yellow { background: #eab308; }
+.dot-red { background: #dc2626; }
+.dot-purple { background: #9333ea; }
+.dot-purple-red { background: linear-gradient(135deg, #9333ea, #dc2626); }
+.dot-dark-purple { background: #4a044e; }
+.dot-blue { background: #2563eb; }
+
+.legend-name {
+  font-family: var(--font-mono);
+  font-size: 0.73rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.legend-role {
+  color: #a1a1aa;
+  font-size: 0.72rem;
+  margin-left: auto;
+  text-align: right;
+}
+
+/* Controls Card */
+.demo-hud-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.demo-hud-badge {
+  display: inline-flex;
+  align-items: center;
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #a1a1aa;
+}
+
+.demo-stage-text {
+  color: #a1a1aa;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.demo-hud-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+
+.demo-ctrl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: #a1a1aa;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  outline: none;
+}
+
+.demo-ctrl-btn:hover {
+  background: transparent;
+  color: #ffffff;
+  border: none;
+  box-shadow: none;
+  transform: scale(1.15);
+}
+
+.demo-ctrl-btn i, .demo-ctrl-btn svg {
+  width: 17px;
+  height: 17px;
+}
+
+.demo-ctrl-btn.play-btn {
+  background: transparent;
+  color: #ffffff;
+  border: none;
+  box-shadow: none;
+  width: 36px;
+  height: 36px;
+}
+
+.demo-ctrl-btn.play-btn i, .demo-ctrl-btn.play-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.demo-ctrl-btn.play-btn:hover {
+  background: transparent;
+  color: #38bdf8;
+  border: none;
+  box-shadow: none;
+  transform: scale(1.22);
+}
+
+.demo-ctrl-btn.close-btn {
+  width: 24px;
+  height: 24px;
+}
+
+.demo-hud-progress-bar {
+  width: 100%;
+  height: 4px;
+  background: #27272a;
+  border-radius: 2px;
+  overflow: hidden;
+  margin-top: 2px;
+}
+
+.demo-hud-progress-fill {
+  width: 0%;
+  height: 100%;
+  background: #38bdf8;
+  border-radius: 2px;
+  transition: width 0.1s linear;
+}
+
+/* Stage Explanation Card (Right Side) */
+.demo-explanation-tag {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #38bdf8;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.demo-hud-title {
+  font-family: var(--font-sans);
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+}
+
+.demo-hud-desc {
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: #a1a1aa;
+}

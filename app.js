@@ -58,22 +58,32 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnToggleCase = document.getElementById('btn-toggle-case');
   const btnToggleWires = document.getElementById('btn-toggle-wires');
   const btnToggleSpread = document.getElementById('btn-toggle-spread');
+  const btnToggleDemo = document.getElementById('btn-toggle-demo');
   const labelCase = document.getElementById('label-case');
   const labelWires = document.getElementById('label-wires');
   const labelSpread = document.getElementById('label-spread');
+  const labelDemo = document.getElementById('label-demo');
   const sliderSpread = document.getElementById('slider-spread');
   const labelSpreadPct = document.getElementById('label-spread-pct');
   const partTooltip = document.getElementById('part-tooltip');
   const tooltipTitle = document.getElementById('tooltip-title');
   const tooltipUse = document.getElementById('tooltip-use');
 
-  initThree();
-  initUI();
-  animate();
+  // Demo Flow HUD Elements
+  const demoFlowHud = document.getElementById('demo-flow-hud');
+  const demoStageIndicator = document.getElementById('demo-stage-indicator');
+  const demoTitle = document.getElementById('demo-title');
+  const demoDesc = document.getElementById('demo-desc');
+  const demoProgressFill = document.getElementById('demo-progress-fill');
+  const demoBtnPrev = document.getElementById('demo-btn-prev');
+  const demoBtnPlay = document.getElementById('demo-btn-play');
+  const demoBtnNext = document.getElementById('demo-btn-next');
+  const demoBtnSpeed = document.getElementById('demo-btn-speed');
+  const demoBtnClose = document.getElementById('demo-btn-close');
+  const demoPlayIcon = document.getElementById('demo-play-icon');
 
-  if (window.lucide) {
-    window.lucide.createIcons();
-  }
+  let demoFlowEngine;
+  const clock = new THREE.Clock();
 
   function initThree() {
     scene = new THREE.Scene();
@@ -119,6 +129,9 @@ document.addEventListener('DOMContentLoaded', () => {
     initScreenTexture();
     buildUnifiedAssembly();
     buildOuterCase();
+
+    demoFlowEngine = new DemoFlowEngine();
+    scene.add(demoFlowEngine.group);
 
     setMode('xray');
 
@@ -1006,14 +1019,15 @@ function buildUnifiedAssembly() {
 
     const chOuter = new THREE.Mesh(new THREE.BoxGeometry(chW, chH, chD), acrylicMat);
     chOuter.position.set(56.0, 42.0, 0);
-    tagObject(chOuter, "AeroCapture Impaction Chamber", "Impaction chamber housing 21-jet nozzle array and porous capture membrane."); groupBridgeChannel.add(chOuter);
+    tagObject(chOuter, "AeroCapture Impaction Chamber", "Impaction chamber housing 21-jet nozzle array and porous capture membrane.");
+    groupAeroNozzles.add(chOuter);
 
     const chInner = new THREE.Mesh(
       new THREE.BoxGeometry(chW - wall * 2, chH - wall * 2, chD - wall * 2),
       acrylicMat
     );
     chInner.position.set(56.0, 42.0, 0);
-    groupBridgeChannel.add(chInner);
+    groupAeroNozzles.add(chInner);
 
     // 1. SOLID MULTI-NOZZLE MANIFOLD PLATE: Spans across chamber ceiling at Y = 47.5
     const nozzlePlate = new THREE.Mesh(
@@ -1075,6 +1089,7 @@ function buildUnifiedAssembly() {
       membraneMat
     );
     membrane.position.set(56.0, 41.0, 0);
+    membrane.name = "porous_membrane";
     tagObject(membrane, "Porous Collection Membrane", "Porous micro-filtration substrate that traps and concentrates impacted drug aerosol particles from the breath stream for chemical solvent elution.");
     groupAeroMembrane.add(membrane);
 
@@ -1191,21 +1206,14 @@ groupPumpClean.add(cleanPump);
     // (H) PORTS, REAR CAPILLARY LINE & DROP PLUMBING (Situated Below Membrane at Y = 36.5)
     // =========================================================================
     
-    // 1. REAR EXIT & SMOOTH CURVED CAPILLARY ELBOW INTO SLF3S (Z: -10.0 -> -22.0, Y: 36.5 -> 32.75)
-    const capRearCurve = new THREE.CurvePath();
-    capRearCurve.add(new THREE.LineCurve3(
-      new THREE.Vector3(56.0, 36.5, -10.0),
-      new THREE.Vector3(56.0, 36.5, -18.25)
-    ));
-    const capArcSteps = 24;
-    for (let i = 0; i < capArcSteps; i++) {
-      const a1 = Math.PI / 2 + (i / capArcSteps) * (Math.PI / 2);
-      const a2 = Math.PI / 2 + ((i + 1) / capArcSteps) * (Math.PI / 2);
-      capRearCurve.add(new THREE.LineCurve3(
-        new THREE.Vector3(56.0, 32.75 + 3.75 * Math.sin(a1), -18.25 + 3.75 * Math.cos(a1)),
-        new THREE.Vector3(56.0, 32.75 + 3.75 * Math.sin(a2), -18.25 + 3.75 * Math.cos(a2))
-      ));
-    }
+    // 1. REAR EXIT & SMOOTH CURVED CAPILLARY ELBOW INTO SLF3S (Situated ABOVE Membrane at Y = 43.5, Z: -10.0 -> -22.0)
+    const capRearCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(56.0, 43.5, -10.0), // Exit port from AeroCapture rear wall situated above porous membrane
+      new THREE.Vector3(56.0, 43.5, -16.0), // Horizontal rear run
+      new THREE.Vector3(56.0, 41.5, -19.5), // Smooth 90-degree downward bend
+      new THREE.Vector3(56.0, 36.5, -21.8), // Vertical drop transition
+      new THREE.Vector3(56.0, 32.75, -22.0) // Top entrance of Sensirion SLF3S
+    ]);
 
     const capTubeRearOuter = new THREE.Mesh(
       new THREE.TubeGeometry(capRearCurve, 48, 1.0, 24, false),
@@ -1220,13 +1228,13 @@ groupPumpClean.add(cleanPump);
     );
     groupDropPlumbing.add(capTubeRearInner);
 
-    // [VALVE 1] Sensor Capillary Microfluidic Solenoid Delivery Valve (at Rear Exit [56.0, 36.5, -10.0])
+    // [VALVE 1] Sensor Capillary Microfluidic Solenoid Delivery Valve (at Rear Exit [56.0, 43.5, -10.0])
     const capValveBody = new THREE.Mesh(
       new THREE.CylinderGeometry(2.2, 2.2, 1.5, 24),
       valveMat
     );
     capValveBody.rotation.x = Math.PI / 2;
-    capValveBody.position.set(56.0, 36.5, -10.0);
+    capValveBody.position.set(56.0, 43.5, -10.0);
     tagObject(capValveBody, "Capillary Solenoid Delivery Valve", "Precision gating valve regulating the transfer of dissolved drug sample from the collection chamber into the sensor channel.");
     groupPneumaticValves.add(capValveBody);
 
@@ -1234,7 +1242,7 @@ groupPumpClean.add(cleanPump);
       new THREE.BoxGeometry(2.2, 2.5, 1.8),
       valveMat
     );
-    capValveActuator.position.set(56.0, 38.3, -10.0);
+    capValveActuator.position.set(56.0, 45.3, -10.0);
     capValveActuatorRef = capValveActuator;
     tagObject(capValveActuator, "Capillary Valve Actuator", "Electromagnetic solenoid actuator driving micro-plunger flow gating.");
     groupPneumaticValves.add(capValveActuator);
@@ -1535,6 +1543,7 @@ groupHSC.add(hscGroup);
       new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 })
     );
     wellCavity.position.set(0, 0.65, 0);
+    wellCavity.name = "nanomip_well_cavity";
     wellGroup.add(wellCavity);
 
     // Gold Sensing Electrode at bottom of well
@@ -1748,6 +1757,7 @@ groupHSC.add(hscGroup);
         fluidMat
       );
       fluidMesh.position.set(0, -10.0 + fluidHeight / 2, 0);
+      fluidMesh.name = "cartridge_fluid";
       bGroup.add(fluidMesh);
 
       // Graduated Measurement Lines (White rings on glass front)
@@ -2579,11 +2589,19 @@ groupHSC.add(hscGroup);
     // -------------------------------------------------------------------------
     // 9. SOLENOID ACTUATOR VALVES CONTROL HARNESSES
     // -------------------------------------------------------------------------
-    // Valve 1 (Rear Capillary Valve at [56.0, 36.5, -10.0])
-    // Offsets laterally to X = 60.5 to bypass the drop tube at [56.0, -22.0] with zero collision
+    // Valve 1 (Rear Capillary Valve Solenoid Actuator at [56.0, 45.3, -10.0])
+    const capValveTerminal = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.35, 0.35, 0.5, 12),
+      new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.5 })
+    );
+    capValveTerminal.position.set(56.0, 46.55, -10.0);
+    wireHarnessGroup.add(capValveTerminal);
+
+    // Offsets laterally to X = 60.5 to bypass the drop tube with zero collision
     wireHarnessGroup.add(createWireHarness([
-      [56.0, 39.5, -10.0],
-      [60.5, 40.0, -12.0],
+      [56.0, 46.55, -10.0],
+      [56.0, 47.5, -10.0],
+      [60.5, 47.5, -12.0],
       [60.5, 40.0, -28.0],
       [68.0, 25.0, -28.0],
       [75.0, 15.0, -28.0],
@@ -2833,6 +2851,1070 @@ groupHSC.add(hscGroup);
     });
   }
 
+  // =========================================================================
+  // DEMO WORKING FLOW SIMULATION ENGINE (7-STAGE COMPLETE OPERATIONAL CYCLE)
+  // =========================================================================
+  const DEMO_STAGES = [
+    {
+      id: 1,
+      title: "1. Breath Intake & Saliva Chamber Inertial Separation",
+      desc: "User exhales: Blue Air, Red Aerosols, and Yellow Saliva particles flow into the Saliva Collection Chamber. Yellow saliva droplets deposit into the trap; after 1s separation, Blue Air + Red Aerosols deflect upwards.",
+      duration: 2.3,
+      cameraPos: { x: -35, y: 32, z: 85 },
+      cameraTarget: { x: 5, y: 17, z: 0 },
+      flowRate: 29.8,
+      co2: 1.2,
+      o2: 19.5,
+      sht_rh: 95,
+      sht_temp: 35.1,
+      sdp: 1.2,
+      slf: 0.0,
+      hsc: 0,
+      scanPct: 0
+    },
+    {
+      id: 2,
+      title: "2. Upward Flow & Alveolar Capnography Validation",
+      desc: "Blue Air + Red Aerosols move UPWARDS through the vertical chimney duct into capnography housing. SCD41 (CO2) and LuminOx (O2) validate deep alveolar breath air.",
+      duration: 4.5,
+      cameraPos: { x: 30, y: 65, z: 65 },
+      cameraTarget: { x: 35, y: 55, z: 0 },
+      flowRate: 30.2,
+      co2: 4.5,
+      o2: 14.8,
+      sht_rh: 98,
+      sht_temp: 36.5,
+      sdp: 1.85,
+      slf: 0.0,
+      hsc: 0,
+      scanPct: 20
+    },
+    {
+      id: 3,
+      title: "3. 21-Nozzle Impaction & Membrane Capture",
+      desc: "Blue Air + Red Aerosol particles accelerate through 21 micro-nozzles onto the porous membrane. Red aerosol particles stick to the membrane while Blue air moves out through the exhaust.",
+      duration: 4.5,
+      cameraPos: { x: 62, y: 52, z: 42 },
+      cameraTarget: { x: 56, y: 44, z: 0 },
+      flowRate: 30.5,
+      co2: 4.8,
+      o2: 14.2,
+      sht_rh: 98,
+      sht_temp: 36.5,
+      sdp: 1.85,
+      slf: 0.0,
+      hsc: 0,
+      scanPct: 40
+    },
+    {
+      id: 4,
+      title: "4. Solvent Extraction & Aerosol Dissolution (Rear View)",
+      desc: "Pure Purple extraction solvent is pumped from Cartridge 1 across the porous membrane, dissolving the stuck Red narcotic aerosol particles into a liquid solution.",
+      duration: 4.5,
+      cameraPos: { x: 30, y: 35, z: -70 },
+      cameraTarget: { x: 35, y: 30, z: -15 },
+      flowRate: 0.0,
+      co2: 0.05,
+      o2: 20.9,
+      sht_rh: 45,
+      sht_temp: 24.0,
+      sdp: 0.0,
+      slf: 1.5,
+      hsc: 8,
+      scanPct: 60
+    },
+    {
+      id: 5,
+      title: "5. Purple + Red Solvent Flow Past Flow & Pressure Sensors (Rear View)",
+      desc: "Purple solvent carrying dissolved Red aerosols flows down the rear conduit past Sensirion SLF3S and Honeywell HSC sensors into the NanoMIP-8 detection well.",
+      duration: 4.5,
+      cameraPos: { x: 56, y: 18, z: -68 },
+      cameraTarget: { x: 56, y: 16, z: -22 },
+      flowRate: 0.0,
+      co2: 0.05,
+      o2: 20.9,
+      sht_rh: 45,
+      sht_temp: 24.0,
+      sdp: 0.0,
+      slf: 1.5,
+      hsc: 15,
+      scanPct: 80
+    },
+    {
+      id: 6,
+      title: "6. NanoMIP-8 Multiplexed Voltammetry Detection (Rear View)",
+      desc: "The Purple + Red analyte in the NanoMIP well undergoes 8-channel electrochemical scanning via ADuCM355 potentiostat. Positive binding detected for THC and Methamphetamine.",
+      duration: 5.0,
+      cameraPos: { x: 56, y: 10, z: -52 },
+      cameraTarget: { x: 56, y: -0.35, z: -22 },
+      flowRate: 0.0,
+      co2: 0.05,
+      o2: 20.9,
+      sht_rh: 45,
+      sht_temp: 24.0,
+      sdp: 0.0,
+      slf: 0.0,
+      hsc: 0,
+      scanPct: 100
+    },
+    {
+      id: 7,
+      title: "7. Decontamination Flush & Dark Purple Waste Collection (Rear View)",
+      desc: "Wash pump flushes Blue water/cleaning liquid from Cartridge 3. The resulting Dirty Dark Purple waste solvent flows through the waste conduit and collects inside Cartridge 2 (Waste Bottle).",
+      duration: 4.5,
+      cameraPos: { x: 20, y: 25, z: -75 },
+      cameraTarget: { x: 15, y: 10, z: -24 },
+      flowRate: 0.0,
+      co2: 0.05,
+      o2: 20.9,
+      sht_rh: 40,
+      sht_temp: 23.5,
+      sdp: 0.0,
+      slf: 0.0,
+      hsc: 25,
+      scanPct: 100
+    }
+  ];
+
+  class DemoFlowEngine {
+    constructor() {
+      this.isActive = false;
+      this.isPlaying = true;
+      this.speedMultiplier = 1.0;
+      this.currentStageIndex = 0;
+      this.stageTimer = 0;
+      this.dummy = new THREE.Object3D();
+      this.group = new THREE.Group();
+      this.group.name = "Demo_Flow_System_Group";
+      this.group.visible = false;
+
+      // 1. Precise Spline Curves for Microfluidic Pathways
+      // (A) Breath Intake Straight Line into Saliva Collection Chamber (SAP Trap at X = 63.0)
+      this.curveIntakeToSaliva = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-72.0, 17.0, 0.0), // Mouthpiece tip
+        new THREE.Vector3(-55.0, 17.0, 0.0), // Mouthpiece barrel
+        new THREE.Vector3(-20.0, 17.0, 0.0), // SFM3300 mass flow sensor lumen
+        new THREE.Vector3(0.0, 17.0, 0.0),   // Intake pipe entrance
+        new THREE.Vector3(10.0, 17.0, 0.0),  // SHT45 port
+        new THREE.Vector3(20.0, 17.0, 0.0),  // Chimney junction
+        new THREE.Vector3(30.0, 17.0, 0.0),  // Intake pipe continuation
+        new THREE.Vector3(40.0, 17.0, 0.0),  // Stokes cone flare
+        new THREE.Vector3(52.0, 17.0, 0.0),  // Venturi throat
+        new THREE.Vector3(63.0, 17.0, 0.0)   // Saliva Collection Chamber (SAP trap box)
+      ]);
+
+      // (B) Upward Flow: Air + Aerosols return/deflect from junction and move UP into chimney & gas logic
+      this.curveChimneyUp = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(20.0, 17.0, 0.0),  // Junction floor
+        new THREE.Vector3(20.0, 18.0, 0.0),  // Upward turn into chimney
+        new THREE.Vector3(20.0, 25.0, 0.0),  // Vertical chimney lower duct
+        new THREE.Vector3(20.0, 36.0, 0.0),  // Vertical chimney center (SDP31 port)
+        new THREE.Vector3(20.0, 48.0, 0.0),  // Vertical chimney upper duct
+        new THREE.Vector3(20.0, 56.5, 0.0),  // Logic Gate inlet floor
+        new THREE.Vector3(24.0, 61.0, 0.0),  // Entering horizontal logic housing
+        new THREE.Vector3(28.0, 61.0, 0.0),  // Passing SCD41 CO2 sensor
+        new THREE.Vector3(36.0, 61.0, 0.0),  // Mid-channel
+        new THREE.Vector3(42.0, 61.0, 0.0),  // Passing LuminOx O2 sensor
+        new THREE.Vector3(49.5, 61.0, 0.0)   // Logic Gate exit
+      ]);
+
+      // (C) Upper Bridge to AeroCapture 21-Nozzle Upper Plenum
+      this.curveBridgeToPlenum = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(49.5, 61.0, 0.0),  // Logic Gate exit
+        new THREE.Vector3(51.0, 61.0, 0.0),  // Upper Bridge start
+        new THREE.Vector3(54.0, 59.5, 0.0),  // Upper Bridge 90-degree elbow arc
+        new THREE.Vector3(56.0, 56.0, 0.0),  // Turning down into AeroCapture
+        new THREE.Vector3(56.0, 52.0, 0.0),  // AeroCapture ceiling entrance
+        new THREE.Vector3(56.0, 48.5, 0.0)   // Upper Plenum above 21 micro-nozzles
+      ]);
+
+      // (D) Blue Air Carrier Exhaust Venting (Air moves through membrane and out through exhaust port)
+      this.curveAirExhaust = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(56.0, 48.5, 0.0), // Upper plenum
+        new THREE.Vector3(56.0, 41.5, 0.0), // Passing through porous membrane
+        new THREE.Vector3(56.0, 36.5, 0.0), // Lower exhaust intake
+        new THREE.Vector3(72.0, 36.5, 0.0), // Exhaust pipe inlet
+        new THREE.Vector3(86.0, 36.5, 0.0), // Mid exhaust pipe
+        new THREE.Vector3(100.0, 36.5, 0.0) // Case outlet port (venting out)
+      ]);
+
+      // 21 Precision Micro-Nozzle Jet Coordinates
+      this.nozzles = [];
+      const nozzleRowsZ = [-5.0, 0.0, 5.0];
+      const nozzleColsX = [44.0, 48.0, 52.0, 56.0, 60.0, 64.0, 68.0];
+      nozzleRowsZ.forEach(nz => {
+        nozzleColsX.forEach(nx => {
+          this.nozzles.push({ x: nx, z: nz });
+        });
+      });
+
+      // (E) Pure Purple Solvent Feed Line from Cartridge 1 [-30.0, -1.0, -26.0] -> tubeFeed1 -> Solvent Pump [31.0, 44.0, -4.8]
+      this.curveSolventFeed = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-30.0, -1.0, -26.0), // Top luer port of Solvent Cartridge 1
+        new THREE.Vector3(-30.0, 15.0, -26.0), // Vertical feed riser
+        new THREE.Vector3(-20.0, 25.0, -18.0), // Diagonal tube route
+        new THREE.Vector3(5.0, 38.0, -8.0),    // Approach pump inlet
+        new THREE.Vector3(31.0, 44.0, -4.8)    // Solvent Pump inlet
+      ]);
+
+      // (F) Pure Purple Solvent Spraying from Solvent Pump across Membrane at [56.0, 41.5, 0.0]
+      this.curveSolventSpray = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(31.0, 44.0, -4.8),  // Solvent pump outlet
+        new THREE.Vector3(38.0, 44.0, -3.5),  // Delivery pipe
+        new THREE.Vector3(46.0, 43.0, -1.5),  // Manifold nozzle
+        new THREE.Vector3(56.0, 41.5, 0.0)    // Porous membrane surface
+      ]);
+
+      // (G) Purple + Red Solvent Transport from Above Membrane past Rear Sensors into NanoMIP Well
+      this.curveAnalyte = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(56.0, 42.0, 0.0),   // Just above porous membrane top surface
+        new THREE.Vector3(56.0, 43.5, -10.0), // Rear exit above membrane
+        new THREE.Vector3(56.0, 43.5, -16.0), // Rear horizontal conduit
+        new THREE.Vector3(56.0, 41.5, -19.5), // Smooth 90-degree downward bend
+        new THREE.Vector3(56.0, 36.5, -21.8), // Vertical drop transition
+        new THREE.Vector3(56.0, 32.75, -22.0),// Entering Sensirion SLF3S flow sensor
+        new THREE.Vector3(56.0, 26.0, -22.0), // Sensirion SLF3S center measurement lumen
+        new THREE.Vector3(56.0, 19.25, -22.0),// Exiting SLF3S
+        new THREE.Vector3(56.0, 12.0, -22.0), // Honeywell HSC liquid pressure sensor tap
+        new THREE.Vector3(56.0, 5.5, -22.0),  // Lower drop delivery tube
+        new THREE.Vector3(56.0, 0.5, -22.0),  // NanoMIP well top intake port
+        new THREE.Vector3(56.0, -0.35, -22.0) // NanoMIP-8 detection well sensing cavity & gold electrode
+      ]);
+
+      // (H) Cleaning Liquid Feed Line from Cartridge 3 [-19.0, -1.0, -26.0] -> tubeFeed3 -> Clean Pump [45.0, 44.0, -15.5]
+      this.curveCleanFeed = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-19.0, -1.0, -26.0), // Top luer port of Cleaning Cartridge 3
+        new THREE.Vector3(-19.0, 15.0, -26.0), // Vertical riser
+        new THREE.Vector3(0.0, 25.0, -20.0),   // Mid conduit route
+        new THREE.Vector3(25.0, 38.0, -17.0),  // Upper conduit route
+        new THREE.Vector3(45.0, 44.0, -15.5)   // Cleaning Pump inlet
+      ]);
+
+      // (I) Cleaning Buffer Flush through AeroCapture and Rear Sensor Down-Tube
+      this.curveCleanFlush = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(45.0, 44.0, -15.5),  // Cleaning pump outlet
+        new THREE.Vector3(51.0, 44.0, -8.0),   // Wash delivery conduit
+        new THREE.Vector3(56.0, 43.5, 0.0),    // AeroCapture wash distributor above membrane
+        new THREE.Vector3(56.0, 43.5, -10.0),  // Rear drain above membrane
+        new THREE.Vector3(56.0, 43.5, -16.0),  // Rear horizontal conduit
+        new THREE.Vector3(56.0, 41.5, -19.5),  // Downward bend
+        new THREE.Vector3(56.0, 32.75, -22.0), // Into SLF3S
+        new THREE.Vector3(56.0, 26.0, -22.0),  // Through SLF3S
+        new THREE.Vector3(56.0, 12.0, -22.0),  // Through HSC
+        new THREE.Vector3(56.0, 0.5, -22.0)    // Bottom junction
+      ]);
+
+      // (J) Dirty Dark Purple Waste Drain Line strictly following tubeWaste into Waste Cartridge 2 [-8.0, -1.0, -26.0]
+      this.curveWasteDrain = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(56.0, 0.5, -22.0),  // NanoMIP well top drain port
+        new THREE.Vector3(50.0, 3.5, -22.0),  // Rising curve above ADG704
+        new THREE.Vector3(38.0, 4.0, -24.0),  // Transitioning toward Cartridge Z plane
+        new THREE.Vector3(20.0, 4.0, -26.0),  // Clear manifold conduit above motherboard
+        new THREE.Vector3(5.0, 4.0, -26.0),   // Straight run
+        new THREE.Vector3(-8.0, 4.0, -26.0),  // Directly above Waste Bottle cap
+        new THREE.Vector3(-8.0, 1.5, -26.0),  // Entering Luer connector fitting
+        new THREE.Vector3(-8.0, -1.0, -26.0), // Passing through top cap
+        new THREE.Vector3(-8.0, -10.0, -26.0) // Internal dip tube down into waste liquid
+      ]);
+
+      this.initParticles();
+    }
+
+    initParticles() {
+      // 1. White Breath Air Particles (90 instances - non-glowing standard matte material)
+      this.numBreath = 90;
+      const breathGeom = new THREE.SphereGeometry(0.65, 8, 8);
+      const breathMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.55, metalness: 0.05, transparent: true, opacity: 0.90 });
+      this.meshBreath = new THREE.InstancedMesh(breathGeom, breathMat, this.numBreath);
+      this.breathData = [];
+      for (let i = 0; i < this.numBreath; i++) {
+        this.breathData.push({
+          t: Math.random(),
+          speed: 0.42 + Math.random() * 0.12,
+          offset: new THREE.Vector3((Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.8)
+        });
+      }
+      this.group.add(this.meshBreath);
+
+      // 2. Yellow Saliva Particles (45 instances - collect into Saliva Chamber in Stage 1)
+      this.numSaliva = 45;
+      const salivaGeom = new THREE.SphereGeometry(0.85, 8, 8);
+      const salivaMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.50, metalness: 0.05, transparent: true, opacity: 0.92 });
+      this.meshSaliva = new THREE.InstancedMesh(salivaGeom, salivaMat, this.numSaliva);
+      this.salivaData = [];
+      for (let i = 0; i < this.numSaliva; i++) {
+        this.salivaData.push({
+          t: Math.random(),
+          speed: 0.44 + Math.random() * 0.10,
+          offset: new THREE.Vector3((Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.6)
+        });
+      }
+      this.group.add(this.meshSaliva);
+
+      // 3. Red Exhaled Aerosol Particles (80 instances)
+      this.numAerosols = 80;
+      const aerosolGeom = new THREE.SphereGeometry(0.55, 8, 8);
+      const aerosolMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.50, metalness: 0.05, transparent: true, opacity: 0.92 });
+      this.meshAerosols = new THREE.InstancedMesh(aerosolGeom, aerosolMat, this.numAerosols);
+      this.aerosolData = [];
+      for (let i = 0; i < this.numAerosols; i++) {
+        this.aerosolData.push({
+          t: Math.random(),
+          speed: 0.42 + Math.random() * 0.12,
+          offset: new THREE.Vector3((Math.random() - 0.5) * 0.7, (Math.random() - 0.5) * 0.7, (Math.random() - 0.5) * 0.7)
+        });
+      }
+      this.group.add(this.meshAerosols);
+
+      // 4A. Red 21-Jet Micro-Nozzle Impaction Jets (84 instances = 4 per nozzle)
+      this.numNozzles = this.nozzles.length * 4;
+      const nozzleGeom = new THREE.SphereGeometry(0.48, 8, 8);
+      const nozzleMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.50, metalness: 0.05, transparent: true, opacity: 0.92 });
+      this.meshNozzles = new THREE.InstancedMesh(nozzleGeom, nozzleMat, this.numNozzles);
+      this.nozzleData = [];
+      for (let i = 0; i < this.nozzles.length; i++) {
+        const noz = this.nozzles[i];
+        for (let j = 0; j < 4; j++) {
+          this.nozzleData.push({
+            nozX: noz.x,
+            nozZ: noz.z,
+            t: (j / 4) + Math.random() * 0.2,
+            speed: 0.45 + Math.random() * 0.15
+          });
+        }
+      }
+      this.group.add(this.meshNozzles);
+
+      // 4B. White Air 21-Jet Micro-Nozzle Jets (84 instances = 4 per nozzle, moving along with red particles)
+      const nozzleAirGeom = new THREE.SphereGeometry(0.52, 8, 8);
+      const nozzleAirMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.55, metalness: 0.05, transparent: true, opacity: 0.85 });
+      this.meshNozzlesAir = new THREE.InstancedMesh(nozzleAirGeom, nozzleAirMat, this.numNozzles);
+      this.nozzleAirData = [];
+      for (let i = 0; i < this.nozzles.length; i++) {
+        const noz = this.nozzles[i];
+        for (let j = 0; j < 4; j++) {
+          this.nozzleAirData.push({
+            nozX: noz.x,
+            nozZ: noz.z,
+            t: ((j + 0.5) / 4) + Math.random() * 0.2,
+            speed: 0.48 + Math.random() * 0.15
+          });
+        }
+      }
+      this.group.add(this.meshNozzlesAir);
+
+      // 5. White Air Moving Out Through Exhaust (45 instances)
+      this.numExhaust = 45;
+      const exhaustGeom = new THREE.SphereGeometry(0.55, 8, 8);
+      const exhaustMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.55, metalness: 0.05, transparent: true, opacity: 0.75 });
+      this.meshExhaust = new THREE.InstancedMesh(exhaustGeom, exhaustMat, this.numExhaust);
+      this.exhaustData = [];
+      for (let i = 0; i < this.numExhaust; i++) {
+        this.exhaustData.push({
+          t: Math.random(),
+          speed: 0.30 + Math.random() * 0.1,
+          offset: new THREE.Vector3((Math.random() - 0.5) * 0.7, (Math.random() - 0.5) * 0.7, (Math.random() - 0.5) * 0.7)
+        });
+      }
+      this.group.add(this.meshExhaust);
+
+      // 6A. Pure Purple Solvent Feed Line (45 instances from Cartridge 1 to Solvent Pump)
+      this.numSolventFeed = 45;
+      const solventFeedGeom = new THREE.SphereGeometry(0.60, 8, 8);
+      const solventFeedMat = new THREE.MeshStandardMaterial({ color: 0x9333ea, roughness: 0.50, metalness: 0.05, transparent: true, opacity: 0.92 });
+      this.meshSolventFeed = new THREE.InstancedMesh(solventFeedGeom, solventFeedMat, this.numSolventFeed);
+      this.solventFeedData = [];
+      for (let i = 0; i < this.numSolventFeed; i++) {
+        this.solventFeedData.push({
+          t: Math.random(),
+          speed: 0.24 + Math.random() * 0.08,
+          offset: new THREE.Vector3((Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.4)
+        });
+      }
+      this.group.add(this.meshSolventFeed);
+
+      // 6B. Pure Purple Solvent Spraying onto Porous Membrane (35 instances)
+      this.numSolventSpray = 35;
+      const solventSprayGeom = new THREE.SphereGeometry(0.65, 8, 8);
+      const solventSprayMat = new THREE.MeshStandardMaterial({ color: 0x9333ea, roughness: 0.50, metalness: 0.05, transparent: true, opacity: 0.92 });
+      this.meshSolventSpray = new THREE.InstancedMesh(solventSprayGeom, solventSprayMat, this.numSolventSpray);
+      this.solventSprayData = [];
+      for (let i = 0; i < this.numSolventSpray; i++) {
+        this.solventSprayData.push({
+          t: Math.random(),
+          speed: 0.30 + Math.random() * 0.10,
+          offset: new THREE.Vector3((Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.5)
+        });
+      }
+      this.group.add(this.meshSolventSpray);
+
+      // 7A. Purple Solvent Liquid Carrier Stream (50 instances through SLF3S & HSC down to NanoMIP)
+      this.numAnalyteLiquid = 50;
+      const analyteGeom = new THREE.SphereGeometry(0.65, 8, 8);
+      const analyteMat = new THREE.MeshStandardMaterial({ color: 0x9333ea, roughness: 0.50, metalness: 0.05, transparent: true, opacity: 0.92 });
+      this.meshAnalyteLiquid = new THREE.InstancedMesh(analyteGeom, analyteMat, this.numAnalyteLiquid);
+      this.analyteLiquidData = [];
+      for (let i = 0; i < this.numAnalyteLiquid; i++) {
+        this.analyteLiquidData.push({
+          t: Math.random(),
+          speed: 0.22 + Math.random() * 0.07,
+          offset: new THREE.Vector3((Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.4)
+        });
+      }
+      this.group.add(this.meshAnalyteLiquid);
+
+      // 7B. Red Dissolved Narcotic Aerosol Nanoparticles carried in Purple Solvent (40 instances)
+      this.numAnalyteAerosols = 40;
+      const redAerosolGeom = new THREE.SphereGeometry(0.46, 8, 8);
+      const redAerosolMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.50, metalness: 0.05, transparent: true, opacity: 0.95 });
+      this.meshAnalyteAerosols = new THREE.InstancedMesh(redAerosolGeom, redAerosolMat, this.numAnalyteAerosols);
+      this.analyteAerosolData = [];
+      for (let i = 0; i < this.numAnalyteAerosols; i++) {
+        this.analyteAerosolData.push({
+          t: Math.random(),
+          speed: 0.22 + Math.random() * 0.07,
+          offset: new THREE.Vector3((Math.random() - 0.5) * 0.35, (Math.random() - 0.5) * 0.35, (Math.random() - 0.5) * 0.35)
+        });
+      }
+      this.group.add(this.meshAnalyteAerosols);
+
+      // 8A. Blue Water / Cleaning Liquid Feed Line (45 instances from Cartridge 3 to Clean Wash Pump)
+      this.numCleanFeed = 45;
+      const cleanFeedGeom = new THREE.SphereGeometry(0.60, 8, 8);
+      const cleanFeedMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.50, metalness: 0.05, transparent: true, opacity: 0.92 });
+      this.meshCleanFeed = new THREE.InstancedMesh(cleanFeedGeom, cleanFeedMat, this.numCleanFeed);
+      this.cleanFeedData = [];
+      for (let i = 0; i < this.numCleanFeed; i++) {
+        this.cleanFeedData.push({
+          t: Math.random(),
+          speed: 0.25 + Math.random() * 0.08,
+          offset: new THREE.Vector3((Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.4)
+        });
+      }
+      this.group.add(this.meshCleanFeed);
+
+      // 8B. Blue Water / Cleaning Liquid Flush Stream (50 instances flushing AeroCapture & Rear Sensor down-tube)
+      this.numCleanFlush = 50;
+      const cleanFlushGeom = new THREE.SphereGeometry(0.65, 8, 8);
+      const cleanFlushMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.50, metalness: 0.05, transparent: true, opacity: 0.92 });
+      this.meshCleanFlush = new THREE.InstancedMesh(cleanFlushGeom, cleanFlushMat, this.numCleanFlush);
+      this.cleanFlushData = [];
+      for (let i = 0; i < this.numCleanFlush; i++) {
+        this.cleanFlushData.push({
+          t: Math.random(),
+          speed: 0.28 + Math.random() * 0.09,
+          offset: new THREE.Vector3((Math.random() - 0.5) * 0.45, (Math.random() - 0.5) * 0.45, (Math.random() - 0.5) * 0.45)
+        });
+      }
+      this.group.add(this.meshCleanFlush);
+
+      // 9. Dirty Dark Purple Waste Solvent Drainage (65 instances through tubeWaste into Cartridge 2)
+      this.numWasteDrain = 65;
+      const wasteDrainGeom = new THREE.SphereGeometry(0.65, 8, 8);
+      const wasteDrainMat = new THREE.MeshStandardMaterial({ color: 0x4a044e, roughness: 0.55, metalness: 0.05, transparent: true, opacity: 0.95 });
+      this.meshWasteDrain = new THREE.InstancedMesh(wasteDrainGeom, wasteDrainMat, this.numWasteDrain);
+      this.wasteDrainData = [];
+      for (let i = 0; i < this.numWasteDrain; i++) {
+        this.wasteDrainData.push({
+          t: Math.random(),
+          speed: 0.26 + Math.random() * 0.08,
+          offset: new THREE.Vector3((Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.4)
+        });
+      }
+      this.group.add(this.meshWasteDrain);
+
+      // 10. Actuator Visual Feedback Meshes
+      // SCD41 Optical LED Glow
+      this.scdGlow = new THREE.Mesh(
+        new THREE.SphereGeometry(1.6, 16, 16),
+        new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.0 })
+      );
+      this.scdGlow.position.set(28.0, 61.0, 0.0);
+      this.group.add(this.scdGlow);
+
+      // Porous Membrane Captured Red Narcotic Sample Spot (Red particles stuck on membrane)
+      this.membraneSpot = new THREE.Mesh(
+        new THREE.PlaneGeometry(16.0, 12.0),
+        new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.0, side: THREE.DoubleSide })
+      );
+      this.membraneSpot.rotation.x = -Math.PI / 2;
+      this.membraneSpot.position.set(56.0, 41.55, 0.0);
+      this.group.add(this.membraneSpot);
+
+      // NanoMIP Well Array Channel Electrodes Interrogation Glow Rings (Positioned inside well at [56.0, -0.35, -22.0])
+      this.nanoMipGlowGroup = new THREE.Group();
+      this.nanoMipGlowGroup.position.set(56.0, -0.35, -22.0);
+      this.nanoMipRings = [];
+      for (let ch = 0; ch < 8; ch++) {
+        const angle = (ch / 8) * Math.PI * 2;
+        const rx = Math.cos(angle) * 1.4;
+        const rz = Math.sin(angle) * 1.4;
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(0.2, 0.45, 16),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.0, side: THREE.DoubleSide })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(rx, 0, rz);
+        this.nanoMipGlowGroup.add(ring);
+        this.nanoMipRings.push(ring);
+      }
+      this.group.add(this.nanoMipGlowGroup);
+    }
+
+    start() {
+      this.isActive = true;
+      this.isPlaying = true;
+      this.group.visible = true;
+
+      // During the demo, remove the screen and outer case completely
+      if (outerCaseGroup) outerCaseGroup.visible = false;
+
+      this.setStage(0, true);
+
+      if (btnToggleDemo) btnToggleDemo.classList.add('active');
+      if (demoFlowHud) demoFlowHud.classList.remove('hidden');
+      this.updatePlayIcon();
+    }
+
+    stop() {
+      this.isActive = false;
+      this.group.visible = false;
+      this.resetActuators();
+      this.updateComponentVisibilityForStage(1);
+
+      // Restore outer case and screen if they were previously active
+      if (outerCaseGroup) outerCaseGroup.visible = !isCaseOpen && !isPartsSpread;
+
+      if (btnToggleDemo) btnToggleDemo.classList.remove('active');
+      if (demoFlowHud) demoFlowHud.classList.add('hidden');
+
+      // Return camera smoothly to default CAD perspective
+      if (window.gsap) {
+        gsap.to(camera.position, { x: 12, y: 28, z: 205, duration: 1.0, ease: "power2.out" });
+        gsap.to(controls.target, { x: 12, y: 26, z: 0, duration: 1.0, ease: "power2.out" });
+      }
+    }
+
+    updatePlayIcon() {
+      if (demoBtnPlay) {
+        const iconName = this.isPlaying ? 'pause' : 'play';
+        demoBtnPlay.innerHTML = `<i data-lucide="${iconName}"></i>`;
+        if (window.lucide) window.lucide.createIcons();
+      }
+    }
+
+    updateComponentVisibilityForStage(stageId) {
+      // During active demo, outer case & front screen are ALWAYS removed
+      if (this.isActive && outerCaseGroup) {
+        outerCaseGroup.visible = false;
+      }
+
+      // For stages 4, 5, 6, and 7: display the back part only
+      const isBackStage = (stageId === 4 || stageId === 5 || stageId === 6 || stageId === 7);
+
+      const frontComponents = [
+        groupMouthpiece, groupSFM3300, groupSHT45, groupIntakeTube, groupStokesCone, groupStokesTrap,
+        groupUpwardChimney, groupSDP31, groupLogicHousing, groupSCD41, groupLuminOx,
+        groupBridgeChannel, groupFluidPins, groupPneumaticValves,
+        groupPumpAir,
+        wireHarnessGroup, clampGroup, ribbon1Group, ribbon2Group
+      ];
+
+      const behindComponents = [
+        groupAeroNozzles, groupAeroMembrane, groupDropPlumbing, groupSLF3S, groupHSC,
+        groupPumpSolvent, groupPumpClean,
+        groupCartridgeRack, groupCartridgeSolvent, groupCartridgeClean, groupCartridgeWaste,
+        groupADG704, groupADuCM355, groupCM5, fluidTubingGroup
+      ];
+
+      if (isBackStage) {
+        // In stages 4, 5, 6, 7: isolate and display ONLY the behind/back part of the device
+        frontComponents.forEach(grp => {
+          if (grp) grp.visible = false;
+        });
+        behindComponents.forEach(grp => {
+          if (grp) grp.visible = true;
+        });
+      } else {
+        // In non-back stages: restore visibility
+        frontComponents.forEach(grp => {
+          if (grp && (grp !== groupMouthpiece || !isMouthpieceEjected)) {
+            grp.visible = true;
+          }
+        });
+        behindComponents.forEach(grp => {
+          if (grp) grp.visible = true;
+        });
+        if (wireHarnessGroup) wireHarnessGroup.visible = isWiresVisible;
+        if (clampGroup) clampGroup.visible = isWiresVisible;
+        if (fluidTubingGroup) fluidTubingGroup.visible = true;
+        if (ribbon1Group) ribbon1Group.visible = isWiresVisible;
+        if (ribbon2Group) ribbon2Group.visible = isWiresVisible;
+      }
+    }
+
+    toggle() {
+      if (this.isActive) {
+        this.stop();
+      } else {
+        this.start();
+      }
+    }
+
+    togglePlay() {
+      this.isPlaying = !this.isPlaying;
+      this.updatePlayIcon();
+    }
+
+    toggleSpeed() {
+      if (this.speedMultiplier === 1.0) this.speedMultiplier = 1.5;
+      else if (this.speedMultiplier === 1.5) this.speedMultiplier = 2.0;
+      else this.speedMultiplier = 1.0;
+
+      if (demoBtnSpeed) demoBtnSpeed.textContent = `${this.speedMultiplier}x`;
+    }
+
+    setStage(index, smoothCam = true) {
+      this.currentStageIndex = THREE.MathUtils.clamp(index, 0, DEMO_STAGES.length - 1);
+      this.stageTimer = 0;
+
+      const stage = DEMO_STAGES[this.currentStageIndex];
+      this.updateComponentVisibilityForStage(stage.id);
+
+      if (demoStageIndicator) demoStageIndicator.textContent = `STAGE ${stage.id} / 7`;
+      if (demoTitle) demoTitle.textContent = stage.title;
+      if (demoDesc) demoDesc.textContent = stage.desc;
+      if (demoProgressFill) demoProgressFill.style.width = '0%';
+
+      if (smoothCam && window.gsap) {
+        gsap.to(camera.position, {
+          x: stage.cameraPos.x,
+          y: stage.cameraPos.y,
+          z: stage.cameraPos.z,
+          duration: 1.2,
+          ease: "power2.out"
+        });
+        gsap.to(controls.target, {
+          x: stage.cameraTarget.x,
+          y: stage.cameraTarget.y,
+          z: stage.cameraTarget.z,
+          duration: 1.2,
+          ease: "power2.out"
+        });
+      }
+    }
+
+    nextStage() {
+      if (this.currentStageIndex < DEMO_STAGES.length - 1) {
+        this.setStage(this.currentStageIndex + 1, true);
+      }
+    }
+
+    prevStage() {
+      if (this.currentStageIndex > 0) {
+        this.setStage(this.currentStageIndex - 1, true);
+      }
+    }
+
+    getCurrentStageData() {
+      return DEMO_STAGES[this.currentStageIndex];
+    }
+
+    resetActuators() {
+      if (this.scdGlow) this.scdGlow.material.opacity = 0;
+      if (this.membraneSpot) this.membraneSpot.material.opacity = 0;
+      if (this.nanoMipRings) {
+        this.nanoMipRings.forEach(r => { r.material.opacity = 0; });
+      }
+    }
+
+    update(delta, time) {
+      if (!this.isActive) return;
+
+      const stage = DEMO_STAGES[this.currentStageIndex];
+
+      if (this.isPlaying) {
+        this.stageTimer += delta * this.speedMultiplier;
+        const progress = Math.min(1.0, this.stageTimer / stage.duration);
+        if (demoProgressFill) {
+          demoProgressFill.style.width = `${(progress * 100).toFixed(1)}%`;
+        }
+
+        // Show demo only ONCE when clicked - automatically close demo when completed!
+        if (this.stageTimer >= stage.duration) {
+          if (this.currentStageIndex < DEMO_STAGES.length - 1) {
+            this.nextStage();
+          } else {
+            // Completed 1 full run — automatically close the demo
+            this.stop();
+            return;
+          }
+        }
+      }
+
+      const stageId = stage.id;
+
+      // -----------------------------------------------------------------------
+      // 1. Blue Breath Air Stream (Active in Stages 1, 2, 3)
+      // -----------------------------------------------------------------------
+      const breathActive = stageId === 1 || stageId === 2 || stageId === 3;
+      for (let i = 0; i < this.numBreath; i++) {
+        const p = this.breathData[i];
+        if (breathActive && this.isPlaying) {
+          p.t = (p.t + delta * p.speed * this.speedMultiplier) % 1.0;
+        }
+        if (breathActive) {
+          let pt;
+          if (stageId === 1) {
+            // Reaches saliva separator in ~1.2s; after 1s (stageTimer >= 1.2s), air begins deflecting upwards into chimney
+            if (this.stageTimer >= 1.2 && i % 2 === 0) {
+              pt = this.curveChimneyUp.getPointAt(p.t);
+            } else {
+              pt = this.curveIntakeToSaliva.getPointAt(p.t);
+            }
+          } else if (stageId === 2) {
+            pt = this.curveChimneyUp.getPointAt(p.t);
+          } else {
+            pt = this.curveBridgeToPlenum.getPointAt(p.t);
+          }
+          this.dummy.position.set(pt.x + p.offset.x * 0.25, pt.y + p.offset.y * 0.25, pt.z + p.offset.z * 0.25);
+          const s = Math.sin(p.t * Math.PI) * 1.05;
+          this.dummy.scale.set(s, s, s);
+        } else {
+          this.dummy.scale.set(0, 0, 0);
+        }
+        this.dummy.updateMatrix();
+        this.meshBreath.setMatrixAt(i, this.dummy.matrix);
+      }
+      this.meshBreath.instanceMatrix.needsUpdate = true;
+
+      // -----------------------------------------------------------------------
+      // 2. Yellow Saliva Particles (Active in Stage 1: flow into Saliva Chamber and deposit)
+      // -----------------------------------------------------------------------
+      const salivaActive = stageId === 1;
+      for (let i = 0; i < this.numSaliva; i++) {
+        const p = this.salivaData[i];
+        if (salivaActive && this.isPlaying) {
+          p.t = (p.t + delta * p.speed * this.speedMultiplier) % 1.0;
+        }
+        if (salivaActive) {
+          const pt = this.curveIntakeToSaliva.getPointAt(p.t);
+          this.dummy.position.set(pt.x + p.offset.x * 0.2, pt.y + p.offset.y * 0.2, pt.z + p.offset.z * 0.2);
+          const s = Math.sin(p.t * Math.PI) * 1.15;
+          this.dummy.scale.set(s, s, s);
+        } else {
+          this.dummy.scale.set(0, 0, 0);
+        }
+        this.dummy.updateMatrix();
+        this.meshSaliva.setMatrixAt(i, this.dummy.matrix);
+      }
+      this.meshSaliva.instanceMatrix.needsUpdate = true;
+
+      // -----------------------------------------------------------------------
+      // 3. Red Exhaled Aerosol Particles (Active in Stages 1, 2, 3)
+      // -----------------------------------------------------------------------
+      const aerosolActive = stageId === 1 || stageId === 2 || stageId === 3;
+      for (let i = 0; i < this.numAerosols; i++) {
+        const p = this.aerosolData[i];
+        if (aerosolActive && this.isPlaying) {
+          p.t = (p.t + delta * p.speed * this.speedMultiplier) % 1.0;
+        }
+        if (aerosolActive) {
+          let pt;
+          if (stageId === 1) {
+            // In Stage 1: Enters intake tube into saliva separator; after 1s (stageTimer >= 1.2s), aerosols deflect upwards
+            if (this.stageTimer >= 1.2 && i % 2 === 0) {
+              pt = this.curveChimneyUp.getPointAt(p.t);
+            } else {
+              pt = this.curveIntakeToSaliva.getPointAt(p.t);
+            }
+          } else if (stageId === 2) {
+            // In Stage 2: Returns/deflects and moves UPWARDS through chimney & capnography
+            pt = this.curveChimneyUp.getPointAt(p.t);
+          } else {
+            // In Stage 3: Across bridge into nozzle plenum
+            pt = this.curveBridgeToPlenum.getPointAt(p.t);
+          }
+          this.dummy.position.set(pt.x + p.offset.x * 0.2, pt.y + p.offset.y * 0.2, pt.z + p.offset.z * 0.2);
+          const s = Math.sin(p.t * Math.PI) * 1.0;
+          this.dummy.scale.set(s, s, s);
+        } else {
+          this.dummy.scale.set(0, 0, 0);
+        }
+        this.dummy.updateMatrix();
+        this.meshAerosols.setMatrixAt(i, this.dummy.matrix);
+      }
+      this.meshAerosols.instanceMatrix.needsUpdate = true;
+
+      // -----------------------------------------------------------------------
+      // 4A. Red 21-Jet Micro-Nozzle Impaction Jets (Active in Stage 3: Red particles pumped onto membrane)
+      // -----------------------------------------------------------------------
+      const nozzleActive = stageId === 3;
+      for (let i = 0; i < this.numNozzles; i++) {
+        const p = this.nozzleData[i];
+        if (nozzleActive && this.isPlaying) {
+          p.t = (p.t + delta * p.speed * this.speedMultiplier) % 1.0;
+        }
+        if (nozzleActive) {
+          const ny = 48.5 - p.t * 7.3; // Accelerates down directly onto membrane surface
+          this.dummy.position.set(p.nozX, ny, p.nozZ);
+          const s = (1.0 - p.t * 0.35);
+          this.dummy.scale.set(s, s, s);
+        } else {
+          this.dummy.scale.set(0, 0, 0);
+        }
+        this.dummy.updateMatrix();
+        this.meshNozzles.setMatrixAt(i, this.dummy.matrix);
+      }
+      this.meshNozzles.instanceMatrix.needsUpdate = true;
+
+      // -----------------------------------------------------------------------
+      // 4B. Blue Air Particles Moving Through Nozzles with Red Particles (Active in Stage 3)
+      // -----------------------------------------------------------------------
+      for (let i = 0; i < this.numNozzles; i++) {
+        const p = this.nozzleAirData[i];
+        if (nozzleActive && this.isPlaying) {
+          p.t = (p.t + delta * p.speed * this.speedMultiplier) % 1.0;
+        }
+        if (nozzleActive) {
+          const ny = 48.5 - p.t * 7.5; // Accelerates down through nozzle and through membrane
+          this.dummy.position.set(p.nozX, ny, p.nozZ);
+          const s = Math.sin(p.t * Math.PI) * 0.95;
+          this.dummy.scale.set(s, s, s);
+        } else {
+          this.dummy.scale.set(0, 0, 0);
+        }
+        this.dummy.updateMatrix();
+        this.meshNozzlesAir.setMatrixAt(i, this.dummy.matrix);
+      }
+      this.meshNozzlesAir.instanceMatrix.needsUpdate = true;
+
+      // -----------------------------------------------------------------------
+      // 5. Blue Air Moving OUT Through Exhaust (Active in Stage 3: Blue air vents out)
+      // -----------------------------------------------------------------------
+      const exhaustActive = stageId === 3 || stageId === 7;
+      for (let i = 0; i < this.numExhaust; i++) {
+        const p = this.exhaustData[i];
+        if (exhaustActive && this.isPlaying) {
+          p.t = (p.t + delta * p.speed * this.speedMultiplier) % 1.0;
+        }
+        if (exhaustActive) {
+          const pt = this.curveAirExhaust.getPointAt(p.t);
+          this.dummy.position.set(pt.x, pt.y + p.offset.y * 0.2, pt.z + p.offset.z * 0.2);
+          const s = Math.sin(p.t * Math.PI) * 0.9;
+          this.dummy.scale.set(s, s, s);
+        } else {
+          this.dummy.scale.set(0, 0, 0);
+        }
+        this.dummy.updateMatrix();
+        this.meshExhaust.setMatrixAt(i, this.dummy.matrix);
+      }
+      this.meshExhaust.instanceMatrix.needsUpdate = true;
+
+      // -----------------------------------------------------------------------
+      // 6A. Pure Purple Solvent Feed Line Flow (Active in Stage 4) - From Cartridge 1 to Pump
+      // -----------------------------------------------------------------------
+      const solventFeedActive = stageId === 4;
+      for (let i = 0; i < this.numSolventFeed; i++) {
+        const p = this.solventFeedData[i];
+        if (solventFeedActive && this.isPlaying) {
+          p.t = (p.t + delta * p.speed * this.speedMultiplier) % 1.0;
+        }
+        if (solventFeedActive) {
+          const pt = this.curveSolventFeed.getPointAt(p.t);
+          this.dummy.position.set(pt.x + p.offset.x * 0.18, pt.y + p.offset.y * 0.18, pt.z + p.offset.z * 0.18);
+          const s = Math.sin(p.t * Math.PI) * 1.0;
+          this.dummy.scale.set(s, s, s);
+        } else {
+          this.dummy.scale.set(0, 0, 0);
+        }
+        this.dummy.updateMatrix();
+        this.meshSolventFeed.setMatrixAt(i, this.dummy.matrix);
+      }
+      this.meshSolventFeed.instanceMatrix.needsUpdate = true;
+
+      // -----------------------------------------------------------------------
+      // 6B. Pure Purple Solvent Spray onto Membrane (Active in Stage 4) - From Pump to Membrane
+      // -----------------------------------------------------------------------
+      const solventSprayActive = stageId === 4;
+      for (let i = 0; i < this.numSolventSpray; i++) {
+        const p = this.solventSprayData[i];
+        if (solventSprayActive && this.isPlaying) {
+          p.t = (p.t + delta * p.speed * this.speedMultiplier) % 1.0;
+        }
+        if (solventSprayActive) {
+          const pt = this.curveSolventSpray.getPointAt(p.t);
+          this.dummy.position.set(pt.x + p.offset.x * 0.22, pt.y + p.offset.y * 0.22, pt.z + p.offset.z * 0.22);
+          const s = Math.sin(p.t * Math.PI) * 1.05;
+          this.dummy.scale.set(s, s, s);
+        } else {
+          this.dummy.scale.set(0, 0, 0);
+        }
+        this.dummy.updateMatrix();
+        this.meshSolventSpray.setMatrixAt(i, this.dummy.matrix);
+      }
+      this.meshSolventSpray.instanceMatrix.needsUpdate = true;
+
+      // -----------------------------------------------------------------------
+      // 7A. Purple Solvent Liquid Carrier (Active in Stage 5) - Past Rear Sensors into NanoMIP Well
+      // -----------------------------------------------------------------------
+      const analyteActive = stageId === 5;
+      for (let i = 0; i < this.numAnalyteLiquid; i++) {
+        const p = this.analyteLiquidData[i];
+        if (analyteActive && this.isPlaying) {
+          p.t = (p.t + delta * p.speed * this.speedMultiplier) % 1.0;
+        }
+        if (analyteActive) {
+          const pt = this.curveAnalyte.getPointAt(p.t);
+          this.dummy.position.set(pt.x + p.offset.x * 0.15, pt.y + p.offset.y * 0.15, pt.z + p.offset.z * 0.15);
+          const s = Math.sin(p.t * Math.PI) * 1.0;
+          this.dummy.scale.set(s, s, s);
+        } else {
+          this.dummy.scale.set(0, 0, 0);
+        }
+        this.dummy.updateMatrix();
+        this.meshAnalyteLiquid.setMatrixAt(i, this.dummy.matrix);
+      }
+      this.meshAnalyteLiquid.instanceMatrix.needsUpdate = true;
+
+      // -----------------------------------------------------------------------
+      // 7B. Red Dissolved Narcotic Aerosol Nanoparticles carried in Purple Solvent (Active in Stage 5)
+      // -----------------------------------------------------------------------
+      const redDissolvedActive = stageId === 5;
+      for (let i = 0; i < this.numAnalyteAerosols; i++) {
+        const p = this.analyteAerosolData[i];
+        if (redDissolvedActive && this.isPlaying) {
+          p.t = (p.t + delta * p.speed * this.speedMultiplier) % 1.0;
+        }
+        if (redDissolvedActive) {
+          const pt = this.curveAnalyte.getPointAt(p.t);
+          this.dummy.position.set(pt.x + p.offset.x * 0.12, pt.y + p.offset.y * 0.12, pt.z + p.offset.z * 0.12);
+          const s = Math.sin(p.t * Math.PI) * 0.95;
+          this.dummy.scale.set(s, s, s);
+        } else {
+          this.dummy.scale.set(0, 0, 0);
+        }
+        this.dummy.updateMatrix();
+        this.meshAnalyteAerosols.setMatrixAt(i, this.dummy.matrix);
+      }
+      this.meshAnalyteAerosols.instanceMatrix.needsUpdate = true;
+
+      // -----------------------------------------------------------------------
+      // 8A. Cleaning Liquid Feed Line (Active in Stage 7) - From Cartridge 3 to Clean Pump
+      // -----------------------------------------------------------------------
+      const cleanFeedActive = stageId === 7;
+      for (let i = 0; i < this.numCleanFeed; i++) {
+        const p = this.cleanFeedData[i];
+        if (cleanFeedActive && this.isPlaying) {
+          p.t = (p.t + delta * p.speed * this.speedMultiplier) % 1.0;
+        }
+        if (cleanFeedActive) {
+          const pt = this.curveCleanFeed.getPointAt(p.t);
+          this.dummy.position.set(pt.x + p.offset.x * 0.18, pt.y + p.offset.y * 0.18, pt.z + p.offset.z * 0.18);
+          const s = Math.sin(p.t * Math.PI) * 1.0;
+          this.dummy.scale.set(s, s, s);
+        } else {
+          this.dummy.scale.set(0, 0, 0);
+        }
+        this.dummy.updateMatrix();
+        this.meshCleanFeed.setMatrixAt(i, this.dummy.matrix);
+      }
+      this.meshCleanFeed.instanceMatrix.needsUpdate = true;
+
+      // -----------------------------------------------------------------------
+      // 8B. Cleaning Liquid Flush Stream (Active in Stage 7) - Flushes Chamber & Sensor Line
+      // -----------------------------------------------------------------------
+      const cleanFlushActive = stageId === 7;
+      for (let i = 0; i < this.numCleanFlush; i++) {
+        const p = this.cleanFlushData[i];
+        if (cleanFlushActive && this.isPlaying) {
+          p.t = (p.t + delta * p.speed * this.speedMultiplier) % 1.0;
+        }
+        if (cleanFlushActive) {
+          const pt = this.curveCleanFlush.getPointAt(p.t);
+          this.dummy.position.set(pt.x + p.offset.x * 0.2, pt.y + p.offset.y * 0.2, pt.z + p.offset.z * 0.2);
+          const s = Math.sin(p.t * Math.PI) * 1.05;
+          this.dummy.scale.set(s, s, s);
+        } else {
+          this.dummy.scale.set(0, 0, 0);
+        }
+        this.dummy.updateMatrix();
+        this.meshCleanFlush.setMatrixAt(i, this.dummy.matrix);
+      }
+      this.meshCleanFlush.instanceMatrix.needsUpdate = true;
+
+      // -----------------------------------------------------------------------
+      // 9. Dirty Dark Purple Waste Solvent Drainage (Active in Stage 7) - Collected in Waste Cartridge 2
+      // -----------------------------------------------------------------------
+      const wasteDrainActive = stageId === 7;
+      for (let i = 0; i < this.numWasteDrain; i++) {
+        const p = this.wasteDrainData[i];
+        if (wasteDrainActive && this.isPlaying) {
+          p.t = (p.t + delta * p.speed * this.speedMultiplier) % 1.0;
+        }
+        if (wasteDrainActive) {
+          const pt = this.curveWasteDrain.getPointAt(p.t);
+          this.dummy.position.set(pt.x + p.offset.x * 0.18, pt.y + p.offset.y * 0.18, pt.z + p.offset.z * 0.18);
+          const s = Math.sin(p.t * Math.PI) * 1.05;
+          this.dummy.scale.set(s, s, s);
+        } else {
+          this.dummy.scale.set(0, 0, 0);
+        }
+        this.dummy.updateMatrix();
+        this.meshWasteDrain.setMatrixAt(i, this.dummy.matrix);
+      }
+      this.meshWasteDrain.instanceMatrix.needsUpdate = true;
+
+      // -----------------------------------------------------------------------
+      // Actuator Glow & Membrane Capture Spot Animations
+      // -----------------------------------------------------------------------
+      // SCD41 NDIR pulse in Stage 2
+      if (this.scdGlow) {
+        if (stageId === 2) {
+          const pulse = (Math.sin(time * 8.0) + 1.0) / 2.0;
+          this.scdGlow.material.opacity = 0.4 + pulse * 0.55;
+        } else {
+          this.scdGlow.material.opacity = 0;
+        }
+      }
+
+      // Porous Membrane captured spot: Red aerosols stick in Stage 3, dissolves into Purple in Stage 4
+      if (this.membraneSpot) {
+        if (stageId === 3) {
+          const grow = Math.min(1.0, this.stageTimer / (stage.duration * 0.7));
+          this.membraneSpot.material.opacity = grow * 0.90;
+        } else if (stageId === 4) {
+          const shrink = Math.max(0.0, 1.0 - (this.stageTimer / (stage.duration * 0.8)));
+          this.membraneSpot.material.opacity = shrink * 0.90;
+        } else {
+          this.membraneSpot.material.opacity = 0;
+        }
+      }
+
+      // NanoMIP Array interrogation scan in Stage 6 & 7
+      if (this.nanoMipRings) {
+        if (stageId === 6) {
+          const activeCh = Math.floor((time * 4.0) % 8);
+          this.nanoMipRings.forEach((ring, idx) => {
+            if (idx === activeCh || idx === 0 || idx === 4) {
+              ring.material.opacity = 0.90;
+              ring.material.color.setHex((idx === 0 || idx === 4) ? 0x22c55e : 0x38bdf8);
+            } else {
+              ring.material.opacity = 0.15;
+              ring.material.color.setHex(0x38bdf8);
+            }
+          });
+        } else if (stageId === 7) {
+          this.nanoMipRings.forEach((ring, idx) => {
+            ring.material.opacity = (idx === 0 || idx === 4) ? 0.75 : 0.0;
+          });
+        } else {
+          this.nanoMipRings.forEach(ring => { ring.material.opacity = 0; });
+        }
+      }
+    }
+  }
+
   function initScreenTexture() {
     screenCanvas = document.createElement('canvas');
     screenCanvas.width = 2048;
@@ -2901,6 +3983,9 @@ groupHSC.add(hscGroup);
       ctx.stroke();
     }
 
+    const isDemo = demoFlowEngine && demoFlowEngine.isActive;
+    const stageData = isDemo ? demoFlowEngine.getCurrentStageData() : null;
+
     // =========================================================================
     // TOP HEADER BAR (Y: 28 to 110)
     // =========================================================================
@@ -2912,20 +3997,23 @@ groupHSC.add(hscGroup);
     ctx.fillText('NARCOBREATHE-X1', 56, 78);
 
     // Subtitle
-    ctx.fillStyle = '#a1a1aa';
+    ctx.fillStyle = isDemo ? '#38bdf8' : '#a1a1aa';
     ctx.font = '500 15px "JetBrains Mono", monospace';
-    ctx.fillText('RESPIRATORY SCREENING SYSTEM', 380, 78);
+    const subText = isDemo 
+      ? `DEMO WORKING FLOW — STAGE ${stageData.id}/7: ${stageData.title.toUpperCase()}`
+      : 'RESPIRATORY SCREENING SYSTEM';
+    ctx.fillText(subText, 380, 78);
 
     // Status Indicator
     const pulse = (Math.sin(time * 3) + 1) / 2;
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = isDemo ? '#38bdf8' : '#ffffff';
     ctx.beginPath();
     ctx.arc(1860, 69, 5 + pulse * 1.5, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 15px "JetBrains Mono", monospace';
-    ctx.fillText('LIVE', 1880, 75);
+    ctx.fillText(isDemo ? 'SIM' : 'LIVE', 1880, 75);
 
     // =========================================================================
     // PANEL CONTAINERS (Y: 126 to 1572)
@@ -2956,17 +4044,23 @@ groupHSC.add(hscGroup);
 
     // Active White Arc
     const startAngle = -Math.PI * 0.75;
-    const arcSpan = Math.PI * 1.5 * (0.85 + Math.sin(time * 2.5) * 0.05);
+    const flowActive = isDemo ? (stageData.flowRate > 0) : true;
+    const arcSpan = flowActive 
+      ? Math.PI * 1.5 * (0.85 + Math.sin(time * 2.5) * 0.05)
+      : Math.PI * 1.5 * 0.04;
 
-    ctx.strokeStyle = '#ffffff';
+    ctx.strokeStyle = isDemo ? (flowActive ? '#38bdf8' : '#52525b') : '#ffffff';
     ctx.lineWidth = 14;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.arc(coachCenterX, coachCenterY, coachRadius, startAngle, startAngle + arcSpan);
     ctx.stroke();
 
-    // Center Large Numeric Readout (Crisp White)
-    const liveFlow = (29.8 + Math.sin(time * 3.0) * 0.4).toFixed(1);
+    // Center Large Numeric Readout
+    const liveFlow = isDemo 
+      ? (stageData.flowRate > 0 ? (stageData.flowRate + Math.sin(time * 3.0) * 0.3).toFixed(1) : '0.0')
+      : (29.8 + Math.sin(time * 3.0) * 0.4).toFixed(1);
+
     ctx.save();
     ctx.textAlign = 'center';
     ctx.fillStyle = '#ffffff';
@@ -2975,7 +4069,7 @@ groupHSC.add(hscGroup);
 
     ctx.fillStyle = '#a1a1aa';
     ctx.font = '600 18px "JetBrains Mono", monospace';
-    ctx.fillText('TARGET: 30 m/s', coachCenterX, coachCenterY + 36);
+    ctx.fillText(flowActive ? 'TARGET: 30 m/s' : 'STANDBY IDLE', coachCenterX, coachCenterY + 36);
     ctx.restore();
 
     // -------------------------------------------------------------------------
@@ -2986,24 +4080,28 @@ groupHSC.add(hscGroup);
     const badgeW = leftW - 64;
     const badgeH = 80;
 
-    drawRoundRect(ctx, badgeX, badgeY, badgeW, badgeH, 10, '#0a0a0a', '#3f3f46', 1.5);
+    const isAlveolarValid = isDemo ? (stageData.co2 >= 4.0) : true;
+    const badgeBg = isAlveolarValid ? '#0a0a0a' : '#070707';
+    const badgeBorder = isAlveolarValid ? '#3f3f46' : '#27272a';
+
+    drawRoundRect(ctx, badgeX, badgeY, badgeW, badgeH, 10, badgeBg, badgeBorder, 1.5);
 
     // Checkmark Circle
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = isAlveolarValid ? '#ffffff' : '#27272a';
     ctx.beginPath();
     ctx.arc(badgeX + 46, badgeY + 40, 20, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = '#000000';
+    ctx.fillStyle = isAlveolarValid ? '#000000' : '#71717a';
     ctx.font = 'bold 22px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('✔', badgeX + 46, badgeY + 48);
+    ctx.fillText(isAlveolarValid ? '✔' : '⋯', badgeX + 46, badgeY + 48);
 
     // Badge Title
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = isAlveolarValid ? '#ffffff' : '#71717a';
     ctx.font = 'bold 24px "Plus Jakarta Sans", sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('DEEP LUNG AIR CAPTURED (CO2 > 4%)', badgeX + 84, badgeY + 48);
+    ctx.fillText(isAlveolarValid ? 'DEEP LUNG AIR CAPTURED (CO2 > 4%)' : 'WAITING FOR ALVEOLAR CAPTURE (CO2 < 4%)', badgeX + 84, badgeY + 48);
 
     // -------------------------------------------------------------------------
     // (C) BIOMARKER MATRIX (4x2 GRID OF NANOMIP CHANNELS)
@@ -3012,12 +4110,14 @@ groupHSC.add(hscGroup);
     ctx.font = 'bold 16px "JetBrains Mono", monospace';
     ctx.fillText('NANOMIP-8 BIOMARKERS', leftX + 32, 690);
 
+    const isDetectionStage = isDemo ? (stageData.id >= 6) : true;
+
     const channels = [
-      { name: 'THC', status: 'DETECTED', val: '0.42 µg/L', level: 0.78, det: true },
+      { name: 'THC', status: isDetectionStage ? 'DETECTED' : 'READY', val: isDetectionStage ? '0.42 µg/L' : '<0.01 µg/L', level: isDetectionStage ? 0.78 : 0.08, det: isDetectionStage },
       { name: 'COC', status: 'CLEAR', val: '<0.01 µg/L', level: 0.12, det: false },
       { name: 'OPI', status: 'CLEAR', val: '<0.01 µg/L', level: 0.15, det: false },
       { name: 'AMP', status: 'CLEAR', val: '<0.01 µg/L', level: 0.18, det: false },
-      { name: 'MTH', status: 'DETECTED', val: '0.28 µg/L', level: 0.65, det: true },
+      { name: 'MTH', status: isDetectionStage ? 'DETECTED' : 'READY', val: isDetectionStage ? '0.28 µg/L' : '<0.01 µg/L', level: isDetectionStage ? 0.65 : 0.08, det: isDetectionStage },
       { name: 'KTM', status: 'CLEAR', val: '<0.01 µg/L', level: 0.10, det: false },
       { name: 'BZO', status: 'CLEAR', val: '<0.01 µg/L', level: 0.14, det: false },
       { name: 'REF', status: 'CLEAR', val: '100.0%', level: 0.95, det: false }
@@ -3038,7 +4138,7 @@ groupHSC.add(hscGroup);
 
       const isDet = ch.det;
       const bgCard = isDet ? '#141414' : '#080808';
-      const borderColor = isDet ? '#ffffff' : '#27272a';
+      const borderColor = isDet ? (isDemo ? '#38bdf8' : '#ffffff') : '#27272a';
 
       drawRoundRect(ctx, cx, cy, cardW, cardH, 8, bgCard, borderColor, isDet ? 1.5 : 1.0);
 
@@ -3076,7 +4176,7 @@ groupHSC.add(hscGroup);
         else ctx.lineTo(xPos, yPos);
       }
 
-      ctx.strokeStyle = '#ffffff';
+      ctx.strokeStyle = isDet ? (isDemo ? '#38bdf8' : '#ffffff') : '#ffffff';
       ctx.lineWidth = isDet ? 2.5 : 1.8;
       ctx.stroke();
       ctx.restore();
@@ -3097,7 +4197,7 @@ groupHSC.add(hscGroup);
         ctx.fillStyle = '#a1a1aa';
         ctx.font = 'bold 14px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
-        ctx.fillText('CLEAR', cx + cardW / 2, badgeTagY + 23);
+        ctx.fillText(ch.status, cx + cardW / 2, badgeTagY + 23);
         ctx.textAlign = 'left';
       }
     });
@@ -3114,7 +4214,14 @@ groupHSC.add(hscGroup);
     // -------------------------------------------------------------------------
     // HARDWARE DATA ITEMS (Clean Monospace White)
     // -------------------------------------------------------------------------
-    const telemetryItems = [
+    const telemetryItems = isDemo ? [
+      { tag: '[SHT45]', text: `T: ${stageData.sht_temp}°C | RH: ${stageData.sht_rh}%` },
+      { tag: '[SDP31]', text: `ΔP: ${stageData.sdp} kPa` },
+      { tag: '[SCD41]', text: `CO2: ${(stageData.co2 * 1000).toFixed(0)} ppm` },
+      { tag: '[LuminOx]', text: `O2: ${stageData.o2}%` },
+      { tag: '[SLF3S]', text: `Flow: ${stageData.slf} µL/min` },
+      { tag: '[HSC]', text: `Press: ${stageData.hsc} mbar` }
+    ] : [
       { tag: '[SHT45]', text: 'T: 35.1°C | RH: 95%' },
       { tag: '[SDP31]', text: 'ΔP: 1.2 kPa' },
       { tag: '[SCD41]', text: 'CO2: 4500 ppm' },
@@ -3141,17 +4248,19 @@ groupHSC.add(hscGroup);
     });
 
     // -------------------------------------------------------------------------
-    // (D) BOTTOM PROGRESS BAR (Scan: 78%)
+    // (D) BOTTOM PROGRESS BAR
     // -------------------------------------------------------------------------
     const progCardY = teleStartY + 6 * (teleCardH + teleGapY) + 12;
     const progCardH = 220;
 
     drawRoundRect(ctx, teleCardX, progCardY, teleCardW, progCardH, 8, '#09090b', '#27272a', 1.2);
 
+    const scanPct = isDemo ? stageData.scanPct : 78;
+
     // Header Label (Crisp White)
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 22px "JetBrains Mono", monospace';
-    ctx.fillText('ADuCM355 SCAN: 78%', teleCardX + 24, progCardY + 68);
+    ctx.fillText(`ADuCM355 SCAN: ${scanPct}%`, teleCardX + 24, progCardY + 68);
 
     // Progress Bar Track
     const barX = teleCardX + 24;
@@ -3162,7 +4271,7 @@ groupHSC.add(hscGroup);
     drawRoundRect(ctx, barX, barY, barW, barH, 6, '#000000', '#27272a', 1.0);
 
     // Solid White Progress Fill
-    const fillPercent = 0.78;
+    const fillPercent = scanPct / 100;
     const fillWidth = barW * fillPercent;
     drawRoundRect(ctx, barX + 3, barY + 3, fillWidth - 6, barH - 6, 4, '#ffffff', null, 0);
 
@@ -3910,7 +5019,7 @@ groupHSC.add(hscGroup);
         outerCaseGroup.visible = false;
         wireHarnessGroup.visible = isWiresVisible;
         clampGroup.visible = isWiresVisible;
-        if (fluidTubingGroup) fluidTubingGroup.visible = isWiresVisible;
+        if (fluidTubingGroup) fluidTubingGroup.visible = true;
         if (ribbon1Group) ribbon1Group.visible = isWiresVisible;
         if (ribbon2Group) ribbon2Group.visible = isWiresVisible;
 
@@ -4007,7 +5116,6 @@ groupHSC.add(hscGroup);
     isWiresVisible = !isWiresVisible;
     wireHarnessGroup.visible = isWiresVisible;
     clampGroup.visible = isWiresVisible;
-    if (fluidTubingGroup) fluidTubingGroup.visible = isWiresVisible;
     if (ribbon1Group) ribbon1Group.visible = isWiresVisible;
     if (ribbon2Group) ribbon2Group.visible = isWiresVisible;
 
@@ -4152,6 +5260,36 @@ groupHSC.add(hscGroup);
     }
     if (btnToggleSpread) btnToggleSpread.addEventListener('click', () => toggleSpreadParts());
 
+    if (btnToggleDemo) {
+      btnToggleDemo.addEventListener('click', () => {
+        if (demoFlowEngine) demoFlowEngine.toggle();
+      });
+    }
+
+    if (demoBtnPrev) {
+      demoBtnPrev.addEventListener('click', () => {
+        if (demoFlowEngine) demoFlowEngine.prevStage();
+      });
+    }
+
+    if (demoBtnPlay) {
+      demoBtnPlay.addEventListener('click', () => {
+        if (demoFlowEngine) demoFlowEngine.togglePlay();
+      });
+    }
+
+    if (demoBtnNext) {
+      demoBtnNext.addEventListener('click', () => {
+        if (demoFlowEngine) demoFlowEngine.nextStage();
+      });
+    }
+
+    if (demoBtnClose) {
+      demoBtnClose.addEventListener('click', () => {
+        if (demoFlowEngine) demoFlowEngine.stop();
+      });
+    }
+
     if (sliderSpread) {
       sliderSpread.addEventListener('input', (e) => {
         if (spreadTween) spreadTween.kill();
@@ -4173,6 +5311,11 @@ groupHSC.add(hscGroup);
     requestAnimationFrame(animate);
 
     const time = performance.now() * 0.001;
+    const delta = Math.min(0.1, clock.getDelta());
+
+    if (demoFlowEngine) {
+      demoFlowEngine.update(delta, time);
+    }
 
     if (frameCount % 2 === 0) {
       drawAnalyticsScreen(time);
@@ -4181,5 +5324,14 @@ groupHSC.add(hscGroup);
 
     controls.update();
     renderer.render(scene, camera);
+  }
+
+  // Safe startup after all classes and functions are declared
+  initThree();
+  initUI();
+  animate();
+
+  if (window.lucide) {
+    window.lucide.createIcons();
   }
 });

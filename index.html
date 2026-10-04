@@ -5,12 +5,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>NarcoBreathe X1 — 3D Microfluidic Architecture</title>
+  <link rel="icon" type="image/png" href="favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
     href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=22">
+  <link rel="stylesheet" href="style.css?v=31">
   <!-- Three.js, OrbitControls and GSAP for ultra-smooth animations -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -24,7 +25,6 @@
     <!-- Fullscreen 3D Viewport -->
     <main class="viewport-stage">
       <div id="canvas-container"></div>
-
 
       <!-- Interactive Hover Part Tooltip Overlay -->
       <div id="part-tooltip" class="part-tooltip hidden">
@@ -43,7 +43,6 @@
           <span>X-Ray</span>
         </button>
 
-
         <button class="mode-btn" id="btn-toggle-case" title="Toggle Outer Protective Enclosure (Double Click)">
           <i data-lucide="shield"></i>
           <span id="label-case">Case: On</span>
@@ -52,6 +51,11 @@
         <button class="mode-btn" id="btn-toggle-wires" title="Toggle Wiring Harness Visibility">
           <i data-lucide="git-branch"></i>
           <span id="label-wires">Wires: Visible</span>
+        </button>
+
+        <button class="mode-btn" id="btn-toggle-demo" title="Start Operational Working Demo Simulation">
+          <i data-lucide="play-circle"></i>
+          <span id="label-demo">Demo Flow</span>
         </button>
 
         <!-- Dynamic Expanded View Scale Slider -->
@@ -63,10 +67,85 @@
           <input type="range" id="slider-spread" min="0" max="100" value="0" step="1" class="spread-range-slider">
         </div>
       </div>
+
+      <!-- Interactive Working Demo Flow HUD Overlay (Left-Aligned Unified Stack) -->
+      <div id="demo-flow-hud" class="demo-flow-hud hidden">
+        <!-- LEFT UNIFIED PANEL: Explanation + Particle Legend + Controls -->
+        <div class="demo-hud-left">
+          <!-- 1. Stage Explanation Card (Top) -->
+          <div class="demo-card demo-explanation-card">
+            <div class="demo-explanation-tag">STAGE EXPLANATION</div>
+            <div class="demo-hud-title" id="demo-title">1. Exhaled Breath Intake & Saliva Separation</div>
+            <div class="demo-hud-desc" id="demo-desc">Deep lung breath enters mouthpiece. High-velocity inertial separation traps saliva droplets in Stokes trap while alveolar micro-aerosol flows into vertical chimney.</div>
+          </div>
+
+          <!-- 2. Particle & Fluid Legend Card (Middle) -->
+          <div class="demo-card demo-legend-card">
+            <div class="demo-card-header">
+              <span class="demo-card-title"><i data-lucide="droplets"></i> <span>Particle & Fluid Key</span></span>
+            </div>
+            <div class="demo-legend-list">
+              <div class="legend-item">
+                <span class="legend-dot dot-white"></span>
+                <span class="legend-name">White:</span>
+                <span class="legend-role">Exhaled Air</span>
+              </div>
+              <div class="legend-item">
+                <span class="legend-dot dot-yellow"></span>
+                <span class="legend-name">Yellow:</span>
+                <span class="legend-role">Saliva Droplets</span>
+              </div>
+              <div class="legend-item">
+                <span class="legend-dot dot-red"></span>
+                <span class="legend-name">Red:</span>
+                <span class="legend-role">Narcotic Aerosols</span>
+              </div>
+              <div class="legend-item">
+                <span class="legend-dot dot-purple"></span>
+                <span class="legend-name">Purple:</span>
+                <span class="legend-role">Extraction Solvent</span>
+              </div>
+              <div class="legend-item">
+                <span class="legend-dot dot-purple-red"></span>
+                <span class="legend-name">Purple+Red:</span>
+                <span class="legend-role">Dissolved Sample</span>
+              </div>
+              <div class="legend-item">
+                <span class="legend-dot dot-dark-purple"></span>
+                <span class="legend-name">Dark Purple:</span>
+                <span class="legend-role">Waste Effluent</span>
+              </div>
+              <div class="legend-item">
+                <span class="legend-dot dot-blue"></span>
+                <span class="legend-name">Blue:</span>
+                <span class="legend-role">Water / Clean Liquid</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. Controls Card (Bottom) -->
+          <div class="demo-card demo-controls-card">
+            <div class="demo-hud-header">
+              <div class="demo-hud-badge">
+                <span id="demo-stage-indicator" class="demo-stage-text">STAGE 1 / 7</span>
+              </div>
+              <button id="demo-btn-close" class="demo-ctrl-btn close-btn" title="Exit Demo"><i data-lucide="x"></i></button>
+            </div>
+            <div class="demo-hud-controls">
+              <button id="demo-btn-prev" class="demo-ctrl-btn" title="Previous Stage"><i data-lucide="skip-back"></i></button>
+              <button id="demo-btn-play" class="demo-ctrl-btn play-btn" title="Play/Pause Demo"><i data-lucide="pause" id="demo-play-icon"></i></button>
+              <button id="demo-btn-next" class="demo-ctrl-btn" title="Next Stage"><i data-lucide="skip-forward"></i></button>
+            </div>
+            <div class="demo-hud-progress-bar">
+              <div class="demo-hud-progress-fill" id="demo-progress-fill"></div>
+            </div>
+          </div>
+        </div>
+      </div>
     </main>
   </div>
 
-  <script src="app.js?v=40"></script>
+  <script src="app.js?v=59"></script>
 </body>
 
 </html>
