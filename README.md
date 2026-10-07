@@ -3,7 +3,6 @@
 **Portable Research-Grade Breath-Aerosol Drug Screening Analyzer**  
 *SIH 2024 / Deep-Tech Medical & Forensic Diagnostic Hardware Architecture*
 
----
 
 ## Overview
 
